@@ -81,12 +81,12 @@ void vfs_mount_root(void){
 	for (i = 0; i < NINODE; i++)
 		initsleeplock(&icache.inode[i].lock, "inode");
 	if ((MAJOR(ROOTDEV) == FLOPPY_MAJOR)){
-		printk("Insert root floppy and press ENTER\n");
+		printf("Insert root floppy and press ENTER\n");
 		while (kgetchar() != '\n');
 	}
 	for (int f = 0; filesystems[f].name != 0; f++){
 		if (filesystems[f].read_super(ROOTDEV, &mounts[0].sb) == 0){
-			printk("Mounted root device (%d,%d) type %s\n", MAJOR(ROOTDEV), MINOR(ROOTDEV), filesystems[f].name);
+			printf("Mounted root device (%d,%d) type %s\n", MAJOR(ROOTDEV), MINOR(ROOTDEV), filesystems[f].name);
 			return;
 		}
 	}

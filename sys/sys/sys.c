@@ -50,7 +50,27 @@ static int fdalloc(struct file *f){
 }
 
 void notim(){
-	printk("syscall %d: Not Implemented.\n", myproc()->tf->eax);
+	printf("syscall %d: Not Implemented.\n", myproc()->tf->eax);
+}
+
+int copy_strings(uint32_t uargv, char **argv){
+	uint32_t utemp;
+	int i;
+
+	memset(argv, 0, MAXARG * sizeof(*argv));
+	for (i=0;; i++){
+		if (i >= MAXARG)
+			return -EINVAL;
+		if (fetchint(uargv+4*i, (int*)&utemp) < 0)
+			return -ENOMEM;
+		if (utemp == 0){
+			argv[i] = 0;
+			break;
+		}
+		if (fetchstr(utemp, &argv[i]) < 0)
+			return -EPERM;
+	}
+	return 0;
 }
 
 /* both setre* functions are from linux 0.11 */
@@ -175,7 +195,7 @@ static struct inode* create(char *path, short type, short major, short minor){
 	}
 
 	if (dirlink(dp, name, ip->inum) < 0){
-		printk("!!WARNING!!: could not create directory \"%s\"\n", path);
+		printf("!!WARNING!!: could not create directory \"%s\"\n", path);
 		iunlock(ip);
 		return 0;
 	}
@@ -235,11 +255,7 @@ int sys_syscall(void){
 	return -ENOSYS;
 }
 
-void sys_exit(void){
-	int status;
-	if (argint(0, &status) < 0)
-		return;
-
+void sys_exit(int status){
 	exit(status);
 }
 
@@ -247,26 +263,20 @@ int sys_fork(void){
 	return fork();
 }
 
-int sys_read(void){
-	struct file *f;
-	int n;
-	char *p;
+int sys_read(int fd, void * buf, size_t count){
+	struct file *file;
 
-	if (argfd(0, 0, &f) < 0 || argint(2, &n) < 0 || argptr(1, &p, n) < 0)
-		return -EINVAL;
-
-	return file_read(f, p, n);
+	if (argfd(0, 0, &file) < 0)
+		return -EPERM;
+	return file_read(file, buf, count);
 }
 
-int sys_write(void){
-	struct file *f;
-	int n;
-	char *p;
+int sys_write(int fd, void * buf, size_t count){
+	struct file *file;
 
-	if (argfd(0, 0, &f) < 0 || argint(2, &n) < 0 || argptr(1, &p, n) < 0)
-		return -EINVAL;
-
-	return file_write(f, p, n);
+	if (argfd(0, 0, &file) < 0)
+		return -EPERM;
+	return file_write(file, buf, count);
 }
 
 int sys_open(void){
@@ -354,23 +364,17 @@ int sys_close(void){
 	return 0;
 }
 
-int sys_waitpid(void){
-	int *status;
-	if (argptr(0, (void*)&status, sizeof(*status)) < 0)
+int sys_waitpid(int pid, int * status, int options){
+	if (argptr(1, (void*)&status, sizeof(*status)) < 0)
 		return -EINVAL;
 
 	return (waitpid(-1, status, 0)); // Wait for any child
 }
 
-int sys_creat(void){
-	char *path;
-	int mode;
+int sys_creat(char * path, int mode){
 	int fd;
 	struct inode *ip;
 	struct file *f;
-
-	if (argstr(0,&path)<0 || argint(1,&mode)<0)
-		return -EINVAL;
 
 	begin_op();
 
@@ -447,14 +451,11 @@ bad:
 	return -ENOENT;
 }
 
-int sys_unlink(void){
+int sys_unlink(char * path){
 	struct inode *ip, *dp;
 	static struct dirent de;
-	char name[DIRSIZ], *path;
+	char name[DIRSIZ];
 	uint32_t off;
-
-	if (argstr(0, &path) < 0)
-		return -EINVAL;
 
 	begin_op();
 	if ((dp = nameiparent(path, name)) == 0){
@@ -508,35 +509,12 @@ bad:
 	return -ENOENT;
 }
 
-int copy_strings(uint32_t uargv, char **argv){
-	uint32_t utemp;
-	int i;
-
-	memset(argv, 0, MAXARG * sizeof(*argv));
-	for (i=0;; i++){
-		if (i >= MAXARG)
-			return -EINVAL;
-		if (fetchint(uargv+4*i, (int*)&utemp) < 0)
-			return -ENOMEM;
-		if (utemp == 0){
-			argv[i] = 0;
-			break;
-		}
-		if (fetchstr(utemp, &argv[i]) < 0)
-			return -EPERM;
-	}
-	return 0;
-}
-
-int sys_execve(void){
-	char *path, *argv[MAXARG], *envp[MAXARG];
-	uint32_t uargv, uenvp, mode, owner, group;
+int sys_execve(char * path, uint32_t uargv, uint32_t uenvp){
+	char *argv[MAXARG], *envp[MAXARG];
+	uint32_t mode, owner, group;
 	int can_exec = 0;
 	struct inode *ip;
 	struct proc *p = myproc();
-
-	if (argstr(0, &path) < 0 || argint(1, (int*)&uargv) < 0 || argint(2, (int*)&uenvp) < 0)
-		return -EINVAL;
 
 	copy_strings(uargv, argv);
 	copy_strings(uenvp, envp);
@@ -572,13 +550,12 @@ int sys_execve(void){
 	return execve(path, argv, envp);
 }
 
-int sys_chdir(void){
-	char *path;
+int sys_chdir(char * path){
 	struct inode *ip;
 	struct proc *curproc = myproc();
 
 	begin_op();
-	if (argstr(0, &path) < 0 || (ip = namei(path)) == 0){
+	if ((ip = namei(path)) == 0){
 		end_op();
 		return -ENOENT;
 	}
@@ -595,27 +572,18 @@ int sys_chdir(void){
 	return 0;
 }
 
-int sys_time(void){
-	int esec;
-	if (argint(0, &esec) < 0)
-		return -EINVAL;
-
-	return epoch_mktime(); // seconds since epoch
+int sys_time(time_t tloc){
+	tloc = epoch_mktime();  // seconds since epoch
+	return tloc;
 }
 
-int sys_mknod(void){
+int sys_mknod(char * path, int mode, int dev){
 	struct inode *ip;
-	char *path;
-	int mode, dev;
 
 	if (!suser())
 		return -EPERM;
 
 	begin_op();
-	if ((argstr(0, &path)) < 0 || argint(1, &mode) < 0 || argint(2, &dev) < 0){
-		end_op();
-		return -EACCES;
-	}
 
 	if ((ip = create(path, mode, MAJOR(dev), MINOR(dev))) == 0){
 		end_op();
@@ -630,13 +598,8 @@ int sys_mknod(void){
 	return 0;
 }
 
-int sys_chmod(void){
-	char *path;
-	int mode;
+int sys_chmod(char * path, mode_t mode){
 	struct inode *ip;
-
-	if (argstr(0, &path) < 0 || argint(1, &mode) < 0)
-		return -EINVAL;
 
 	begin_op();
 	if ((ip = namei(path)) == 0) {
@@ -658,13 +621,8 @@ int sys_chmod(void){
 	return 0;
 }
 
-int sys_chown(void){
-	char *path;
-	int owner, group;
+int sys_chown(char * path, uid_t owner, gid_t group){
 	struct inode *ip;
-
-	if (argstr(0, &path) < 0 || argint(1, &owner) < 0 || argint(2, &group) < 0)
-		return -EINVAL;
 
 	begin_op();
 	if ((ip = namei(path)) == 0) {
@@ -699,12 +657,10 @@ int sys_stat(void){
 	return -1;
 }
 
-int sys_lseek(void){
+int sys_lseek(int fd, off_t offset, int whence){
 	struct file *f;
-	int offset;
-	int whence;
 
-	if (argfd(0, 0, &f) < 0 || argint(1, &offset) < 0 || argint(2, &whence) < 0)
+	if (argfd(0, 0, &f) < 0)
 		return -EINVAL;
 
 	if (f->type == FD_PIPE)
@@ -745,12 +701,7 @@ int sys_umount(void){
 	return -1;
 }
 
-int sys_setuid(){
-	int uid;
-
-	if (argint(0, (int*)&uid) < 0)
-		return -EINVAL;
-
+int sys_setuid(uid_t uid){
 	return(setreuid(uid, uid));
 }
 
@@ -758,12 +709,7 @@ int sys_getuid(void){
 	return myproc()->uid;
 }
 
-int sys_stime(void){
-	time_t epoch;
-
-	if (argint(0, (int*)&epoch) < 0)
-		return -EINVAL;
-
+int sys_stime(time_t epoch){
 	if (!suser())
 		return -EPERM;
 
@@ -776,12 +722,8 @@ int sys_ptrace(void){
 	return -1;
 }
 
-int sys_alarm(void){
-	int ticks;
+int sys_alarm(uint32_t ticks){
 	struct proc *p = myproc();
-
-	if (argint(0, &ticks) < 0)
-		return -EINVAL;
 
 	if (ticks < 0)
 		return -EPERM;
@@ -794,7 +736,7 @@ int sys_alarm(void){
 	return old;
 }
 
-int sys_fstat(void){
+int sys_fstat(int fd, struct stat * statbuf){
 	struct file *f;
 	struct stat st;
 	struct stat *user_st;
@@ -817,13 +759,9 @@ int sys_pause(void){
 	return 0;
 }
 
-int sys_utime(void){
-	char *path;
+int sys_utime(char * path){
 	struct inode *ip;
 	time_t now;
-
-	if (argstr(0, &path) < 0)
-		return -EINVAL;
 
 	begin_op();
 
@@ -851,16 +789,11 @@ int sys_gtty(void){
 	return -ENOSYS;
 }
 
-int sys_access(void){
-	char *path;
-	int mode;
+int sys_access(char * path, mode_t mode){
 	struct inode *ip;
 	int perm;
 	int uid = myproc()->uid;
 	int gid = myproc()->gid;
-
-	if (argstr(0, &path) < 0 || argint(1, &mode) < 0)
-		return -EINVAL;
 
 	mode &= 0007;
 
@@ -905,12 +838,7 @@ int sys_sync(void){
 	return 0;
 }
 
-int sys_kill(void){
-	int pid, signo;
-
-	if (argint(0, &pid) < 0 || argint(1, &signo) < 0)
-		return -EINVAL;
-
+int sys_kill(pid_t pid, int signo){
 	struct proc *p = find_proc(pid, myproc()->parent);
 
 	if (signo < 1 || signo >= NSIG)
@@ -927,12 +855,11 @@ int sys_rename(void){
 	return -1;
 }
 
-int sys_mkdir(void){
-	char *path;
+int sys_mkdir(char * path, mode_t mode){
 	struct inode *ip;
 
 	begin_op();
-	if (argstr(0, &path) < 0 || (ip = create(path, (S_IFDIR | S_IRUSR | S_IXUSR | S_IWUSR | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) & ~myproc()->umask, 0, 0)) == 0){
+	if ((ip = create(path, (S_IFDIR | S_IRUSR | S_IXUSR | S_IWUSR | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) & ~myproc()->umask, 0, 0)) == 0){
 		end_op();
 		return -EEXIST;
 	}
@@ -941,14 +868,11 @@ int sys_mkdir(void){
 	return 0;
 }
 
-int sys_rmdir(void){
+int sys_rmdir(char * path){
 	struct inode *ip, *dp;
 	static struct dirent de;
-	char name[DIRSIZ], *path;
+	char name[DIRSIZ];
 	uint32_t off;
-
-	if (argstr(0, &path) < 0)
-		return -EINVAL;
 
 	begin_op();
 	if ((dp = nameiparent(path, name)) == 0){
@@ -1008,9 +932,8 @@ int sys_rmdir(void){
 	return 0;
 }
 
-int sys_dup(void){
+int sys_dup(int fd){
 	struct file *f;
-	int fd;
 
 	if (argfd(0, 0, &f) < 0)
 		return -EINVAL;
@@ -1022,8 +945,7 @@ int sys_dup(void){
 	return fd;
 }
 
-int sys_pipe(void){
-	int *fd;
+int sys_pipe(int * fd){
 	struct file *rf, *wf;
 	int fd0, fd1;
 
@@ -1059,13 +981,8 @@ int sys_prof(void){
 /*
  * change the location of the program break (and return the new address)
  */
-int sys_brk(void){
-	int addr;
-	int old;
-	int delta;
-
-	if (argint(0, &addr) < 0)
-		return -EINVAL;
+int sys_brk(int addr){
+	int old, delta;
 
 	old = myproc()->sz;
 
@@ -1085,12 +1002,7 @@ int sys_brk(void){
 	return addr;
 }
 
-int sys_setgid(void){
-	int gid;
-
-	if (argint(0, &gid) < 0)
-		return -EINVAL;
-
+int sys_setgid(gid_t gid){
 	return setregid(gid, gid);
 }
 
@@ -1098,12 +1010,9 @@ int sys_getgid(void){
 	return myproc()->gid;
 }
 
-int sys_signal(void){
-	uint32_t signum, handler, restorer, i;
+int sys_signal(int signum, uint32_t handler, uint32_t restorer){
+	int i;
 	struct proc *p = myproc();
-
-	if (argint(0, (int*)&signum) < 0 || argint(1, (int*)&handler) < 0 || argint(2, (int*)&restorer))
-		return -EINVAL;
 
 	switch (signum){
 		case SIGHUP: case SIGINT: case SIGQUIT: case SIGILL:
@@ -1219,13 +1128,11 @@ int set_termios(struct termios *termios){
 	return 0;
 }
 
-int sys_ioctl(void){
+int sys_ioctl(int fd, int req, void * arg){
 	struct file *f;
-	int req;
-	void *arg;
 	struct tty *tty;
 
-	if (argfd(0, 0, &f) < 0 || argint(1, &req) < 0 || argptr(2, (char**)&arg, sizeof(int)) < 0)
+	if (argfd(0, 0, &f) < 0 || argptr(2, (char**)&arg, sizeof(int)) < 0)
 		return -EINVAL;
 
 	tty = &ttys[myproc()->tty];
@@ -1269,10 +1176,7 @@ int sys_ioctl(void){
 	}
 }
 
-int sys_fcntl(void){
-	int fd;
-	int cmd;
-	unsigned long arg;
+int sys_fcntl(int fd, int cmd, int arg){
 	struct file *f;
 	struct proc *curproc = myproc();
 
@@ -1332,13 +1236,8 @@ int sys_oldolduname(void){
 	return -ENOSYS;
 }
 
-int sys_umask(void){
-	mode_t mask;
-	mode_t old;
-
-	if (argptr(0, (void*)&mask, sizeof(mode_t)) < 0)
-		return -EINVAL;
-	old = myproc()->umask;
+int sys_umask(mode_t mask){
+	mode_t old = myproc()->umask;
 	myproc()->umask = mask & 0777;
 	return old;
 }
@@ -1353,8 +1252,7 @@ int sys_ustat(void){
 	return -1;
 }
 
-int sys_dup2(void){
-	int oldfd, newfd;
+int sys_dup2(int oldfd, int newfd){
 	struct file *f;
 	struct proc *p = myproc();
 
@@ -1415,34 +1313,17 @@ int sys_ssetmask(void){
 	return -ENOSYS;
 }
 
-int sys_setreuid(){
-	int ruid, euid;
-
-	if (argint(0, &ruid) < 0 || argint(1, &euid) < 0)
-		return -EINVAL;
-
+int sys_setreuid(uid_t ruid, uid_t euid){
 	return setreuid(ruid, euid);
 }
 
-int sys_setregid(){
-	int rgid, egid;
-
-	if (argint(0, &rgid) < 0 || argint(1, &egid) < 0)
-		return -EINVAL;
-
+int sys_setregid(gid_t rgid, gid_t egid){
 	return setregid(rgid, egid);
 }
 
-int sys_sethostname(void){
-	char * hostname;
-	size_t len;
-
+int sys_sethostname(char * hostname, size_t len){
 	if (!suser())
 		return -EPERM;
-
-	if (argstr(0, &hostname) < 0 || argint(1, (void*)&len) < 0)
-		return -EINVAL;
-
 	strncpy(sys_nodename, hostname, len);
 	sys_nodename[len] = '\0';
 	return 0;
@@ -1470,9 +1351,7 @@ struct rusage {
 /*
  * This is effectively a placeholder
  */
-int sys_getrusage(void){
-	int pid;
-	struct rusage *uru;
+int sys_getrusage(pid_t pid, struct rusage *uru){
 	struct rusage ru;
 
 	if (argint(0, &pid) < 0 || argptr(1, (void*)&uru, sizeof(uru)) < 0)
@@ -2249,24 +2128,24 @@ int sys_getresgid32(void){
 	return sys_getresgid();
 }
 
-int sys_chown32(void){
-	return sys_chown();
+int sys_chown32(char * path, uid_t owner, gid_t group){
+	return sys_chown(path, owner, group);
 }
 
-int sys_setuid32(void){
-	return sys_setuid();
+int sys_setuid32(uid_t uid){
+	return sys_setuid(uid);
 }
 
-int sys_setgid32(void){
-	return sys_setgid();
+int sys_setgid32(gid_t gid){
+	return sys_setgid(gid);
 }
 
 int sys_getdents64(void){
 	return sys_getdents();
 }
 
-int sys_fcntl64(void){
-	return sys_fcntl();
+int sys_fcntl64(int fd, int cmd, int arg){
+	return sys_fcntl(fd, cmd, arg);
 }
 
 struct user_desc {
@@ -2276,8 +2155,7 @@ struct user_desc {
 	uint32_t flags;
 };
 
-int sys_set_thread_area(void){
-	struct user_desc *u;
+int sys_set_thread_area(struct user_desc *u){
 	struct proc *p = myproc();
 
 	if(argptr(0, (char**)&u, sizeof(*u)) < 0)
@@ -2298,37 +2176,26 @@ int sys_set_thread_area(void){
 /*
  * we aint got no threads
  */
-int sys_exit_group(void){
-	int status;
-
-	if (argint(0, &status) < 0)
-		return -EINVAL;
-
+void sys_exit_group(int status){
 	exit(status);
-	return 0;
 }
 
 /*
  * this syscall SHOULD return the thread ID, but we don't got that.
  * return PID.
  */
-int sys_set_tid_address(void){
-	int *tidptr;
-
+int sys_set_tid_address(int * tidptr){
 	if (argptr(0, (void*)&tidptr, sizeof(*tidptr)) < 0)
 		return -EINVAL;
 
 	return myproc()->pid;
 }
 
-int sys_clock_settime32(void){
-	int clkid;
-	struct timespec64 *utp;
-
+int sys_clock_settime32(int clkid, struct timespec64 * utp){
 	if (!suser())
 		return -EPERM;
 
-	if (argint(0, &clkid) < 0 || argptr(1, (void*)&utp, sizeof(*utp)) < 0)
+	if (argptr(1, (void*)&utp, sizeof(*utp)) < 0)
 		return -EINVAL;
 
 	if (clkid != CLOCK_REALTIME)
@@ -2338,16 +2205,14 @@ int sys_clock_settime32(void){
 	return 0;
 }
 
-int sys_clock_settime64(void){
-	return sys_clock_settime32();
+int sys_clock_settime64(int clkid, struct timespec64 * utp){
+	return sys_clock_settime32(clkid, utp);
 }
 
-int sys_clock_gettime(void){
-	int clkid;
-	struct timespec64 *utp;
+int sys_clock_gettime(int clkid, struct timespec64 *utp){
 	int64_t tsc_delta, ns, tsc_now;
 
-	if (argint(0, &clkid) < 0 || argptr(1, (void*)&utp, sizeof(*utp)) < 0)
+	if (argptr(1, (void*)&utp, sizeof(*utp)) < 0)
 		return -EINVAL;
 
 	tsc_now = rdtsc();
@@ -2385,12 +2250,9 @@ int sys_clock_gettime(void){
  * but doesn't allow directories, and should
  * probably accept flags.
  */
-int sys_linkat(void){
-	char name[DIRSIZ], *new, *old;
+int sys_linkat(char * old, char * new){
+	char name[DIRSIZ];
 	struct inode *dp, *ip;
-
-	if (argstr(1, &old) < 0 || argstr(3, &new) < 0)
-		return -EINVAL;
 
 	begin_op();
 	if ((ip = namei(old)) == 0){
@@ -2433,15 +2295,12 @@ bad:
 	return -ENOENT;
 }
 
-int sys_faccessat(void){
-	char *path;
-	int mode, fd, perm;
+int sys_faccessat(int fd, char * path, mode_t mode){
 	struct inode *ip;
 	struct file *f;
-	int uid = myproc()->uid;
-	int gid = myproc()->gid;
+	int uid = myproc()->uid, gid = myproc()->gid, perm;
 
-	if (argint(0, &fd) < 0 || argstr(1, &path) < 0 || argint(2, &mode) < 0)
+	if (argint(0, &fd) < 0)
 		return -EINVAL;
 
 	begin_op();
@@ -2486,8 +2345,8 @@ int sys_pselect6(void){
 	return sys_select();
 }
 
-int sys_pipe2(void){
-	return sys_pipe();
+int sys_pipe2(int * fd){
+	return sys_pipe(fd);
 }
 
 int sys_socket(void){
@@ -2498,18 +2357,13 @@ int sys_getsockopt(void){
 	return 0;
 }
 
-int sys_statx(void){
-	int dirfd;
+int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct statx * user_statxbuf){
 	struct file * f;
-	char *pathname;
-	int flags;
-	uint32_t mask;
-	struct statx *user_statxbuf;
 	struct statx stxbuf;
 	struct inode *ip;
 	struct stat st;
 
-	if (argint(0, &dirfd) < 0 || argstr(1, &pathname) < 0 || argint(2, &flags) < 0 || argint(3, (int*)&mask) < 0 || argptr(4, (char**)&user_statxbuf, sizeof(struct statx)) < 0)
+	if (argptr(4, (char**)&user_statxbuf, sizeof(struct statx)) < 0)
 		return -EINVAL;
 
 	if (flags & AT_EMPTY_PATH && pathname[0] == '\0'){	// no pathname? use fd
@@ -2559,10 +2413,10 @@ int sys_statx(void){
 	return 0;
 }
 
-int sys_clock_gettime64(void){
-	return sys_clock_gettime();
+int sys_clock_gettime64(int clkid, struct timespec64 *utp){
+	return sys_clock_gettime(clkid, utp);
 }
 
-int sys_faccessat2(void){
-	return sys_faccessat();
+int sys_faccessat2(int fd, char * path, mode_t mode){
+	return sys_faccessat(fd, path, mode);
 ;}

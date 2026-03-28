@@ -20,14 +20,13 @@ char * banner = sys_version "\n";
 // Bootstrap processor starts running C code here.
 // Allocate a real stack and switch to it, first
 // doing some setup required for memory allocator to work.
-int kmain(uint32_t addr){
-	// The first thing we do is set up serial for debugging.
+int main(uint32_t addr){
 	uart_init();	// serial port for debugging
 
 	// Enable the early TTY console so that we can see
 	// important kernel messages
 	tty_init();
-	printk(banner);
+	printf(banner);
 	multiboot_init(addr);	// Verify Multiboot2 header & set up physical memory
 	kinit1(end, P2V(4*1024*1024)); // phys page allocator
 	kvm_alloc();	// Kernel page table

@@ -11,7 +11,7 @@ static void pci_func(struct pci_func *f) {
 	if (PCI_CLASS(f->dev_class) < sizeof(pci_class) / sizeof(pci_class[0]))
 		class = pci_class[PCI_CLASS(f->dev_class)];
 
-	printk("PCI: %x:%x.%d: %x:%x: %x.%x (%s) \n",
+	printf("PCI: %x:%x.%d: %x:%x: %x.%x (%s) \n",
 		f->bus->busno, f->dev, f->func,
 		PCI_VENDOR(f->dev_id), PCI_PRODUCT(f->dev_id),
 		PCI_CLASS(f->dev_class), PCI_SUBCLASS(f->dev_class), class);
@@ -52,7 +52,7 @@ void pci_enable_device(struct pci_func *f) {
 		       PCI_COMMAND_IO_ENABLE |
 		       PCI_COMMAND_MEM_ENABLE |
 		       PCI_COMMAND_MASTER_ENABLE);
-	printk("pcicmd reg:0x%x\n", pci_conf_read(f, PCI_COMMAND_STATUS_REG));
+	printf("pcicmd reg:0x%x\n", pci_conf_read(f, PCI_COMMAND_STATUS_REG));
 
 	uint32_t bar_width;
 	uint32_t bar;
@@ -84,12 +84,12 @@ void pci_enable_device(struct pci_func *f) {
 
 			size = PCI_MAPREG_MEM_SIZE(rv);
 			base = PCI_MAPREG_MEM_ADDR(oldv);
-			printk("mem region %d: %d bytes at 0x%x\n",
+			printf("mem region %d: %d bytes at 0x%x\n",
 					regnum, size, base);
 		} else {
 			size = PCI_MAPREG_IO_SIZE(rv);
 			base = PCI_MAPREG_IO_ADDR(oldv);
-			printk("io region %d: %d bytes at 0x%x\n",
+			printf("io region %d: %d bytes at 0x%x\n",
 					regnum, size, base);
 		}
 
@@ -98,7 +98,7 @@ void pci_enable_device(struct pci_func *f) {
 		f->reg_size[regnum] = size;
 
 		if (size && !base)
-			printk("PCI device %x:%x.%d (%x:%x) "
+			printf("PCI device %x:%x.%d (%x:%x) "
 				"may be misconfigured: "
 				"region %d: base 0x%x, size %d\n",
 				f->bus->busno, f->dev, f->func,
@@ -126,7 +126,7 @@ static void pci_attach_nic(struct pci_func *pcif) {
 			int r = list[i].attachfn(pcif);
 
 			if (r < 0)
-				printk("pci_attach_match: attaching "
+				printf("pci_attach_match: attaching "
 					"%x.%x (%p): %e\n",
 					vendor_id, product_id, list[i].attachfn, r);
 		}

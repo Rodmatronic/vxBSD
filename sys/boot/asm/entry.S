@@ -73,7 +73,7 @@ entry:
 	# for a direct jump.
 	pushl	%ebx
 	pushl	$0
-	mov	$kmain, %eax
+	mov	$main, %eax
 	jmp	*%eax
 
 .comm stack, KSTACKSIZE

@@ -4,7 +4,7 @@ set -e
 
 ISO_NAME="triunix.iso"
 WORKDIR="isotree"
-KERNEL="kernel/triunix"
+KERNEL="sys/triunix"
 FILE="/triunix"
 
 rm -rf "$WORKDIR" "$ISO_NAME"

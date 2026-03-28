@@ -34,19 +34,17 @@ void		buffer_write(struct buf*);
 void		sync(void);
 
 // console.c
-#define		printk(fmt, ...) \
-			_printk((char *)__func__, fmt, ##__VA_ARGS__)
 #define		debug(fmt, ...) \
 			uart_debug=1; \
-			_printk((char *)__func__, fmt, ##__VA_ARGS__);\
+			printf(fmt, ##__VA_ARGS__);\
 			uart_debug=0
 
 void		color_change(int);
 extern int	current_color;
 void		console_init(void);
-void		console_putc(int);
-void		_printk(const char *func, const char *fmt, ...);
-void		printf(const char *format, ...);
+void		console_putchar(int);
+void		kprintf(const char *format, va_list args);
+void		printf(const char *fmt, ...);
 void		vprintf(const char *format, va_list args);
 void		console_interrupt(int(*)(void));
 int		sprintf(char *buf, const char *fmt, ...);

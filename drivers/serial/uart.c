@@ -32,7 +32,7 @@ void uart_init(void){
 
 	// If status is 0xFF, no serial port.
 	if(inb(COM1+5) == 0xFF) {
-		printk("WARNING: No COM1 debug serial available\n");
+		printf("WARNING: No COM1 debug serial available\n");
 		return;
 	}
 	uart = 1;

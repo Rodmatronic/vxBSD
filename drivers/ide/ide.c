@@ -67,10 +67,10 @@ void ide_init(void){
 	// Explicitly select drive 0
 	outb(0x1f6, 0xe0 | (0<<4));	// Select drive 0, LBA mode
 	if (idewait(0)){	// Wait for drive 0 to be ready
-		printk("IDE: Disk 0 not present\n");
+		printf("IDE: Disk 0 not present\n");
 		return;
 	} else
-		printk("IDE: Disk 0 available\n");
+		printf("IDE: Disk 0 available\n");
 
 	// Check if disk 1 is present
 	outb(0x1f6, 0xe0 | (1<<4));	// Select drive 1
@@ -81,7 +81,7 @@ void ide_init(void){
 		}
 	}
 
-	printk("IDE: Disk 1 %s\n", havedisk1 ? "available" : "not present");
+	printf("IDE: Disk 1 %s\n", havedisk1 ? "available" : "not present");
 
 	// Switch back to disk 0
 	outb(0x1f6, 0xe0 | (0<<4));
@@ -101,7 +101,7 @@ static void ide_start(struct buf *b){
 	int drive = MINOR(b->dev);
 
 	if (sector_per_block > 7){
-		printk("IDE: incorrect sector-per-block amount (%d) [OPERATION CANCELLED]\n", sector_per_block);
+		printf("IDE: incorrect sector-per-block amount (%d) [OPERATION CANCELLED]\n", sector_per_block);
 		return;
 	}
 

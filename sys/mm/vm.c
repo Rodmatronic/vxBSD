@@ -239,13 +239,13 @@ int allocuvm(pde_t *pgdir, uint32_t oldsz, uint32_t newsz){
 		if (mem == 0){
 			p = find_proc(-2, 0);	// newest process
 			p->killed = 1;
-			printk("Out of memory. Killed process %s (%d)\n", p->name, p->pid);
+			printf("Out of memory. Killed process %s (%d)\n", p->name, p->pid);
 			deallocuvm(pgdir, newsz, oldsz);
 			return 0;
 		}
 		memset(mem, 0, PGSIZE);
 		if (mappages(pgdir, (char*)a, PGSIZE, V2P(mem), PTE_W|PTE_U) < 0){
-			printk("Out of memory.\n");
+			printf("Out of memory.\n");
 			deallocuvm(pgdir, newsz, oldsz);
 			kfree(mem);
 			return 0;

@@ -95,24 +95,22 @@ void cgaputc(int c){
 		crt[pos] = ' ' | 0x0700;
 }
 
-void console_putc(int c){
+void console_putchar(int c){
+	int sgr;
 	if (panicked){
 		cli();
 		for (;;);
 	}
-	if (c == '\t'){
-		for (int i = 0; i < 8; i++)
-			uart_putc(' ');
-	} else if (c == BACKSPACE){
-		uart_putc('\b'); uart_putc(' '); uart_putc('\b');
-	} else {
+
+	if (uart_debug){	// this is for the serial debug line, don't print to vga
 		uart_putc(c);
+		return;
 	}
 
-	if (uart_debug)	// this is for the serial debug line, don't print to vga
-		return;
-
+	sgr = ttys[active_tty].ansi_sgr;
+	ttys[active_tty].ansi_sgr = 0x1F00;
 	tty_putc(&ttys[active_tty], c);
+	ttys[active_tty].ansi_sgr = sgr;
 }
 
 /*

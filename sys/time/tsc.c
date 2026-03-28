@@ -35,7 +35,7 @@ void tsc_init(void){
 	tsc_calibrated = 0;
 
 	tsc_offset = rdtsc();
-	printk("Using TSC with PIT clocksource\n");
+	printf("Using TSC with PIT clocksource\n");
 	debug("tsc_freq_hz  : 0x%x\n", tsc_freq_hz);
 	debug("tsc_offset   : 0x%x\n", tsc_offset);
 	debug("tsc_realtime : 0x%x\n", tsc_realtime);

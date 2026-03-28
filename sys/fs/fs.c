@@ -491,7 +491,7 @@ struct inode* dirlookup(struct inode *dp, char *name, uint32_t *poff){
 
 	for (off = 0; off < dp->size; off += sizeof(de)){
 		if (readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de)){
-			printk("!!WARNING!!: corrupt directory \"%s\"\n", name);
+			printf("!!WARNING!!: corrupt directory \"%s\"\n", name);
 			return 0;
 		}
 		if (de.d_ino == 0)

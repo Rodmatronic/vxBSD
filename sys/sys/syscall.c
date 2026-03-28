@@ -83,7 +83,7 @@ int argstr(int n, char **pp){
 	return fetchstr(addr, pp);
 }
 
-static int (*syscalls[])(void) = {
+static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t) = {
 	[SYS_syscall]	= sys_syscall,
 	[SYS_exit]	= sys_exit,
 	[SYS_fork]	= sys_fork,
@@ -234,9 +234,9 @@ void syscall(void){
 	debug("%s: %s\n", p->name, syscall_list[num]);
 
 	if(num >= 0 && num < NELEM(syscalls) && syscalls[num]){
-		ret = syscalls[num]();     // call handler
+		ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
 		p->tf->eax = ret;
-		debug("%s: %s(ebx=%d ecx=%d edx=%d esp=%d) = %d\n", p->name, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esp, ret);
+		debug("%s: %s(ebx=%d ecx=%d edx=%d esp=%d) = %d\n", p->name, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, ret);
 	} else {
 		debug("\n\n!!FIXME!!: unknown syscall %s, %d\n\n", syscall_list[num], num);
 		p->tf->eax = -ENOSYS;

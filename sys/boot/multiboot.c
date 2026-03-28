@@ -24,7 +24,7 @@ void set_phystop(void){ // Set the memory amount based on Multiboot2 Memory maps
 	extern char end[];
 	uint64_t limit = 0x7DFE0000ULL;
 
-	printk("Using multiboot2 provided memory map\n");
+	printf("Using multiboot2 provided memory map\n");
 	tag = (struct multiboot_tag *)modget(MULTIBOOT_TAG_TYPE_MMAP);
 	if (!tag)
 		return;
@@ -68,7 +68,7 @@ void set_phystop(void){ // Set the memory amount based on Multiboot2 Memory maps
 
 	if (max_top > limit){ // FIXME: Memory can only go to 0x7DFE0000ULL, and not as high as it should
 		max_top = limit;
-		printk("max_top gimping PHYSTOP to %u\n", limit);
+		printf("max_top gimping PHYSTOP to %u\n", limit);
 	}
 
 	/* round down to page boundary so PHYSTOP is safe to use for page allocs */
@@ -78,7 +78,7 @@ void set_phystop(void){ // Set the memory amount based on Multiboot2 Memory maps
 	uint32_t total_mem = PHYSTOP - pa_end_aligned;
 
 	debug("PHYSTOP pushed to %08x\n", PHYSTOP);
-	printk("Found %dM of memory\n", total_mem / 1048576 + 2);
+	printf("Found %dM of memory\n", total_mem / 1048576 + 2);
 }
 
 void multiboot_init(unsigned long addr){
@@ -89,12 +89,12 @@ void multiboot_init(unsigned long addr){
 		panic("mbootinit: invalid boot info\n");
 
 	mbi_size = *(unsigned int *)mbi_addr;
-	printk("Multiboot2 header is valid\n");
+	printf("Multiboot2 header is valid\n");
 	debug("addr : 0x%08x\n", mbi_addr);
 	debug("size : %d bytes\n", mbi_size);
 
 	multiboot_cmdline = (struct multiboot_tag_string *)modget(MULTIBOOT_TAG_TYPE_CMDLINE);
 	cmdline = (char*)multiboot_cmdline->string;
-	printk("Command line: %s\n", cmdline);
+	printf("Command line: %s\n", cmdline);
 	set_phystop();
 }
