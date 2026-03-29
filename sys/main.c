@@ -15,7 +15,7 @@
 #include <traps.h>
 
 extern char end[]; // first address after kernel loaded from ELF file
-char * banner = sys_version "\n";
+char * banner = KERN_VERSION "\n";
 
 // Bootstrap processor starts running C code here.
 // Allocate a real stack and switch to it, first

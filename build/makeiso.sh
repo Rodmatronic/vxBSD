@@ -14,10 +14,9 @@ cat > "$WORKDIR/boot/grub/grub.cfg" <<EOF
 set timeout=5
 
 menuentry "Trinix at $FILE" {
-	echo -n 'Loading...'
 	multiboot2 $FILE
-	echo 'Done.'
 	boot
+  	echo 'Failed to boot $FILE.'
 }
 EOF
 

@@ -25,10 +25,11 @@
 #include <dirent.h>
 #include <reboot.h>
 
-extern struct ttyb ttyb;
-extern struct cons cons;
-char sys_nodename[65] = "localhost";
-char sys_domainname[65] = "domainname";
+//extern struct ttyb ttyb;
+//extern struct cons cons;
+
+char KERN_NODENAME[65] = "localhost";
+char KERN_DOMAIN[65] = "domainname";
 
 /*
  * this indicates wether you can reboot with ctrl-alt-del: the default is yes
@@ -1280,8 +1281,8 @@ int sys_setregid(gid_t rgid, gid_t egid){
 int sys_sethostname(char * hostname, size_t len){
 	if (!suser())
 		return -EPERM;
-	strncpy(sys_nodename, hostname, len);
-	sys_nodename[len] = '\0';
+	strncpy(KERN_NODENAME, hostname, len);
+	KERN_NODENAME[len] = '\0';
 	return 0;
 }
 
@@ -1523,18 +1524,18 @@ int sys_setdomainname(char * domainname, size_t len){
 	if (!suser())
 		return -EPERM;
 
-	strncpy(sys_domainname, domainname, len);
-	sys_domainname[len] = '\0';
+	strncpy(KERN_DOMAIN, domainname, len);
+	KERN_DOMAIN[len] = '\0';
 	return 0;
 }
 
 int sys_uname(struct utsname *u){
-	safestrcpy(u->sysname, sys_name, sizeof(u->sysname));
-	safestrcpy(u->nodename, sys_nodename, sizeof(u->nodename));
-	safestrcpy(u->release, sys_release, sizeof(u->release));
-	safestrcpy(u->version, sys_version, sizeof(u->version));
-	safestrcpy(u->machine, "i386", sizeof(u->machine));
-	safestrcpy(u->domainname, sys_domainname, sizeof(u->domainname));
+	safestrcpy(u->sysname, KERN_OSTYPE, sizeof(u->sysname));
+	safestrcpy(u->nodename, KERN_NODENAME, sizeof(u->nodename));
+	safestrcpy(u->release, KERN_OSTYPE, sizeof(u->release));
+	safestrcpy(u->version, KERN_VERSION, sizeof(u->version));
+	safestrcpy(u->machine, HW_MACHINE, sizeof(u->machine));
+	safestrcpy(u->domainname, KERN_DOMAIN, sizeof(u->domainname));
 	return 0;
 }
 

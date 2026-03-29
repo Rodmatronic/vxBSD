@@ -1,5 +1,6 @@
 #include <config.h>
 
-#define sys_name "Trinix"
-#define sys_release "0.03c"
-#define sys_version "Trinix version 0.03c"
+#define KERN_OSTYPE "vxBSD"
+#define KERN_OSRELEASE "0.01"
+#define KERN_VERSION KERN_OSTYPE " " KERN_OSRELEASE
+#define HW_MACHINE "i386"
