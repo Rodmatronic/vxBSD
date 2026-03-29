@@ -156,6 +156,9 @@ int		waitpid(int pid, int *status, int options);
 void		wakeup(void*);
 void		yield(void);
 
+// reboot.c
+void		boot(int arg);
+
 // signal.c
 void		dosignal(void);
 

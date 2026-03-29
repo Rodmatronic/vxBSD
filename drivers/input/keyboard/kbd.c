@@ -67,7 +67,7 @@ int keyboard_getc(void){
 
 	shift |= shiftcode[data];
 
-	if ((shift & CTL) && (shift & ALT) && data == 0xD3)
+	if ((shift & CTL) && (shift & ALT) && data == 0x53)
 		ctrl_alt_del();
 
 	shift ^= togglecode[data];

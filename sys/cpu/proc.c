@@ -272,6 +272,7 @@ void exit(int status){
 	}
 
 	begin_op();
+
 	iput(curproc->cwd);
 	end_op();
 	curproc->cwd = 0;
@@ -640,12 +641,8 @@ void kill_pgrp(int pgrp, int sig){
  * syscall in proc.c because of ptable lock
  * wait on signal
  */
-int sys_rt_sigsuspend(void){
-	uint32_t oldmask, newmask;
+int sys_rt_sigsuspend(uint32_t oldmask, uint32_t newmask){
 	struct proc *p = myproc();
-
-	if (argptr(0, (void*)&oldmask, sizeof(oldmask)) < 0)
-		return -EINVAL;
 
 	newmask = p->sigmask;
 	p->sigmask = oldmask;
@@ -660,12 +657,8 @@ int sys_rt_sigsuspend(void){
 	return -EINTR;
 }
 
-int sys_setpgid(void){
-	int pid, pgid;
+int sys_setpgid(pid_t pid, gid_t pgid){
 	struct proc *p, *cur = myproc();
-
-	if (argint(0, &pid) < 0 || argint(1, &pgid) < 0)
-		return -EINVAL;
 
 	acquire(&ptable.lock);
 

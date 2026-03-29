@@ -39,6 +39,7 @@ OBJS = \
 	${kerndir}/cpu/pit.o\
 	${kerndir}/cpu/proc.o\
 	${kerndir}/signal/signal.o\
+	${kerndir}/cpu/reboot.o\
 	${kerndir}/cpu/sleeplock.o\
 	${kerndir}/cpu/spinlock.o\
 	${kerndir}/lib/string.o\

@@ -59,32 +59,7 @@ int argint(int n, int *ip){
 	return -1;
 }
 
-int argptr(int n, char **pp, int size){
-	int i;
-	struct proc *curproc = myproc();
-
-	if(argint(n, &i) < 0)
-		return -1;
-	if(size < 0 || (unsigned int)i >= curproc->sz || (unsigned int)i+size > curproc->sz)
-		return -1;
-
-	*pp = (char*)i;
-	return 0;
-}
-
-// Fetch the nth word-sized system call argument as a string pointer.
-// Check that the pointer is valid and the string is nul-terminated.
-// (There is no shared writable memory, so the string can't change
-// between this check and being used by the kernel.)
-int argstr(int n, char **pp){
-	int addr;
-	if(argint(n, &addr) < 0)
-		return -1;
-	return fetchstr(addr, pp);
-}
-
 static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t) = {
-	[SYS_syscall]	= sys_syscall,
 	[SYS_exit]	= sys_exit,
 	[SYS_fork]	= sys_fork,
 	[SYS_read]	= sys_read,

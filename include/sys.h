@@ -4,7 +4,6 @@
  * external definitions for sys.c
  */
 
-extern int sys_syscall(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_exit(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_fork(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_read(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
