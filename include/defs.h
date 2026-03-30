@@ -113,6 +113,7 @@ void		end_op();
 // multiboot.c
 extern char *	cmdline;
 void		multiboot_init(unsigned long);
+void		set_memlimit(void);
 
 // mp.c
 extern int      ismp;

@@ -2,6 +2,7 @@ drvdir=drivers
 S=sys
 I=include
 kerndir=sys
+tooldir=tools
 
 TOOLPREFIX ?= i386-elf-
 QEMU ?= qemu-system-i386
@@ -19,49 +20,16 @@ ASFLAGS += -m32 -gdwarf-2 -Wa,--noexecstack -Iinclude -DASM_FILE=1
 LDFLAGS += -m elf_i386 
 QEMUOPTS += -accel tcg -cdrom triunix.iso -boot d -drive file=${kerndir}/fs.img,index=0,media=disk,format=raw
 
-#kernel, then drivers
-OBJS = \
-	${kerndir}/fs/bio.o\
-	${kerndir}/cpu/cpu.o\
-	${kerndir}/lib/exec.o\
-	${kerndir}/fs/file.o\
-	${kerndir}/fs/fs.o\
-	${kerndir}/mm/kalloc.o\
-	${kerndir}/fs/log.o\
-	${kerndir}/main.o\
-	${kerndir}/boot/multiboot.o\
-	${kerndir}/cpu/mp.o\
-	${kerndir}/lib/panic.o\
-	${kerndir}/pci/pci.o\
-	${kerndir}/lib/printf.o\
-	${kerndir}/cpu/picirq.o\
-	${kerndir}/fs/pipe.o\
-	${kerndir}/cpu/pit.o\
-	${kerndir}/cpu/proc.o\
-	${kerndir}/signal/signal.o\
-	${kerndir}/cpu/reboot.o\
-	${kerndir}/cpu/sleeplock.o\
-	${kerndir}/cpu/spinlock.o\
-	${kerndir}/lib/string.o\
-	${kerndir}/asm/swtch.o\
-	${kerndir}/sys/syscall.o\
-	${kerndir}/sys/sys.o\
-	${kerndir}/boot/asm/trapasm.o\
-	${kerndir}/cpu/trap.o\
-	${kerndir}/time/tsc.o\
-	${kerndir}/time/time.o\
-	${kerndir}/lib/type64.o\
-	${kerndir}/pl/vectors.o\
-	${kerndir}/mm/vm.o\
-	${kerndir}/vfs/vfs.o\
-	${drvdir}/char/console.o\
-	${drvdir}/char/mem.o\
-	${drvdir}/char/random.o\
-	${drvdir}/char/tty.o\
-	${drvdir}/char/tty_aux.o\
-	${drvdir}/input/keyboard/kbd.o\
-	${drvdir}/ide/ide.o\
-	${drvdir}/serial/uart.o\
+C_SRCS := $(shell find $(kerndir) $(drvdir) -name '*.c')
+S_SRCS := $(shell find $(kerndir) $(drvdir) -name '*.S')
+OBJS := $(C_SRCS:.c=.o) $(S_SRCS:.S=.o)
+OBJS += ${kerndir}/pl/vectors.o
+
+OBJS := $(filter-out \
+	${kerndir}/boot/asm/entry.o \
+	${kerndir}/boot/asm/entryother.o \
+	${kerndir}/asm/initcode.o, \
+	$(OBJS))
 
 xv6.img: ${kerndir}/triunix
 	dd if=/dev/zero of=xv6.img count=10000
@@ -109,12 +77,13 @@ tags: $(OBJS) ${kerndir}/boot/entryother.S ${kerndir}/_init
 ${kerndir}/pl/vectors.S: ${kerndir}/pl/vectors.pl
 	${kerndir}/pl/vectors.pl > ${kerndir}/pl/vectors.S
 
-${kerndir}/mkfs/mkfs: ${kerndir}/mkfs/mkfs.c ${kerndir}/../include/fs.h
-	$(CPP) -o ${kerndir}/mkfs/mkfs ${kerndir}/mkfs/mkfs.c
+${tooldir}/mkfs: ${tooldir}/mkfs.c ${kerndir}/../include/fs.h
+	echo -e "\n\n\n\n\n\n\n\nteast\n\n\n\n"
+	$(CPP) -o ${tooldir}/mkfs ${tooldir}/mkfs.c
 
-${kerndir}/fs.img: ${kerndir}/mkfs/mkfs
+${kerndir}/fs.img: ${tooldir}/mkfs
 	build/build.sh
-	${kerndir}/mkfs/mkfs ${kerndir}/fs.img root
+	${tooldir}/mkfs ${kerndir}/fs.img root
 
 -include *.d
 
@@ -122,7 +91,7 @@ clean:
 	find ${kerndir}/. drivers/. -type f \( -name '*.o' -o -name '*.asm' -o -name '*.sym' -o -name '*.d' \) -delete
 	rm -rf ${kerndir}/pl/vectors.S ${kerndir}/boot/asm/entryother \
 	${kerndir}/asm/initcode ${kerndir}/asm/initcode.out ${kerndir}/triunix xv6.img ${kerndir}/fs.img ${kerndir}/kernelmemfs \
-	xv6memfs.img ${kerndir}/mkfs/mkfs .gdbinit triunix.iso
+	xv6memfs.img ${tooldir}/mkfs .gdbinit triunix.iso
 	rm -rf isotree/
 
 iso: ${kerndir}/fs.img xv6.img

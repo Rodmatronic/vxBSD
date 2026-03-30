@@ -91,9 +91,5 @@ int keyboard_getc(void){
 extern void tty_interrupt(int (*getc)(void));
 
 void kbd_interrupt(void){
-	if (active_tty < 0){	// dumb console check
-		console_interrupt(keyboard_getc);
-	} else {
-		tty_interrupt(keyboard_getc);
-	}
+	tty_interrupt(keyboard_getc);
 }

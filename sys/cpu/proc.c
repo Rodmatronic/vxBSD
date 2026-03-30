@@ -288,6 +288,7 @@ void exit(int status){
 	if (parent && parent->sighandlers[SIGCHLD] == 1){
 		curproc->state = UNUSED;
 		wakeup1(parent);
+		printf("wakeup, %s!\n", parent->name);
 		release(&ptable.lock);
 		sched();
 		panic("unreachable");
@@ -309,6 +310,7 @@ void exit(int status){
 
 	// Jump into the scheduler, never to return.
 	curproc->state = ZOMBIE;
+	debug("zombie!!\n");
 	sched();
 	panic("zombie exit");
 }
@@ -641,11 +643,10 @@ void kill_pgrp(int pgrp, int sig){
  * syscall in proc.c because of ptable lock
  * wait on signal
  */
-int sys_rt_sigsuspend(uint32_t oldmask, uint32_t newmask){
+int sys_rt_sigsuspend(uint32_t * newmask){
 	struct proc *p = myproc();
 
-	newmask = p->sigmask;
-	p->sigmask = oldmask;
+	p->sigmask = *newmask;
 
 	acquire(&ptable.lock);
 	while ((p->sigpending & ~p->sigmask) == 0)
@@ -653,7 +654,7 @@ int sys_rt_sigsuspend(uint32_t oldmask, uint32_t newmask){
 
 	release(&ptable.lock);
 	dosignal();
-	p->sigmask = newmask;
+	p->sigmask = *newmask;
 	return -EINTR;
 }
 

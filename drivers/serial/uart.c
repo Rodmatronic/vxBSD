@@ -42,6 +42,8 @@ void uart_init(void){
 	inb(COM1+2);
 	inb(COM1+0);
 
+	pic_enable(IRQ_COM1);
+
 	// Announce that we're here.
 	debug("Debug serial on COM1 at %d baud\n", BAUD);
 	debug("status : 0x%x\n", inb(COM1+5));
@@ -81,16 +83,8 @@ void uart_putc(int c){
 	outb(COM1+0, c & 0xff);
 }
 
-static int uart_getchar(void){
-	if(!uart)
-		return -1;
-	if(!(inb(COM1+5) & 0x01))
-		return -1;
-	return inb(COM1+0);
-}
-
 void uart_interrupt(void){
-	console_interrupt(uart_getchar);
+	//console_interrupt(uart_getchar);
 }
 
 int uart_write(struct inode *ip, char *src, int n, uint32_t off){

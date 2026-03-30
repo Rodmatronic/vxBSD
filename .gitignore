@@ -1,0 +1,6 @@
+root/*
+isotree/*
+*.d
+*.o
+*.asm
+*.out

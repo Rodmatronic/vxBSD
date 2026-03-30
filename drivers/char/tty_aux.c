@@ -18,8 +18,6 @@ int ttyauxwrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	switch (minor){
 		case 0: // current TTY device
 			return -ENXIO;
-		case 1: // console
-			return consolewrite(minor, ip, src, n, off);
 		case 2: // PTY master multiplex
 			return -ENXIO;
 		default:
@@ -31,8 +29,6 @@ int ttyauxread(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	switch (minor){
 		case 0: // current TTY device
 			return -ENXIO;
-		case 1: // console
-			return consoleread(minor, ip, src, n, off);
 		case 2: // PTY master multiplex
 			return -ENXIO;
 		default:

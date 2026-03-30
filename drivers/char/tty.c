@@ -769,6 +769,12 @@ int ttyread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 void tty_init(void){
 	uint16_t *crt = (uint16_t*)P2V(0xB8000);
 
+	// 14-line tall cursor for visibility
+	outb(0x3D4, 0x0A);
+	outb(0x3D5, (inb(0x3D5) & 0xC0) | 0);
+	outb(0x3D4, 0x0B);
+	outb(0x3D5, (inb(0x3D5) & 0xE0) | 0x0E);
+
 	for (int i = 0; i < NTTYS; i++){
 		ttys[i].num = i;
 		ttys[i].pgrp = 0;
