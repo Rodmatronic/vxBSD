@@ -1,0 +1,11 @@
+# Makefile
+drvdir=drivers
+kerndir=sys
+tooldir=tools
+kernel=xbsd
+kernel_location=${kerndir}/${kernel}
+iso=vxbsd-bootable.iso
+
+# makeiso
+makeiso_kernel=/${kernel}
+iso_dir=isotree

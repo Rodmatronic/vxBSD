@@ -1,8 +1,9 @@
 drvdir=drivers
-S=sys
-I=include
 kerndir=sys
 tooldir=tools
+kernel=xbsd
+kernel_location=${kerndir}/${kernel}
+iso=vxbsd-bootable.iso
 
 TOOLPREFIX ?= i386-elf-
 QEMU ?= qemu-system-i386
@@ -18,7 +19,7 @@ CFLAGS += $(shell $(CC) -fno-stack-protector -E -x c /dev/null >/dev/null 2>&1 &
 
 ASFLAGS += -m32 -gdwarf-2 -Wa,--noexecstack -Iinclude -DASM_FILE=1
 LDFLAGS += -m elf_i386 
-QEMUOPTS += -accel tcg -cdrom triunix.iso -boot d -drive file=${kerndir}/fs.img,index=0,media=disk,format=raw
+QEMUOPTS += -accel tcg -cdrom ${iso} -boot d -drive file=${kerndir}/fs.img,index=0,media=disk,format=raw
 
 C_SRCS := $(shell find $(kerndir) $(drvdir) -name '*.c')
 S_SRCS := $(shell find $(kerndir) $(drvdir) -name '*.S')
@@ -31,9 +32,9 @@ OBJS := $(filter-out \
 	${kerndir}/asm/initcode.o, \
 	$(OBJS))
 
-xv6.img: ${kerndir}/triunix
+xv6.img: ${kerndir}/${kernel}
 	dd if=/dev/zero of=xv6.img count=10000
-	dd if=${kerndir}/triunix of=xv6.img seek=1 conv=notrunc
+	dd if=${kerndir}/${kernel} of=xv6.img seek=1 conv=notrunc
 
 xv6memfs.img: ${kerndir}/boot/bootblock ${kerndir}/kernelmemfs
 	dd if=/dev/zero of=xv6memfs.img count=10000
@@ -54,10 +55,10 @@ ${kerndir}/asm/initcode: ${kerndir}/asm/initcode.S
 include $(wildcard ${kerndir}/*.d)
 include $(wildcard ${drvdir}/*.d)
 
-${kerndir}/triunix: $(OBJS) ${kerndir}/boot/asm/entry.o ${kerndir}/boot/asm/entryother ${kerndir}/asm/initcode ${kerndir}/boot/kernel.ld
-	$(LD) $(LDFLAGS) -T ${kerndir}/boot/kernel.ld -o ${kerndir}/triunix ${kerndir}/boot/asm/entry.o $(OBJS) -b binary $(kerndir)/asm/initcode ${kerndir}/boot/asm/entryother
-	$(OBJDUMP) -S ${kerndir}/triunix > ${kerndir}/asm/kernel.asm
-	$(OBJDUMP) -t ${kerndir}/triunix | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > ${kerndir}/kernel.sym
+${kerndir}/${kernel}: $(OBJS) ${kerndir}/boot/asm/entry.o ${kerndir}/boot/asm/entryother ${kerndir}/asm/initcode ${kerndir}/boot/kernel.ld
+	$(LD) $(LDFLAGS) -T ${kerndir}/boot/kernel.ld -o ${kerndir}/${kernel} ${kerndir}/boot/asm/entry.o $(OBJS) -b binary $(kerndir)/asm/initcode ${kerndir}/boot/asm/entryother
+	$(OBJDUMP) -S ${kerndir}/${kernel} > ${kerndir}/asm/kernel.asm
+	$(OBJDUMP) -t ${kerndir}/${kernel} | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > ${kerndir}/kernel.sym
 
 # kernelmemfs is a copy of kernel that maintains the
 # disk image in memory instead of writing to a disk.
@@ -88,10 +89,10 @@ ${kerndir}/fs.img: ${tooldir}/mkfs
 -include *.d
 
 clean:
-	find ${kerndir}/. drivers/. -type f \( -name '*.o' -o -name '*.asm' -o -name '*.sym' -o -name '*.d' \) -delete
+	find ${kerndir} drivers/. -type f \( -name '*.o' -o -name '*.asm' -o -name '*.sym' -o -name '*.d' \) -delete
 	rm -rf ${kerndir}/pl/vectors.S ${kerndir}/boot/asm/entryother \
-	${kerndir}/asm/initcode ${kerndir}/asm/initcode.out ${kerndir}/triunix xv6.img ${kerndir}/fs.img ${kerndir}/kernelmemfs \
-	xv6memfs.img ${tooldir}/mkfs .gdbinit triunix.iso
+	${kerndir}/asm/initcode ${kerndir}/asm/initcode.out ${kerndir}/${kernel} xv6.img ${kerndir}/fs.img ${kerndir}/kernelmemfs \
+	xv6memfs.img ${tooldir}/mkfs .gdbinit ${iso}
 	rm -rf isotree/
 
 iso: ${kerndir}/fs.img xv6.img

@@ -1,27 +1,23 @@
-#!/bin/sh
+#!/bin/bash
 
 set -e
+source ./build/names.source
 
-ISO_NAME="triunix.iso"
-WORKDIR="isotree"
-KERNEL="sys/triunix"
-FILE="/triunix"
+rm -rf "${iso_dir}" "${iso}"
+mkdir -p "${iso_dir}/boot/grub"
 
-rm -rf "$WORKDIR" "$ISO_NAME"
-mkdir -p "$WORKDIR/boot/grub"
-
-cat > "$WORKDIR/boot/grub/grub.cfg" <<EOF
+cat > "${iso_dir}/boot/grub/grub.cfg" <<EOF
 set timeout=5
 
-menuentry "Trinix at $FILE" {
-	multiboot2 $FILE
+menuentry "Trinix at ${makeiso_kernel}" {
+	multiboot2 ${makeiso_kernel}
 	boot
-  	echo 'Failed to boot $FILE.'
+  	echo 'Failed to boot ${makeiso_kernel}.'
 }
 EOF
 
-cp $KERNEL "$WORKDIR/triunix"
-grub-mkrescue -o "$ISO_NAME" "$WORKDIR" \
+cp ${kernel_location} "${iso_dir}${makeiso_kernel}"
+grub-mkrescue -o "${iso}" "${iso_dir}" \
   --compress=xz \
   --fonts= \
   --locales= \
