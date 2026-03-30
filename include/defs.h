@@ -26,6 +26,9 @@ extern uint16_t current_line;
 // common functions, some from early Linux
 #define suser() (myproc()->euid == 0)
 
+// autoconf.c
+void		configure(void);
+
 // bio.c
 void		buffer_init(void);
 struct buf*     buffer_read(uint32_t, uint32_t);
@@ -34,15 +37,11 @@ void		buffer_write(struct buf*);
 void		sync(void);
 
 // console.c
-#define		debug(fmt, ...) \
-			uart_debug=1; \
-			printf(fmt, ##__VA_ARGS__);\
-			uart_debug=0
-
 void		color_change(int);
 extern int	current_color;
 void		console_init(void);
 void		console_putchar(int);
+void		debug(const char * fmt, ...);
 void		kprintf(const char *format, va_list args);
 void		printf(const char *fmt, ...);
 void		vprintf(const char *format, va_list args);

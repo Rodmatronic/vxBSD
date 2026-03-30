@@ -40,4 +40,4 @@ mknod /dev/ttyS5	c 4 69
 mknod /dev/ttyS6	c 4 70
 mknod /dev/ttyS7	c 4 71
 
-mknod /dev/console	c 5 1
+mknod /dev/console	c 4 1

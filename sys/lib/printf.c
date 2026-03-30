@@ -18,6 +18,57 @@
 
 extern struct cons cons;
 
+void kdprintf(const char *format, va_list args){
+        int c;
+        char buf[20];
+
+        while ((c = *format++) != 0){
+                if (c != '%')
+                        uart_putc(c);
+                else {
+                        char *p, *p2;
+                        int pad0 = 0, pad = 0;
+
+                        c = *format++;
+                        if (c == '0'){
+                                pad0 = 1;
+                                c = *format++;
+                        }
+
+                        if (c >= '0' && c <= '9'){
+                                pad = c - '0';
+                                c = *format++;
+                        }
+
+                        switch (c){
+                                case 'd':
+                                case 'u':
+                                case 'x':
+                                        itoa(buf, c, va_arg(args, int));
+                                        p = buf;
+                                        goto string;
+
+                                case 's':
+                                        p = va_arg(args, char*);
+                                        if (!p)
+                                                p = "(null)";
+
+                                string:
+                                for (p2 = p; *p2; p2++);
+                                for (; p2 < p + pad; p2++)
+                                        uart_putc(pad0 ? '0' : ' ');
+                                while (*p)
+                                        uart_putc(*p++);
+                                break;
+
+                                default:
+                                        uart_putc(va_arg(args, int));
+                                        break;
+                        }
+                }
+        }
+}
+
 /* This is the same as normal printf, but uses va_args. */
 void kprintf(const char *format, va_list args){
         int c;
@@ -70,19 +121,23 @@ void kprintf(const char *format, va_list args){
         }
 }
 
-void printf(const char *fmt, ...){
-        int locking;
+// text to debug uart
+void debug(const char * fmt, ...){
         va_list args;
 
-        locking = cons.locking;
-        if (locking)
-                acquire(&cons.lock);
+        va_start(args, fmt);
+        kdprintf(fmt, args);
+        va_end(args);
+}
+
+void printf(const char *fmt, ...){
+        va_list args;
+
+        acquire(&ttys[active_tty].lock);
 
         va_start(args, fmt);
         kprintf(fmt, args); // print the message
         va_end(args);
 
-        if (locking)
-                release(&cons.lock);
+        release(&ttys[active_tty].lock);
 }
-

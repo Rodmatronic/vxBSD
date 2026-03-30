@@ -33,7 +33,9 @@ int main(uint32_t addr){
 	kinit1(end, P2V(4*1024*1024)); // phys page allocator
 	kvm_alloc();	// Kernel page table
 
-	// time_init and tsc_init both set up time
+	printf("checking devices and configuration...\n");
+	configure();
+
 	pit_init();	// PIT timer
 	pic_init();	// Enable the PIC
 
@@ -52,7 +54,6 @@ int main(uint32_t addr){
 
 	// TODO: ulimits should be set up here
 
-	pci_init();	// Enumerate PCI devices
 	ide_init();	// IDE bootdisk 
 	kinit2(P2V(4*1024*1024), P2V(PHYSTOP));
 
