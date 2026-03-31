@@ -2194,7 +2194,7 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 			return -ENOENT;
 	}
 
-	ilock(ip);
+	ilock(ip);	// why is ilock hanging here when reaing /dev/tty2 ??
 
 	memset(&st, 0, sizeof(st));
 	stati(ip, &st);

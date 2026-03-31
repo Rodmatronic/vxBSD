@@ -81,24 +81,35 @@ int execve(char *path, char **argv, char **envp){
 	if ((pgdir = setupkvm()) == 0)
 		return execve_die(-ENOMEM, ip);
 
+	debug("\n1\n\n");
+
 	// Load program into memory.
 	sz = 0;
 	for(i=0, off=elf.phoff; i<elf.phnum; i++, off+=sizeof(ph)){
 		if (readi(ip, (char*)&ph, off, sizeof(ph)) != sizeof(ph))
 			return execve_die(-ENOEXEC, ip);
+		debug("\n2\n\n");
 		if (ph.type != ELF_PROG_LOAD)
 			continue;
+		debug("\n3\n\n");
 		if (ph.memsz < ph.filesz)
 			return execve_die(-ENOEXEC, ip);
+		debug("\n4\n\n");
 		if (ph.vaddr + ph.memsz < ph.vaddr)
 			return execve_die(-ENOEXEC, ip);
+		debug("\n5\n\n");
 		if ((sz = allocuvm(pgdir, sz, ph.vaddr + ph.memsz)) == 0)
 			return execve_die(-ENOMEM, ip);
+		debug("\n6\n\n");
 		if (ph.vaddr % PGSIZE != 0)
 			return execve_die(-ENOEXEC, ip);
+		debug("\n7\n\n");
 		if (loaduvm(pgdir, (char*)ph.vaddr, ip, ph.off, ph.filesz) < 0)
 			return execve_die(-ENOMEM, ip);
+		debug("\n8\n\n");
 	}
+
+	debug("\ndone\n\n");
 	iunlockput(ip);
 	end_op();
 	ip = 0;

@@ -26,7 +26,8 @@ struct superblock {
 	unsigned int bmapstart;    // Block number of first free map block
 };
 
-extern int ROOTDEV;
+extern int rootdev;
+extern int bootdev;
 
 #define NDIRECT 11
 #define NINDIRECT (BSIZE / sizeof(unsigned int))

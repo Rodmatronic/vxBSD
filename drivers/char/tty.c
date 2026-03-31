@@ -701,15 +701,12 @@ int ttywrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	}
 
 	tty = &ttys[target];
-	iunlock(ip);
-
 	for (int i = 0; i < n; i++){
 		if (myproc()->sigpending)
 			break;
 		termio_putc(tty, src[i] & 0xff);
 	}
 
-	ilock(ip);
 	return n;
 }
 

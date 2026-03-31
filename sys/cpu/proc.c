@@ -473,7 +473,7 @@ void forkret(void){
 		// be run from main().
 		first = 0;
 		vfs_mount_root();
-		init_log(ROOTDEV);
+		init_log(rootdev);
 	}
 
 	// Return to "caller", actually trapret (see allocproc).

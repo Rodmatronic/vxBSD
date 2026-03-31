@@ -14,7 +14,8 @@
 #include <major.h>
 #include <vfs.h>
 
-int ROOTDEV = MKDEV(IDE0_MAJOR, 0);
+int rootdev = 0;
+int bootdev = 0;
 struct icache icache;
 
 struct mount mounts[NMOUNT];
@@ -70,25 +71,25 @@ int mount(int dev){
 }
 
 /*
- * Try and find a usable filesystem on ROOTDEV
+ * Try and find a usable filesystem on rootdev
  */
 void vfs_mount_root(void){
 	int i = 0;
 
-	mount(ROOTDEV);	// 0 is always root
+	mount(rootdev);	// 0 is always root
 	initlock(&icache.lock, "icache");
 
 	for (i = 0; i < NINODE; i++)
 		initsleeplock(&icache.inode[i].lock, "inode");
-	if ((MAJOR(ROOTDEV) == FLOPPY_MAJOR)){
+	if ((MAJOR(rootdev) == FLOPPY_MAJOR)){
 		printf("Insert root floppy and press ENTER\n");
 		while (kgetchar() != '\n');
 	}
 	for (int f = 0; filesystems[f].name != 0; f++){
-		if (filesystems[f].read_super(ROOTDEV, &mounts[0].sb) == 0){
-			printf("Mounted root device (%d,%d) type %s\n", MAJOR(ROOTDEV), MINOR(ROOTDEV), filesystems[f].name);
+		if (filesystems[f].read_super(rootdev, &mounts[0].sb) == 0){
+			printf("Mounted root device (%d,%d) type %s\n", MAJOR(rootdev), MINOR(rootdev), filesystems[f].name);
 			return;
 		}
 	}
-	panic("Could not mount root (%d,%d)", MAJOR(ROOTDEV), MINOR(ROOTDEV));
+	panic("Could not mount root (%d,%d)", MAJOR(rootdev), MINOR(rootdev));
 }
