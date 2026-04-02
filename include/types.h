@@ -30,6 +30,7 @@ typedef unsigned short	u_int16_t;
 typedef int64_t time_t;
 typedef unsigned _Int64 ino_t;
 typedef _Int64 off_t;
+typedef uint32_t caddr_t;
 
 #define	UINTPTR_MAX		0xffffffffUL
 

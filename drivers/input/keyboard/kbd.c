@@ -4,6 +4,26 @@
 #include <kbd.h>
 #include <traps.h>
 #include <tty.h>
+#include <isa_driver.h>
+
+int kbd_probe(void);
+void kbd_interrupt(int dev);
+
+void kbd_drain(){
+	while (inb(0x64) & 0x01) { // While output buffer full
+		inb(0x60); // Read and discard
+	}
+}
+
+int kbd_probe(void){
+	kbd_drain();
+	pic_enable(IRQ_KBD);
+	return 0;
+}
+
+void kbd_extra(void){
+	printf(" <PS/2 Keyboard>");
+}
 
 int kgetchar(void){
 	unsigned char stat, data;
@@ -26,15 +46,6 @@ int kgetchar(void){
 
 int is_mouse_data(void){
 	return (inb(0x64) & 0x20) != 0;
-}
-
-void keyboard_init(void){
-	// Drain the keyboard controller buffer
-	while (inb(0x64) & 0x01) { // While output buffer full
-		inb(0x60); // Read and discard
-	}
-
-	pic_enable(IRQ_KBD);
 }
 
 int keyboard_getc(void){
@@ -90,6 +101,6 @@ int keyboard_getc(void){
 
 extern void tty_interrupt(int (*getc)(void));
 
-void kbd_interrupt(void){
+void kbd_interrupt(int dev){
 	tty_interrupt(keyboard_getc);
 }

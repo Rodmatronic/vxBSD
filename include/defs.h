@@ -3,11 +3,13 @@
 
 #include <stdarg.h>
 #include <param.h>
+#include <modconfig.h>
 
 struct buf;
 struct context;
 struct file;
 struct inode;
+struct isa_device;
 struct pipe;
 struct proc;
 struct tty;
@@ -35,6 +37,9 @@ struct buf*     buffer_read(uint32_t, uint32_t);
 void		buffer_release(struct buf*);
 void		buffer_write(struct buf*);
 void		sync(void);
+
+// config.c
+void module_scan_init(int);
 
 // console.c
 void		color_change(int);
@@ -95,8 +100,9 @@ void		kinit2(void*, void*);
 
 // kbd.c
 extern int	mouse_enable;
-void		keyboard_init(void);
-void		kbd_interrupt(void);
+void        kbd_extra(void);
+int         kbd_probe(void);
+void		kbd_interrupt(int);
 int		kgetchar(void);
 
 // lapic.c
@@ -234,8 +240,9 @@ void		tty_sgr(struct tty *, int);
 
 // uart.c
 extern int	uart_debug;
-void		uart_init(void);
+void        uart_extra(void);
 void		uart_interrupt(void);
+int         uart_probe(void);
 void		uart_putc(int);
 
 // vfs.c

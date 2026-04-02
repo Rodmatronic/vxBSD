@@ -112,7 +112,7 @@ void trap(struct trapframe *tf){
 		// Bochs generates spurious IDE1 interrupts.
 		break;
 	case T_IRQ0 + IRQ_KBD:
-		kbd_interrupt();
+		kbd_interrupt(0);
 		interrupt_eoi();
 		break;
 	case T_IRQ0 + IRQ_COM1:

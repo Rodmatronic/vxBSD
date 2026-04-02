@@ -24,5 +24,4 @@ void config_root(){
 
 void configure(){
     config_root();
-    pci_init();	// Enumerate PCI devices
 }
