@@ -3,6 +3,7 @@
 #include <defs.h>
 #include <pciregisters.h>
 
+int totaldev = 0;
 static const char *pci_class[] = {"Unclassified device", "Mass storage controller", "Network controller", "Display controller", "Multimedia device", "Memory controller", "Bridge device"};
 
 static void pci_func(struct pci_func *f) {
@@ -134,7 +135,6 @@ static void pci_attach_nic(struct pci_func *pcif) {
 }
 
 static int pci_enumerate_bus(struct pci_bus *bus) {
-	int totaldev = 0;
 	struct pci_func df;
 	memset(&df, 0, sizeof(df));
 	df.bus = bus;
@@ -177,8 +177,13 @@ static int pci_enumerate_bus(struct pci_bus *bus) {
 	return totaldev;
 }
 
-int pci_init(void) {
+int pci_probe(void) {
 	static struct pci_bus root_bus;
 	memset(&root_bus, 0, sizeof(root_bus));
-	return pci_enumerate_bus(&root_bus);
+	pci_enumerate_bus(&root_bus);
+	return 0;
+}
+
+void pci_extra(void){
+	printf(" <%d devices>", totaldev);
 }

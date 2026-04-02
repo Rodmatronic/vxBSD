@@ -38,16 +38,10 @@ int main(uint32_t addr){
 	kinit1(end, P2V(4*1024*1024)); // phys page allocator
 	kvm_alloc();	// Kernel page table
 
-	printf("checking devices and configuration...\n");
-	configure();
 	module_scan_init(TYPE_MAINBOARD);
+	printf("checking devices and configuration...\n");
 	module_scan_init(TYPE_ISA);
 	module_scan_init(TYPE_PCI);
-
-	pit_init();	// PIT timer
-	pic_init();	// Enable the PIC
-
-	pci_init();	// Enumerate PCI devices
 
 	segment_init();	// Segment descriptors
 	trap_init();	// Trap vectors
@@ -56,11 +50,12 @@ int main(uint32_t addr){
 	buffer_init();	// Buffer cache
 	file_init();	// File table
 
+	configure_root();
+
 	process_init();	// Process table
 
 	// TODO: ulimits should be set up here
 
-	ide_init();	// IDE bootdisk 
 	kinit2(P2V(4*1024*1024), P2V(PHYSTOP));
 
 	// At this point, we are ready to start loading the first user process (initcode)

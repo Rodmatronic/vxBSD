@@ -3,5 +3,3 @@ struct module {
     void (*extra)(void);    // extra information including addresses, ranges, etc
     char * name;
 };
-
-extern struct module module;

@@ -21,10 +21,15 @@
 #define TIMER_RATEGEN   0x04    // mode 2, rate generator
 #define TIMER_16BIT     0x30    // r/w counter 16 bits, LSB first
 
-void pit_init(void){
+int attimer_probe(void){
 	// Interrupt 100 times/sec.
 	outb(TIMER_MODE, TIMER_SEL0 | TIMER_RATEGEN | TIMER_16BIT);
 	outb(IO_TIMER1, TIMER_DIV(100) % 256);
 	outb(IO_TIMER1, TIMER_DIV(100) / 256);
 	pic_enable(IRQ_TIMER);
+	return 0;
+}
+
+void attimer_extra(void){
+	printf(" @ IRQ %d", IRQ_TIMER);
 }

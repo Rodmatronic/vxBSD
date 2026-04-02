@@ -71,17 +71,20 @@
  * Module Communications, by class type.
  */
 
-struct module module;
-
 // modules that arent PCI, ISA, et al.
 struct module mainboard_modules[] = {
-    //{cpu_probe, cpu_extra, "cpu"},
+    {cpu_probe, cpu_extra, "cpu"},
+    {pci_probe, pci_extra, "pci"},
     {0, 0}
 };
 
 struct module isa_modules[] = {
+    {attimer_probe, attimer_extra, "attimer"},
+    {pic_probe, pic_extra, "pic"},
     {uart_probe, uart_extra, "uart"},
     {kbd_probe, kbd_extra, "kbd"},
+    //{floppy_probe, floppy_extra, "fd"},
+    {ide_probe, ide_extra, "wd"},
     {0, 0}
 };
 

@@ -25,7 +25,7 @@ void pic_enable(int irq){
 }
 
 // Initialize the 8259A interrupt controllers.
-void pic_init(void){
+int pic_probe(void){
 	// mask all interrupts
 	outb(IO_PIC1+1, 0xFF);
 	outb(IO_PIC2+1, 0xFF);
@@ -74,4 +74,9 @@ void pic_init(void){
 
 	if(irqmask != 0xFFFF)
 		pic_set_mask(irqmask);
+	return 0;
 }
+
+void pic_extra(void){
+}
+

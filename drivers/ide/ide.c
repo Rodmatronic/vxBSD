@@ -34,7 +34,7 @@
 
 static struct spinlock idelock;
 static struct buf *idequeue;
-static int havedisk1 = 0;
+static int havedisk0, havedisk1 = 0;
 static void ide_start(struct buf*);
 
 // Wait for IDE disk to become ready.
@@ -43,7 +43,7 @@ static int idewait(int checkerr){
 	int disk;
 
 	for (int i = 0; i < 10000; i++){
-		if (((r = inb(0x1F7)) & (IDE_BSY|IDE_DRDY)) != IDE_DRDY){
+		if (((r = inb(0x1F7)) & (IDE_BSY|IDE_DRDY|IDE_ERR)) != IDE_DRDY){
 			disk=0;
 		} else {
 			disk=1;
@@ -51,40 +51,43 @@ static int idewait(int checkerr){
 		}
 	}
 
-	if (!disk)
+	if (!disk) {
 		return -1;
-	if(checkerr && (r & (IDE_DF|IDE_ERR)) != 0)
+	}
+	if(checkerr && (r & (IDE_DF|IDE_ERR)) != 0){
 		return -1;
+	}
 	return 0;
 }
 
-void ide_init(void){
-	int i;
-
+int ide_probe(void){
 	initlock(&idelock, "ide");
 	pic_enable(IRQ_IDE);
 
 	// Explicitly select drive 0
 	outb(0x1f6, 0xe0 | (0<<4));	// Select drive 0, LBA mode
 	if (idewait(0)){	// Wait for drive 0 to be ready
-		printf("IDE: Disk 0 not present\n");
-		return;
-	} else
-		printf("IDE: Disk 0 available\n");
+		havedisk0 = 0;	// disk not there
+	} else {
+		havedisk0 = 1;
+	}
 
 	// Check if disk 1 is present
 	outb(0x1f6, 0xe0 | (1<<4));	// Select drive 1
-	for(i = 0; i < 1000; i++){
-		if(inb(0x1f7) != 0xff) {	// 0xFF = floating bus (no drive)
-			havedisk1 = 1;
-			break;
-		}
+	if (idewait(0) == 0){
+		havedisk1 = 1;
 	}
-
-	printf("IDE: Disk 1 %s\n", havedisk1 ? "available" : "not present");
-
 	// Switch back to disk 0
 	outb(0x1f6, 0xe0 | (0<<4));
+
+	if (havedisk0 == 0 && havedisk1 == 0){
+		return -1;	// no IDE disks
+	}
+	return 0;
+}
+
+void ide_extra(void){
+	printf(" <disk 0 %s, disk 1 %s>", havedisk0 ? "available" : "not present", havedisk1 ? "available" : "not present");
 }
 
 // Start the request for b. Caller must hold idelock.

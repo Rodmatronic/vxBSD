@@ -22,7 +22,7 @@ int kbd_probe(void){
 }
 
 void kbd_extra(void){
-	printf(" <PS/2 Keyboard>");
+	printf(" @ IRQ %d", IRQ_KBD);
 }
 
 int kgetchar(void){

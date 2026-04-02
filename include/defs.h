@@ -29,7 +29,7 @@ extern uint16_t current_line;
 #define suser() (myproc()->euid == 0)
 
 // autoconf.c
-void		configure(void);
+void		configure_root(void);
 
 // bio.c
 void		buffer_init(void);
@@ -52,6 +52,10 @@ void		printf(const char *fmt, ...);
 void		vprintf(const char *format, va_list args);
 void		console_interrupt(int(*)(void));
 int		sprintf(char *buf, const char *fmt, ...);
+
+// cpu.c
+int         cpu_probe(void);
+void        cpu_extra(void);
 
 // exec.c
 int		execve(char*, char**, char**);
@@ -89,7 +93,8 @@ void		itrunc(struct inode *ip);
 // ide.c
 int		ide_block_write(int minor, struct buf *b);
 int		ide_block_read(int minor, struct buf *b);
-void		ide_init(void);
+int		ide_probe(void);
+void    ide_extra(void);
 void		ide_interrupt(void);
 
 // kalloc.c
@@ -129,11 +134,13 @@ void		panic(char *fmt, ...) __attribute__((noreturn));
 extern int	panicked;
 
 // pci.c
-int			pci_init(void);
+int			pci_probe(void);
+void        pci_extra(void);
 
 // picirq.c
 void		pic_enable(int);
-void		pic_init(void);
+int         pic_probe(void);
+void        pic_extra(void);
 
 // pipe.c
 int		pipealloc(struct file**, struct file**);
@@ -214,7 +221,8 @@ void		time_init(void);
 extern time_t	system_time;
 
 // timer.c
-void		pit_init(void);
+int         attimer_probe(void);
+void        attimer_extra(void);
 
 // trap.c
 void		idt_init(void);
