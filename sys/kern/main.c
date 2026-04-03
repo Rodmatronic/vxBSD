@@ -17,9 +17,6 @@
 extern char end[]; // first address after kernel loaded from ELF file
 char banner[] = KERN_VERSION "\n";
 
-char copyright1[] = "386BSD Release 1.0 by William & Lynne Jolitz.\n";
-char copyright2[] = "Copyright (c) 1989-1994 William F. Jolitz. All rights reserved.\n";
-
 // Bootstrap processor starts running C code here.
 // Allocate a real stack and switch to it, first
 // doing some setup required for memory allocator to work.
@@ -28,8 +25,6 @@ int main(uint32_t addr){
 	// important kernel messages
 	tty_init();
 	printf(banner);
-	printf(copyright1);
-	printf(copyright2);
 
 	time_init();	// Set up unix date&time
 

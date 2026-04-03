@@ -24,6 +24,7 @@
 #include <select.h>
 #include <dirent.h>
 #include <reboot.h>
+#include <major.h>
 
 //extern struct ttyb ttyb;
 //extern struct cons cons;
@@ -288,7 +289,7 @@ int sys_open(char * path, mode_t omode, mode_t mode){
 	}
 
 	if (S_ISCHR(ip->mode)){
-		if (ip->major == 4){	// tty
+		if (ip->major == TTY_MAJOR){	// tty
 			if (p->leader && p->tty < 0){
 				p->tty = ip->minor;
 				ttys[p->tty].pgrp = myproc()->pgrp;

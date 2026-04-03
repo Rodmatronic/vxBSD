@@ -7,12 +7,13 @@ rm -rf "${iso_dir}" "${iso}"
 mkdir -p "${iso_dir}/boot/grub"
 
 cat > "${iso_dir}/boot/grub/grub.cfg" <<EOF
-set timeout=5
+set timeout=0
 
-menuentry "Trinix at ${makeiso_kernel}" {
-	multiboot2 ${makeiso_kernel}
-	boot
-  	echo 'Failed to boot ${makeiso_kernel}.'
+menuentry "${kernel} at ${makeiso_kernel}" {
+    multiboot2 ${makeiso_kernel}
+    clear
+    boot
+    echo 'Failed to boot ${makeiso_kernel}.'
 }
 EOF
 

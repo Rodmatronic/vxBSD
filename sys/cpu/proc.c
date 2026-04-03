@@ -472,7 +472,9 @@ void forkret(void){
 		// of a regular process (e.g., they call sleep), and thus cannot
 		// be run from main().
 		first = 0;
-		vfs_mount_root();
+		if (!vfs_mount_root()){
+			panic("cannot mount root");
+		}
 		init_log(rootdev);
 	}
 

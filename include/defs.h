@@ -254,7 +254,7 @@ int         uart_probe(void);
 void		uart_putc(int);
 
 // vfs.c
-void		vfs_mount_root(void);
+int		vfs_mount_root(void);
 struct superblock * get_superblock(int);
 
 // vm.c

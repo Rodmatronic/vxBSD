@@ -17,7 +17,7 @@ start:
 	movl    $SYS_mknod, %eax
 	movl    $tty, %ebx
 	movl    $0x21B0, %ecx               # S_IFCHR=0x2000, 0660=0x1B0
-	movl    $((4 << 8) | 1), %edx       # makedev(major=4, minor=1) /dev/tty1
+	movl    $((28 << 8) | 1), %edx       # makedev(major=28, minor=1) /dev/tty1
 	int     $T_SYSCALL
 
 	# setsid

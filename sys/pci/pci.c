@@ -12,7 +12,7 @@ static void pci_func(struct pci_func *f) {
 	if (PCI_CLASS(f->dev_class) < sizeof(pci_class) / sizeof(pci_class[0]))
 		class = pci_class[PCI_CLASS(f->dev_class)];
 
-	printf("PCI: %x:%x.%d: %x:%x: %x.%x (%s) \n",
+	debug("PCI: %x:%x.%d: %x:%x: %x.%x (%s) \n",
 		f->bus->busno, f->dev, f->func,
 		PCI_VENDOR(f->dev_id), PCI_PRODUCT(f->dev_id),
 		PCI_CLASS(f->dev_class), PCI_SUBCLASS(f->dev_class), class);

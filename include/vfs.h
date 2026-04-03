@@ -3,7 +3,10 @@
 // Structure for a mounted filesystem
 struct mount {
 	int dev;
-	int fs_id;
+	char src[128];
+	char dest[128];
+	char type[32];
+	char flags[256];
 	struct superblock sb;
 	struct icache icache;
 };
@@ -12,3 +15,4 @@ struct file_system_type {
 	int (*read_super)(int dev, struct superblock *sb);
 	char * name;
 };
+
