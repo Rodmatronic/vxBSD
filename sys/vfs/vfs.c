@@ -22,7 +22,7 @@ struct mount mounts[NMOUNT];
 
 char* device_strings[] = {
 	"wd",
-	"tty",
+	"alt",
 	"mem",
 	"rwd",
 	"sd",

@@ -28,10 +28,10 @@ struct module mainboard_modules[] = {
 struct module isa_modules[] = {
     {attimer_probe, attimer_extra, "attimer"},
     {pic_probe, pic_extra, "pic"},
-    {uart_probe, uart_extra, "uart"},
+    {ide_probe, ide_extra, "wd"},
+    {uart_probe, uart_extra, "com"},
     {kbd_probe, kbd_extra, "kbd"},
     //{floppy_probe, floppy_extra, "fd"},
-    {ide_probe, ide_extra, "wd"},
     {0, 0, 0}
 };
 
