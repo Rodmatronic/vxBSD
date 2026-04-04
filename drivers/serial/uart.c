@@ -56,21 +56,22 @@ int uart_probe(void){
 	for (i = 1; i < 8; i++){
 		if (uart_exists(COM1))
 			highest_uart = COM1;
-		if (uart_exists(COM2))
+		else if (uart_exists(COM2))
 			highest_uart = COM2;
-		if (uart_exists(COM3))
+		else if (uart_exists(COM3))
 			highest_uart = COM3;
-		if (uart_exists(COM4))
+		else if (uart_exists(COM4))
 			highest_uart = COM4;
-		if (uart_exists(COM5))
+		else if (uart_exists(COM5))
 			highest_uart = COM5;
-		if (uart_exists(COM6))
+		else if (uart_exists(COM6))
 			highest_uart = COM6;
-		if (uart_exists(COM7))
+		else if (uart_exists(COM7))
 			highest_uart = COM7;
-		if (uart_exists(COM8))
+		else if (uart_exists(COM8))
 			highest_uart = COM8;
 	}
+
 
 	pic_enable(IRQ_COM1);
 	return 0;
@@ -82,13 +83,13 @@ void uart_extra(void){
 	printf(" <0x%x to 0x%x> @ %d baud", COM1, highest_uart, BAUD);
 }
 
-void uart_putc(int c){
+void uart_putc(int COM, int c){
 	int i;
 
 	//if(!uart)
 	//	return;
 
-	for(i = 0; i < 128 && !(inb(COM1+5) & 0x20); i++)
+	for(i = 0; i < 128 && !(inb(COM+5) & 0x20); i++)
 		microdelay(10);
 
 	switch(c){
@@ -97,35 +98,27 @@ void uart_putc(int c){
 		case(0x100):
 		case('\b'):
 		case(0x7f):
-			outb(COM1+0, '\b');
-			outb(COM1+0, ' ');
-			outb(COM1+0, '\b');
+			outb(COM+0, '\b');
+			outb(COM+0, ' ');
+			outb(COM+0, '\b');
 			return;
 
 		case('\n'):
-			outb(COM1+0, '\r');
-			outb(COM1+0, '\n');
+			outb(COM+0, '\r');
+			outb(COM+0, '\n');
 			return;
 
 		case('\t'):
 			for(int j = 0; j < 8; j++)
-				outb(COM1+0, ' ');
+				outb(COM+0, ' ');
 			return;
 		}
 
-	outb(COM1+0, c & 0xff);
+	outb(COM+0, c & 0xff);
 }
 
 void uart_interrupt(void){
 	//console_interrupt(uart_getchar);
 }
 
-int uart_write(struct inode *ip, char *src, int n, uint32_t off){
-	int i;
 
-	for(i = 0; i < n; i++){
-		uart_putc(src[i]);
-	}
-
-	return n;
-}

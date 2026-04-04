@@ -18,13 +18,13 @@
 
 extern struct cons cons;
 
-void kdprintf(const char *format, va_list args){
+void kdprintf(int com, const char *format, va_list args){
         int c;
         char buf[20];
 
         while ((c = *format++) != 0){
                 if (c != '%')
-                        uart_putc(c);
+                        uart_putc(com, c);
                 else {
                         char *p, *p2;
                         int pad0 = 0, pad = 0;
@@ -56,13 +56,13 @@ void kdprintf(const char *format, va_list args){
                                 string:
                                 for (p2 = p; *p2; p2++);
                                 for (; p2 < p + pad; p2++)
-                                        uart_putc(pad0 ? '0' : ' ');
+                                        uart_putc(com, pad0 ? '0' : ' ');
                                 while (*p)
-                                        uart_putc(*p++);
+                                        uart_putc(com, *p++);
                                 break;
 
                                 default:
-                                        uart_putc(va_arg(args, int));
+                                        uart_putc(com, va_arg(args, int));
                                         break;
                         }
                 }
@@ -126,7 +126,7 @@ void debug(const char * fmt, ...){
         va_list args;
 
         va_start(args, fmt);
-        kdprintf(fmt, args);
+        kdprintf(DEBUG_PORT, fmt, args);
         va_end(args);
 }
 

@@ -251,7 +251,7 @@ extern int	uart_debug;
 void        uart_extra(void);
 void		uart_interrupt(void);
 int         uart_probe(void);
-void		uart_putc(int);
+void		uart_putc(int, int);
 
 // vfs.c
 char*       DEVTONAME(int);

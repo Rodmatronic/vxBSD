@@ -101,10 +101,6 @@ void console_putchar(int c){
 		for (;;);
 	}
 
-	if (uart_debug){	// this is for the serial debug line, don't print to vga
-		uart_putc(c);
-		return;
-	}
 
 	sgr = ttys[active_tty].ansi_sgr;
 	ttys[active_tty].ansi_sgr = 0x1F00;
