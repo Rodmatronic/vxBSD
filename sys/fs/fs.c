@@ -22,6 +22,7 @@
 #include <file.h>
 #include <errno.h>
 #include <dirent.h>
+#include <major.h>
 
 #define min(a, b) ((a) < (b) ? (a) : (b))
 
@@ -466,9 +467,12 @@ int writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 
 	if (n > 0 && off > ip->size){
 		ip->size = off;
-		ip->ctime = epoch_mktime();
-		ip->lmtime = epoch_mktime();
-		iupdate(ip);
+
+		if (!S_ISCHR(ip->mode)){
+			ip->ctime = epoch_mktime();
+			ip->lmtime = epoch_mktime();
+			iupdate(ip);
+		}
 	}
 	return n;
 }

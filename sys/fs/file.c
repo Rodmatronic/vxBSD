@@ -186,8 +186,10 @@ int file_write(struct file *f, char *addr, int n){
 			}
 			if ((r = writei(f->ip, addr + i, f->off, n1)) > 0){
 				f->off += r;
-				f->ip->lmtime = epoch_mktime();
-				iupdate(f->ip);
+				if (!S_ISCHR(f->ip->mode)){	// character special devices don't need all that'
+					f->ip->lmtime = epoch_mktime();
+					iupdate(f->ip);
+				}
 			}
 			iunlock(f->ip);
 			end_op();

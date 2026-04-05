@@ -688,12 +688,13 @@ void termio_putc(struct tty *tty, char c){
 
 int ttywrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	struct tty *tty;
+	struct proc * p = myproc();
 	int target;
 
 	if (minor == 0){	// /dev/tty
-		if (myproc()->tty < 0)
+		if (p->tty < 0)
 			return -ENXIO;
-		target = myproc()->tty;
+		target = p->tty;
 	} else if (minor >= 1 && minor < NTTYS -1){
 		target = minor;
 	} else {
@@ -702,7 +703,7 @@ int ttywrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
 
 	tty = &ttys[target];
 	for (int i = 0; i < n; i++){
-		if (myproc()->sigpending)
+		if (p->sigpending)
 			break;
 		termio_putc(tty, src[i] & 0xff);
 	}
@@ -712,13 +713,14 @@ int ttywrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
 
 int ttyread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	struct tty *tty;
+	struct proc * p = myproc();
 	int target;
 	int c;
 	
 	if (minor == 0){ // /dev/tty
-		if (myproc()->tty < 0)
+		if (p->tty < 0)
 			return -ENXIO;
-		target = myproc()->tty;
+		target = p->tty;
 	} else if (minor >= 1 && minor < NTTYS - 1){
 		target = minor;
 	} else {
@@ -731,11 +733,11 @@ int ttyread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	acquire(&tty->lock);
 	while (n > 0){
 		while (tty->input_r == tty->input_w){
-			if (myproc()->killed){
+			if (p->killed){
 				release(&tty->lock);
 				return -EINTR;
 			}
-			if (myproc()->sigpending){
+			if (p->sigpending){
 				debug("TTY read interrupted with %d\n", myproc()->sigpending);
 				release(&tty->lock);
 				return -EINTR;
