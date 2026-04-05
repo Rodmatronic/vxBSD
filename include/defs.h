@@ -23,6 +23,10 @@ extern uint32_t PHYSTOP;
 
 #define IRQ_IDE_SECONDARY 15
 
+#define	SEEK_SET	0	/* set file offset to offset */
+#define	SEEK_CUR	1	/* set file offset to current plus offset */
+#define	SEEK_END	2	/* set file offset to EOF plus offset */
+
 extern uint16_t current_line;
 
 // common functions, some from early Linux

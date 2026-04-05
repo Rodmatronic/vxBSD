@@ -9,7 +9,7 @@ unsigned int mbi_size;
 char * cmdline;
 
 void * modget(int type){
-	for(struct multiboot_header_tag * tag = (struct multiboot_header_tag *)(mbi_addr + 8); tag->type != MULTIBOOT_TAG_TYPE_END; tag = (struct multiboot_header_tag *)((uchar *)tag + ((tag->size + 7) & ~7))){
+	for(struct multiboot_header_tag * tag = (struct multiboot_header_tag *)(mbi_addr + 8); tag->type != MULTIBOOT_TAG_TYPE_END; tag = (struct multiboot_header_tag *)((u_char *)tag + ((tag->size + 7) & ~7))){
 		if (tag->type == type){
 			return (void *)tag;
 		}

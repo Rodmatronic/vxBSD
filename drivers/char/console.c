@@ -30,7 +30,7 @@ struct {
 int current_color = 0x0700;
 struct cons cons;
 int x, y, pos = 0;
-unsigned short *crt = (ushort*)P2V(0xb8000);	// CGA memory
+unsigned short *crt = (u_short*)P2V(0xb8000);	// CGA memory
 
 void cgaputc(int c){
 	int rflag = 0;

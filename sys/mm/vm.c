@@ -176,7 +176,7 @@ void switchuvm(struct proc *p){
 	mycpu()->ts.esp0 = (uint32_t)p->kstack + KSTACKSIZE;
 	// setting IOPL=0 in eflags *and* iomb beyond the tss segment limit
 	// forbids I/O instructions (e.g., inb and outb) from user space
-	mycpu()->ts.iomb = (ushort) 0xFFFF;
+	mycpu()->ts.iomb = (u_short) 0xFFFF;
 	ltr(SEG_TSS << 3);
 
 	if(p->tls_base)

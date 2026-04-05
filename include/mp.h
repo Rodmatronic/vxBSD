@@ -1,47 +1,47 @@
 // See MultiProcessor Specification Version 1.[14]
 
 struct mp {             // floating pointer
-  uchar signature[4];           // "_MP_"
+  u_char signature[4];           // "_MP_"
   void *physaddr;               // phys addr of MP config table
-  uchar length;                 // 1
-  uchar specrev;                // [14]
-  uchar checksum;               // all bytes must add up to 0
-  uchar type;                   // MP system config type
-  uchar imcrp;
-  uchar reserved[3];
+  u_char length;                 // 1
+  u_char specrev;                // [14]
+  u_char checksum;               // all bytes must add up to 0
+  u_char type;                   // MP system config type
+  u_char imcrp;
+  u_char reserved[3];
 };
 
 struct mpconf {         // configuration table header
-  uchar signature[4];           // "PCMP"
-  ushort length;                // total table length
-  uchar version;                // [14]
-  uchar checksum;               // all bytes must add up to 0
-  uchar product[20];            // product id
+  u_char signature[4];           // "PCMP"
+  u_short length;                // total table length
+  u_char version;                // [14]
+  u_char checksum;               // all bytes must add up to 0
+  u_char product[20];            // product id
   unsigned int *oemtable;               // OEM table pointer
-  ushort oemlength;             // OEM table length
-  ushort entry;                 // entry count
+  u_short oemlength;             // OEM table length
+  u_short entry;                 // entry count
   unsigned int *lapicaddr;              // address of local APIC
-  ushort xlength;               // extended table length
-  uchar xchecksum;              // extended table checksum
-  uchar reserved;
+  u_short xlength;               // extended table length
+  u_char xchecksum;              // extended table checksum
+  u_char reserved;
 };
 
 struct mpproc {         // processor table entry
-  uchar type;                   // entry type (0)
-  uchar apicid;                 // local APIC id
-  uchar version;                // local APIC verison
-  uchar flags;                  // CPU flags
+  u_char type;                   // entry type (0)
+  u_char apicid;                 // local APIC id
+  u_char version;                // local APIC verison
+  u_char flags;                  // CPU flags
     #define MPBOOT 0x02           // This proc is the bootstrap processor.
-  uchar signature[4];           // CPU signature
+  u_char signature[4];           // CPU signature
   unsigned int feature;                 // feature flags from CPUID instruction
-  uchar reserved[8];
+  u_char reserved[8];
 };
 
 struct mpioapic {       // I/O APIC table entry
-  uchar type;                   // entry type (2)
-  uchar apicno;                 // I/O APIC id
-  uchar version;                // I/O APIC version
-  uchar flags;                  // I/O APIC flags
+  u_char type;                   // entry type (2)
+  u_char apicno;                 // I/O APIC id
+  u_char version;                // I/O APIC version
+  u_char flags;                  // I/O APIC flags
   unsigned int *addr;                  // I/O APIC address
 };
 

@@ -111,14 +111,14 @@ typedef unsigned int pte_t;
 struct taskstate {
   unsigned int link;         // Old ts selector
   unsigned int esp0;         // Stack pointers and segment selectors
-  ushort ss0;        //   after an increase in privilege level
-  ushort padding1;
+  u_short ss0;        //   after an increase in privilege level
+  u_short padding1;
   unsigned int *esp1;
-  ushort ss1;
-  ushort padding2;
+  u_short ss1;
+  u_short padding2;
   unsigned int *esp2;
-  ushort ss2;
-  ushort padding3;
+  u_short ss2;
+  u_short padding3;
   void *cr3;         // Page directory base
   unsigned int *eip;         // Saved state from last task switch
   unsigned int eflags;
@@ -130,22 +130,22 @@ struct taskstate {
   unsigned int *ebp;
   unsigned int esi;
   unsigned int edi;
-  ushort es;         // Even more saved state (segment selectors)
-  ushort padding4;
-  ushort cs;
-  ushort padding5;
-  ushort ss;
-  ushort padding6;
-  ushort ds;
-  ushort padding7;
-  ushort fs;
-  ushort padding8;
-  ushort gs;
-  ushort padding9;
-  ushort ldt;
-  ushort padding10;
-  ushort t;          // Trap on task switch
-  ushort iomb;       // I/O map base address
+  u_short es;         // Even more saved state (segment selectors)
+  u_short padding4;
+  u_short cs;
+  u_short padding5;
+  u_short ss;
+  u_short padding6;
+  u_short ds;
+  u_short padding7;
+  u_short fs;
+  u_short padding8;
+  u_short gs;
+  u_short padding9;
+  u_short ldt;
+  u_short padding10;
+  u_short t;          // Trap on task switch
+  u_short iomb;       // I/O map base address
 };
 
 // Gate descriptors for interrupts and traps

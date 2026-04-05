@@ -1727,15 +1727,22 @@ int sys_getresuid(uid_t *ruid, uid_t *euid, uid_t *suid){
 int sys_setresgid(gid_t gid, gid_t egid, gid_t sgid){
 	struct proc *p = myproc();
 
+	printf("gid %d, egid %d, sgid %d\n", gid, egid, sgid);
 	if (gid < -1 || egid < -1 || sgid < -1)
 		return -EPERM;
 
+	printf("2");
+
 	if (p->gid != 0) {
+		printf("3");
 		if (gid != -1 && gid != p->gid && gid != p->egid)
 			return -EPERM;
+		printf("4");
 		if (egid != -1 && egid != p->gid && egid != p->sgid)
 			return -EPERM;
 	}
+
+	printf("5");
 
 	if (gid != -1)
 		p->gid = gid;

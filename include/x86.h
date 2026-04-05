@@ -1,9 +1,9 @@
 // Routines to let C code use special x86 instructions.
 
-static inline uchar
-inb(ushort port)
+static inline u_char
+inb(u_short port)
 {
-  uchar data;
+  u_char data;
 
   asm volatile("in %1,%0" : "=a" (data) : "d" (port));
   return data;
@@ -27,13 +27,13 @@ insl(int port, void *addr, int cnt)
 }
 
 static inline void
-outb(ushort port, uchar data)
+outb(u_short port, u_char data)
 {
   asm volatile("out %0,%1" : : "a" (data), "d" (port));
 }
 
 static inline void
-outw(ushort port, ushort data)
+outw(u_short port, u_short data)
 {
   asm volatile("out %0,%1" : : "a" (data), "d" (port));
 }
@@ -76,7 +76,7 @@ struct segdesc;
 static inline void
 lgdt(struct segdesc *p, int size)
 {
-  volatile ushort pd[3];
+  volatile u_short pd[3];
 
   pd[0] = size-1;
   pd[1] = (unsigned int)p;
@@ -90,7 +90,7 @@ struct gatedesc;
 static inline void
 lidt(struct gatedesc *p, int size)
 {
-  volatile ushort pd[3];
+  volatile u_short pd[3];
 
   pd[0] = size-1;
   pd[1] = (unsigned int)p;
@@ -100,7 +100,7 @@ lidt(struct gatedesc *p, int size)
 }
 
 static inline void
-ltr(ushort sel)
+ltr(u_short sel)
 {
   asm volatile("ltr %0" : : "r" (sel));
 }
@@ -114,7 +114,7 @@ readeflags(void)
 }
 
 static inline void
-loadgs(ushort v)
+loadgs(u_short v)
 {
   asm volatile("movw %0, %%gs" : : "r" (v));
 }
@@ -172,25 +172,25 @@ struct trapframe {
   unsigned int eax;
 
   // rest of trap frame
-  ushort gs;
-  ushort padding1;
-  ushort fs;
-  ushort padding2;
-  ushort es;
-  ushort padding3;
-  ushort ds;
-  ushort padding4;
+  u_short gs;
+  u_short padding1;
+  u_short fs;
+  u_short padding2;
+  u_short es;
+  u_short padding3;
+  u_short ds;
+  u_short padding4;
   unsigned int trapno;
 
   // below here defined by x86 hardware
   unsigned int err;
   unsigned int eip;
-  ushort cs;
-  ushort padding5;
+  u_short cs;
+  u_short padding5;
   unsigned int eflags;
 
   // below here only when crossing rings, such as from user to kernel
   unsigned int esp;
-  ushort ss;
-  ushort padding6;
+  u_short ss;
+  u_short padding6;
 };

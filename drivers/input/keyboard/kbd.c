@@ -50,7 +50,7 @@ int is_mouse_data(void){
 
 int keyboard_getc(void){
 	static uint32_t shift;
-	static uchar *charcode[4] = {
+	static u_char *charcode[4] = {
 		normalmap, shiftmap, ctlmap, ctlmap
 	};
 	uint32_t st, data, c;

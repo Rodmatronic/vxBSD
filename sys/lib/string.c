@@ -52,7 +52,7 @@ void* memset(void *dst, int c, unsigned int n){
 }
 
 int memcmp(const void *v1, const void *v2, unsigned int n){
-	const uchar *s1, *s2;
+	const u_char *s1, *s2;
 
 	s1 = v1;
 	s2 = v2;
@@ -93,7 +93,7 @@ int strncmp(const char *p, const char *q, unsigned int n){
 		n--, p++, q++;
 	if (n == 0)
 		return 0;
-	return (uchar)*p - (uchar)*q;
+	return (u_char)*p - (u_char)*q;
 }
 
 char* strncpy(char *s, const char *t, int n){

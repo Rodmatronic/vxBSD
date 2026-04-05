@@ -12,9 +12,9 @@
 
 // Current IRQ mask.
 // Initial IRQ mask has interrupt 2 enabled (for slave 8259A).
-static ushort irqmask = 0xFFFF & ~(1<<IRQ_SLAVE);
+static u_short irqmask = 0xFFFF & ~(1<<IRQ_SLAVE);
 
-static void pic_set_mask(ushort mask){
+static void pic_set_mask(u_short mask){
 	irqmask = mask;
 	outb(IO_PIC1+1, mask);
 	outb(IO_PIC2+1, mask >> 8);

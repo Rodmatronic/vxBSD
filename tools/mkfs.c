@@ -45,16 +45,16 @@ void wsect(unsigned int, void*);
 void winode(unsigned int, struct dinode*);
 void rinode(unsigned int inum, struct dinode *ip);
 void rsect(unsigned int sec, void *buf);
-unsigned int ialloc(ushort type);
+unsigned int ialloc(u_short type);
 void iappend(unsigned int inum, void *p, int n);
 
 #define MIBLOCK(i, sb)     ((i) / IPB + sb.inodestart)
 
 // convert to intel byte order
-ushort
-xshort(ushort x)
+u_short
+xshort(u_short x)
 {
-	ushort y;
+	u_short y;
 	unsigned char *a = (unsigned char*)&y;
 	a[0] = x;
 	a[1] = x >> 8;
@@ -89,7 +89,7 @@ add_dot_entries(unsigned int dir_ino, unsigned int parent_ino)
 	iappend(dir_ino, &de, sizeof(de));
 }
 
-unsigned int create_directory(unsigned int parent_ino, ushort mode) {
+unsigned int create_directory(unsigned int parent_ino, u_short mode) {
 	// Allocate inode for the new directory
 	unsigned int new_ino = ialloc(mode);
 	if (new_ino == 0) return 0; // Allocation failure
@@ -99,8 +99,8 @@ unsigned int create_directory(unsigned int parent_ino, ushort mode) {
 }
 
 // Convert host mode to XV6 filesystem mode
-ushort convert_mode(mode_t host_mode) {
-	ushort xv6_mode = 0;
+u_short convert_mode(mode_t host_mode) {
+	u_short xv6_mode = 0;
 
 	if (S_ISDIR(host_mode))
 		xv6_mode |= S_IFDIR;
@@ -152,7 +152,7 @@ scan_directory(const char *host_path, unsigned int xv6_ino)
 			fprintf(stderr, "Warning: filename too long, truncating: %s\n", entry->d_name);
 		}
 
-		ushort mode = convert_mode(st.st_mode);
+		u_short mode = convert_mode(st.st_mode);
 		unsigned int new_ino;
 
 		if (S_ISDIR(st.st_mode)) {
@@ -343,7 +343,7 @@ rsect(unsigned int sec, void *buf)
 }
 
 unsigned int
-ialloc(ushort type)
+ialloc(u_short type)
 {
 	unsigned int inum = freeinode++;
 	struct dinode din;

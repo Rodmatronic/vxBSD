@@ -5,20 +5,20 @@
 // File header
 struct elfhdr {
   unsigned int magic;  // must equal ELF_MAGIC
-  uchar elf[12];
-  ushort type;
-  ushort machine;
+  u_char elf[12];
+  u_short type;
+  u_short machine;
   unsigned int version;
   unsigned int entry;
   unsigned int phoff;
   unsigned int shoff;
   unsigned int flags;
-  ushort ehsize;
-  ushort phentsize;
-  ushort phnum;
-  ushort shentsize;
-  ushort shnum;
-  ushort shstrndx;
+  u_short ehsize;
+  u_short phentsize;
+  u_short phnum;
+  u_short shentsize;
+  u_short shnum;
+  u_short shstrndx;
 };
 
 // Program section header
