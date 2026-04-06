@@ -738,7 +738,7 @@ int ttyread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 				return -EINTR;
 			}
 			if (p->sigpending){
-				debug("TTY read interrupted with %d\n", myproc()->sigpending);
+				debug("TTY read interrupted with %d\n", p->sigpending);
 				release(&tty->lock);
 				return -EINTR;
 			}

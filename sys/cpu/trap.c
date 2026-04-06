@@ -75,11 +75,11 @@ void trap(struct trapframe *tf){
 	struct proc *p = myproc();
 
 	if (tf->trapno == T_SYSCALL){	// Syscall
-		if (myproc()->killed)
+		if (p->killed)
 			exit(0);
-		myproc()->tf = tf;
+		p->tf = tf;
 		syscall();
-		if (myproc()->killed)
+		if (p->killed)
 			exit(0);
 		dosignal();
 		return;
@@ -93,7 +93,7 @@ void trap(struct trapframe *tf){
 		wakeup(&ticks);
 		release(&tickslock);
 		interrupt_eoi();
-		if (myproc() != 0 && (tf->cs&3) == DPL_USER){
+		if (p != 0 && (tf->cs&3) == DPL_USER){
 			if (p->alarmticks > 0){
 				p->alarmticks--;
 
@@ -126,29 +126,29 @@ void trap(struct trapframe *tf){
 		break;
 
 	default:
-		if (myproc() == 0 || (tf->cs&3) == 0){
+		if (p == 0 || (tf->cs&3) == 0){
 			// In kernel, it must be our mistake.
 			printf("unexpected hardware trap %d [eip=0x%x][cr2=0x%x]\n", tf->trapno, tf->eip, rcr2());
 			panic("%s", exceptions[tf->trapno]);
 		}
 		// In user space, assume process misbehaved.
-		debug("%s[%d] %s[%d] ip:0x%x sp:0x%x cr2:0x%x err:0x%x\n", myproc()->name, myproc()->pid, exceptions[myproc()->tf->trapno], myproc()->tf->trapno, tf->eip, myproc()->tf->esp, rcr2(), myproc()->tf->err);
-		myproc()->sigpending |= (1 << SIGSEGV);
+		debug("%s[%d] %s[%d] ip:0x%x sp:0x%x cr2:0x%x err:0x%x\n", p->name, p->pid, exceptions[p->tf->trapno], p->tf->trapno, tf->eip, p->tf->esp, rcr2(), p->tf->err);
+		p->sigpending |= (1 << SIGSEGV);
 		dosignal();
 	}
 
 	// Force process exit if it has been killed and is in user space.
 	// (If it is still executing in the kernel, let it keep running
 	// until it gets to the regular system call return.)
-	if (myproc() && myproc()->killed && (tf->cs&3) == DPL_USER)
+	if (p && p->killed && (tf->cs&3) == DPL_USER)
 		exit(0);
 
 	// Force process to give up CPU on clock tick.
 	// If interrupts were on while locks held, would need to check nlock.
-	if (myproc() && myproc()->state == RUNNING)
+	if (p && p->state == RUNNING)
 		yield();
 
 	// Check if the process has been killed since we yielded
-	if (myproc() && myproc()->killed && (tf->cs&3) == DPL_USER)
+	if (p && p->killed && (tf->cs&3) == DPL_USER)
 		exit(0);
 }
