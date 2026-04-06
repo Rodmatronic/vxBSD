@@ -93,5 +93,5 @@ void multiboot_init(unsigned long addr){
 
 	multiboot_cmdline = (struct multiboot_tag_string *)modget(MULTIBOOT_TAG_TYPE_CMDLINE);
 	cmdline = (char*)multiboot_cmdline->string;
-	printf("Command line: %s\n", cmdline);
+	debug("bootloader cmdline: %s\n", cmdline);
 }

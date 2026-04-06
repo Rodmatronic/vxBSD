@@ -175,14 +175,16 @@ int file_write(struct file *f, char *addr, int n){
 			if (n1 > max)
 				n1 = max;
 
-			begin_op();
+			if (!S_ISCHR(f->ip->mode))
+				begin_op();
 			ilock(f->ip);
 			if (myproc()->uid != f->ip->uid &&
 					((f->ip->mode & S_IFMT) != S_IFCHR) &&
-					((f->ip->mode & S_IFMT) != S_IFBLK)) {
+					((f->ip->mode & S_IFMT) != S_IFBLK)){	// perm check
 				iunlock(f->ip);
-				end_op();
-				return -1;
+				if (!S_ISCHR(f->ip->mode))
+					end_op();
+				return -EPERM;
 			}
 			if ((r = writei(f->ip, addr + i, f->off, n1)) > 0){
 				f->off += r;
@@ -192,7 +194,8 @@ int file_write(struct file *f, char *addr, int n){
 				}
 			}
 			iunlock(f->ip);
-			end_op();
+			if (!S_ISCHR(f->ip->mode))
+				end_op();
 
 			if (r < 0)
 				break;

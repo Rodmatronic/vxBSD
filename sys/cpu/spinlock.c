@@ -107,22 +107,25 @@ void
 pushcli(void)
 {
 	int eflags;
+	struct cpu * c = mycpu();
 
 	eflags = readeflags();
 	cli();
-	if(mycpu()->ncli == 0)
-		mycpu()->intena = eflags & FL_IF;
-	mycpu()->ncli += 1;
+	if(c->ncli == 0)
+		c->intena = eflags & FL_IF;
+	c->ncli += 1;
 }
 
 void
 popcli(void)
 {
+	struct cpu * c = mycpu();
+
 	if(readeflags()&FL_IF)
 		panic("popcli - interruptible");
-	if(--mycpu()->ncli < 0)
+	if(--c->ncli < 0)
 		panic("popcli");
-	if(mycpu()->ncli == 0 && mycpu()->intena)
+	if(c->ncli == 0 && c->intena)
 		sti();
 }
 
