@@ -16,8 +16,7 @@ uint64_t rdtsc(void){
     return ret;
 }
 
-// TODO: TSC granular time is not accurate, and this is why. I should really figure out how to clean up this dumb
-// code. It should read from the kernel's clockspeed to calibrate itself.
+// TODO: TSC granular time is not accurate
 void tsc_init(void){
 	uint64_t tsc_start, tsc_end;
 

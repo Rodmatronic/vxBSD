@@ -88,10 +88,10 @@ void trap(struct trapframe *tf){
 	switch(tf->trapno){
 	case T_IRQ0 + IRQ_TIMER:	// Timer increment
 		// Up the timer
-		acquire(&tickslock);
+		//acquire(&tickslock);
 		ticks++;
-		wakeup(&ticks);
-		release(&tickslock);
+		//wakeup(&ticks);
+		//release(&tickslock);
 		interrupt_eoi();
 		if (p != 0 && (tf->cs&3) == DPL_USER){
 			if (p->alarmticks > 0){
