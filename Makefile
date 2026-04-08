@@ -80,6 +80,7 @@ ${kerndir}/pl/vectors.S: ${kerndir}/pl/vectors.pl
 
 ${tooldir}/mkfs: ${tooldir}/mkfs.c ${kerndir}/../include/fs.h
 	echo -e "\n\n\n\n\n\n\n\nteast\n\n\n\n"
+	build/version.sh
 	$(CPP) -o ${tooldir}/mkfs ${tooldir}/mkfs.c
 
 ${kerndir}/fs.img: ${tooldir}/mkfs
@@ -94,6 +95,8 @@ clean:
 	${kerndir}/asm/initcode ${kerndir}/asm/initcode.out ${kerndir}/${kernel} xv6.img ${kerndir}/fs.img ${kerndir}/kernelmemfs \
 	xv6memfs.img ${tooldir}/mkfs .gdbinit ${iso}
 	rm -rf isotree/
+	rm -f include/version.h
+	touch include/version.h
 
 iso: ${kerndir}/fs.img xv6.img
 	./build/makeiso.sh

@@ -1535,7 +1535,7 @@ int sys_uname(struct utsname *u){
 	safestrcpy(u->nodename, KERN_NODENAME, sizeof(u->nodename));
 	safestrcpy(u->release, KERN_OSTYPE, sizeof(u->release));
 	safestrcpy(u->version, KERN_VERSION, sizeof(u->version));
-	safestrcpy(u->machine, HW_MACHINE, sizeof(u->machine));
+	safestrcpy(u->machine, MACHINE, sizeof(u->machine));
 	safestrcpy(u->domainname, KERN_DOMAIN, sizeof(u->domainname));
 	return 0;
 }

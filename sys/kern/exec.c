@@ -20,7 +20,6 @@
 
 int execve_die(int errno, struct inode *ip){
 	iunlockput(ip);
-	end_op();
 	return errno;
 }
 
@@ -36,10 +35,7 @@ int execve(char *path, char **argv, char **envp){
 	char buf[128];
 	char *nargv[MAXARG];
 
-	begin_op();
-
 	if ((ip = namei(path)) == 0){
-		end_op();
 		return -ENOENT;
 	}
 
@@ -68,7 +64,6 @@ int execve(char *path, char **argv, char **envp){
 		nargv[i+1] = 0;
 
 		iunlockput(ip);
-		end_op();
 		return execve(interp, nargv, envp);
 	}
 
@@ -103,7 +98,7 @@ int execve(char *path, char **argv, char **envp){
 		debug("\n6\n\n");
 		if (ph.vaddr % PGSIZE != 0)
 			return execve_die(-ENOEXEC, ip);
-		debug("\n7\n\n");
+		debug("\n7 (ph.vaddr = 0x%x, ip = 0x%x, ph.off = 0x%x, ph.filesz = 0x%x)\n\n", ph.vaddr, ip, ph.off, ph.filesz);
 		if (loaduvm(pgdir, (char*)ph.vaddr, ip, ph.off, ph.filesz) < 0)
 			return execve_die(-ENOMEM, ip);
 		debug("\n8\n\n");
@@ -111,7 +106,6 @@ int execve(char *path, char **argv, char **envp){
 
 	debug("\ndone\n\n");
 	iunlockput(ip);
-	end_op();
 	ip = 0;
 
 	// Allocate two pages at the next page boundary.

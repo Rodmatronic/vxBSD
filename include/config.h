@@ -1,7 +1,7 @@
 /*
- * kernel hacking
+ * kernel configuration
  */
 
-#define CONFIG_printf_TIME
-#define CONFIG_COLORFUL_KMESG
+//#define DEBUG
 #define DEBUG_PORT 0x3f8
+#define MACHINE "i386"

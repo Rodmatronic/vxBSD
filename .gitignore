@@ -4,3 +4,4 @@ isotree/*
 *.o
 *.asm
 *.out
+.builds
