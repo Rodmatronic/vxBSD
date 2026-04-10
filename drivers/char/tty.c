@@ -400,7 +400,7 @@ void tty_putc(struct tty *tty, int c){
 		break;
 	default:
 		// UTF-8
-		if ((c & 0xFF) > 0xC0) { // first byte of a unicode character
+		if ((c & 0xFF) >= 0xC0) { // first byte of a unicode character
 			c = 0xFE;
 		}
 		if ((c & 0xFF) >= 0x80 && (c & 0xFF) < 0xC0) { // trailing characters
