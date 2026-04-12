@@ -19,7 +19,8 @@
 #include <file.h>
 
 int execve_die(int errno, struct inode *ip){
-	iunlockput(ip);
+	if (ip)
+		iunlockput(ip);
 	return errno;
 }
 
