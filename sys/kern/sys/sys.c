@@ -138,23 +138,6 @@ static int isdirempty(struct inode *dp){
 	return 1;
 }
 
-static int argfd(int n, int *pfd, struct file **pf){
-	int fd;
-	struct file *f;
-
-	if (argint(n, &fd) < 0)
-		return -EINVAL;
-
-	if (fd < 0 || fd >= NOFILE || (f = myproc()->ofile[fd]) == 0)
-		return -ENOENT;
-
-	if (pfd)
-		*pfd = fd;
-	if (pf)
-		*pf = f;
-	return 0;
-}
-
 static struct inode* create(char *path, short type, short major, short minor){
 
 	struct inode *ip, *dp;
@@ -245,18 +228,14 @@ int sys_fork(void){
 }
 
 int sys_read(int fd, void * buf, size_t count){
-	struct file *file;
+	struct file *file = myproc()->ofile[fd];
 
-	if (argfd(0, 0, &file) < 0)
-		return -EPERM;
 	return file_read(file, buf, count);
 }
 
 int sys_write(int fd, void * buf, size_t count){
-	struct file *file;
+	struct file *file = myproc()->ofile[fd];
 
-	if (argfd(0, &fd, &file) < 0)
-		return -EPERM;
 	return file_write(file, buf, count);
 }
 
@@ -326,13 +305,10 @@ int sys_open(char * path, mode_t omode, mode_t mode){
 }
 
 int sys_close(int fd){
-	struct file *f;
-
-	if (argfd(0, &fd, &f) < 0)
-		return -EINVAL;
+	struct file *file = myproc()->ofile[fd];
 
 	myproc()->ofile[fd] = 0;
-	file_close(f);
+	file_close(file);
 	return 0;
 }
 
@@ -624,33 +600,30 @@ int sys_stat(void){
 }
 
 int sys_lseek(int fd, off_t offset, int whence){
-	struct file *f;
+	struct file *file = myproc()->ofile[fd];
 
-	if (argfd(0, 0, &f) < 0)
-		return -EINVAL;
-
-	if (f->type == FD_PIPE)
+	if (file->type == FD_PIPE)
 		return -ESPIPE;
 
-	ilock(f->ip);
+	ilock(file->ip);
 
 	switch (whence) {
 		case SEEK_SET:
-			f->off = offset;
+			file->off = offset;
 			break;
 		case SEEK_CUR:
-			f->off += offset;
+			file->off += offset;
 			break;
 		case SEEK_END:
-			f->off = f->ip->size + offset;
+			file->off = file->ip->size + offset;
 			break;
 		default:
-			iunlock(f->ip);
+			iunlock(file->ip);
 			return -EINVAL;
 		}
 
-		iunlock(f->ip);
-		return f->off;
+		iunlock(file->ip);
+		return file->off;
 }
 
 int sys_getpid(void){
@@ -703,14 +676,11 @@ int sys_alarm(uint32_t ticks){
 }
 
 int sys_fstat(int fd, struct stat * statbuf){
-	struct file *f;
-
-	if (argfd(0, 0, &f) < 0)
-		return -EINVAL;
+	struct file *file = myproc()->ofile[fd];
 
 	// Use memset to ensure padding is zeroed
 	memset(&statbuf, 0, sizeof(statbuf));
-	stati(f->ip, statbuf);
+	stati(file->ip, statbuf);
 
 	if (copyout(myproc()->pgdir, (uint32_t)statbuf, &statbuf, sizeof(statbuf)) < 0)
 		return -ENOENT;
@@ -897,15 +867,12 @@ int sys_rmdir(char * path){
 }
 
 int sys_dup(int fd){
-	struct file *f;
+	struct file *file = myproc()->ofile[fd];
 
-	if (argfd(0, 0, &f) < 0)
-		return -EINVAL;
-
-	if ((fd=fdalloc(f)) < 0)
+	if ((fd=fdalloc(file)) < 0)
 		return -ENOENT;
 
-	file_dup(f);
+	file_dup(file);
 	return fd;
 }
 
@@ -1090,11 +1057,8 @@ int set_termios(struct termios *termios){
 }
 
 int sys_ioctl(int fd, int req, void * arg){
-	struct file *f;
+	struct file *file = myproc()->ofile[fd];
 	struct tty *tty;
-
-	if (argfd(0, 0, &f) < 0)
-		return -EINVAL;
 
 	tty = &ttys[myproc()->tty];
 	switch(req){
@@ -1109,9 +1073,9 @@ int sys_ioctl(int fd, int req, void * arg){
 		case TIOCGWINSZ: // 21523 / 0x5413 winsize
 			return tty_get_winsize((struct winsize*)arg);
 		case TIOCGPGRP:
-			if (S_ISCHR(f->ip->mode) || f->ip->major != 4)
+			if (S_ISCHR(file->ip->mode) || file->ip->major != 4)
 				return -ENOTTY;
-			tty = &ttys[f->ip->minor];
+			tty = &ttys[file->ip->minor];
 			*(int *)arg = tty->pgrp;
 			return 0;
 		case TIOCSPGRP:
@@ -1138,11 +1102,8 @@ int sys_ioctl(int fd, int req, void * arg){
 }
 
 int sys_fcntl(int fd, int cmd, int arg){
-	struct file *f;
+	struct file *file = myproc()->ofile[fd];
 	struct proc *curproc = myproc();
-
-	if (argfd(0, &fd, &f) < 0)
-		return -EINVAL;
 
 	switch(cmd){
 		case F_DUPFD:
@@ -1150,8 +1111,8 @@ int sys_fcntl(int fd, int cmd, int arg){
 			// find the lowest fd >= arg
 			for (int i = arg; i < NOFILE; i++){
 				if (curproc->ofile[i] == 0){
-					curproc->ofile[i] = f;
-					file_dup(f);
+					curproc->ofile[i] = file;
+					file_dup(file);
 					if (cmd == F_DUPFD_CLOEXEC){
 						curproc->close_on_exec |= (1 << i);
 					}
@@ -1161,12 +1122,12 @@ int sys_fcntl(int fd, int cmd, int arg){
 			return -EMFILE;
 
 		case F_GETFL:
-			return f->flags;
+			return file->flags;
 		case F_SETFL:
 			// only allow changing O_APPEND for now
 			if (arg & ~O_APPEND)
 				return -EPERM;
-			f->flags = (f->flags & ~O_APPEND) | (arg & O_APPEND);
+			file->flags = (file->flags & ~O_APPEND) | (arg & O_APPEND);
 			return 0;
 		case F_GETFD:
 			if (curproc->close_on_exec & (1 << fd))
@@ -1310,6 +1271,7 @@ struct rusage {
  * This is effectively a placeholder
  */
 int sys_getrusage(pid_t pid, struct rusage *uru){
+	return 0;
 	struct rusage ru;
 
 	struct proc *pp = find_proc(pid, myproc());
@@ -1436,45 +1398,39 @@ int sys_munmap(uint32_t addr, uint32_t size){
  * The f versions of chmod & chown are the same, but use proc's ip instead of path
  */
 int sys_fchmod(int fd, mode_t mode){
-	struct file *f;
-
-	if (argfd(0, 0, &f) < 0)
-		return -EINVAL;
+	struct file *file = myproc()->ofile[fd];
 
 	begin_op();
-	ilock(f->ip);
-	if (myproc()->uid != 0 && myproc()->uid != f->ip->uid) {
-		iunlock(f->ip);
+	ilock(file->ip);
+	if (myproc()->uid != 0 && myproc()->uid != file->ip->uid) {
+		iunlock(file->ip);
 		end_op();
 		return -EACCES;
 	}
-	f->ip->mode = (f->ip->mode & ~0777) | (mode & 0777);
-	iupdate(f->ip);
-	iunlock(f->ip);
+	file->ip->mode = (file->ip->mode & ~0777) | (mode & 0777);
+	iupdate(file->ip);
+	iunlock(file->ip);
 	end_op();
 
 	return 0;
 }
 
 int sys_fchown(int fd, uid_t owner, gid_t group){
-	struct file *f;
-
-	if (argfd(0, 0, &f) < 0)
-		return -EINVAL;
+	struct file *file = myproc()->ofile[fd];
 
 	begin_op();
-	ilock(f->ip);
-	if (myproc()->uid != 0 && myproc()->uid != f->ip->uid) {
-		iunlock(f->ip);
+	ilock(file->ip);
+	if (myproc()->uid != 0 && myproc()->uid != file->ip->uid) {
+		iunlock(file->ip);
 		end_op();
 		return -EACCES;
 	}
 
-	f->ip->uid = owner;
-	f->ip->gid = group;
+	file->ip->uid = owner;
+	file->ip->gid = group;
 
-	iupdate(f->ip);
-	iunlock(f->ip);
+	iupdate(file->ip);
+	iunlock(file->ip);
 	end_op();
 	return 0;
 }
@@ -1515,10 +1471,11 @@ int sys_wait4(pid_t pid, int * status, int options){
 	return waitpid(pid, status, options);
 }
 
-int sys_rt_sigreturn(void);
+void sys_rt_sigreturn(void);
 
 int sys_sigreturn(void){
-	return sys_rt_sigreturn();
+	sys_rt_sigreturn();
+	return 0;
 }
 
 int sys_setdomainname(char * domainname, size_t len){
@@ -1548,37 +1505,34 @@ int sys_getpgid(void){
  * long lseek
  */
 int sys__llseek(int fd, unsigned long offset_high, unsigned long offset_low, uint64_t * result, int whence){
-	struct file *f;
+	struct file *file = myproc()->ofile[fd];
 	uint64_t offset;
 	uint64_t new_offset;
 
-	if (argfd(0, 0, &f) < 0)
-		return -EINVAL;
-
-	if (f->type == FD_PIPE)
+	if (file->type == FD_PIPE)
 		return -ESPIPE;
 
 	offset = ((uint64_t)offset_high << 32) | (uint64_t)offset_low;
 
-	ilock(f->ip);
+	ilock(file->ip);
 
 	switch (whence) {
 		case SEEK_SET:
 			new_offset = offset;
 			break;
 		case SEEK_CUR:
-			new_offset = f->off + offset;
+			new_offset = file->off + offset;
 			break;
 		case SEEK_END:
-			new_offset = f->ip->size + offset;
+			new_offset = file->ip->size + offset;
 			break;
 		default:
-			iunlock(f->ip);
+			iunlock(file->ip);
 			return -EINVAL;
 	}
 
-	f->off = new_offset;
-	iunlock(f->ip);
+	file->off = new_offset;
+	iunlock(file->ip);
 	*result = new_offset;
 	return 0;
 }
@@ -1635,18 +1589,15 @@ int sys__newselect(int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfd
  * multiple buffer read
  */
 int sys_readv(int fd, uint32_t *vec, size_t count){
-	struct file *f;
+	struct file *file = myproc()->ofile[fd];
 	int i;
 	int total;
-
-	if (argfd(0, &fd, &f) < 0)
-		return -EINVAL;
 
 	total = 0;
 	for (i = 0; i < count; i++){
 		char *p = (char*)vec[i * 2];
 		int n = (int)vec[i * 2 + 1];
-		int r = file_read(f, p, n);
+		int r = file_read(file, p, n);
 		if (r < 0)
 			return -EIO;
 		total += r;
@@ -1661,19 +1612,16 @@ int sys_readv(int fd, uint32_t *vec, size_t count){
  * multiple buffer write
  */
 int sys_writev(int fd, uint32_t * vec, size_t count){
-	struct file *f;
+	struct file *file = myproc()->ofile[fd];
 	int i;
 	int total;
-
-	if (argfd(0, &fd, &f) < 0)
-		return -EINVAL;
 
 	total = 0;
 	for (i = 0; i < count; i++){
 		char *p = (char*)vec[i * 2];
 		int n = (int)vec[i * 2 + 1];
 		char tmp[n + 1];
-		int r = file_write(f, p, n);
+		int r = file_write(file, p, n);
 		memmove(tmp, p, n);
 		tmp[n] = '\0';
 		debug("'%s'\n", tmp);
@@ -1763,7 +1711,7 @@ int sys_getresgid(gid_t *rgid, gid_t *egid, gid_t *sgid){
 /*
  * return signal
  */
-int sys_rt_sigreturn(void){
+void sys_rt_sigreturn(void){
 	struct proc *p = myproc();
 	// Restore the trapframe that was saved by dosignal
 	if (p->saved_trapframe_sp){
@@ -1773,7 +1721,6 @@ int sys_rt_sigreturn(void){
 		p->sigmask = oldmask;
 		p->saved_trapframe_sp = 0;
 	}
-	return p->tf->eax;
 }
 
 /*

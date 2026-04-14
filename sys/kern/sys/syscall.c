@@ -45,20 +45,6 @@ int fetchstr(unsigned int addr, char **pp){
 	return -1;
 }
 
-int argint(int n, int *ip){
-	struct trapframe *tf = myproc()->tf;
-
-	switch(n){
-		case 0: *ip = tf->ebx; return 0;
-		case 1: *ip = tf->ecx; return 0;
-		case 2: *ip = tf->edx; return 0;
-		case 3: *ip = tf->esi; return 0;
-		case 4: *ip = tf->edi; return 0;
-		case 5: *ip = tf->ebp; return 0;
-	}
-	return -1;
-}
-
 static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t) = {
 	[SYS_exit]	= sys_exit,
 	[SYS_fork]	= sys_fork,

@@ -33,13 +33,13 @@ int main(uint32_t addr){
 	kinit1(end, P2V(4*1024*1024)); // phys page allocator
 	kvm_alloc();	// Kernel page table
 
+	segment_init();	// Segment descriptors
+	trap_init();	// Trap vectors
+
 	printf("checking devices and configuration...\n");
 	module_scan_init(TYPE_MAINBOARD);
 	module_scan_init(TYPE_ISA);
 	module_scan_init(TYPE_PCI);
-
-	segment_init();	// Segment descriptors
-	trap_init();	// Trap vectors
 
 	// Below are for setting up the filesystem/IDE disk
 	buffer_init();	// Buffer cache
