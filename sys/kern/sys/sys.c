@@ -2097,12 +2097,12 @@ int sys_faccessat(int fd, char * path, mode_t mode){
 		perm >>= 3;
 
 	if ((perm & mode) == mode) {
-		iunlock(ip);
+		iunlockput(ip);
 		end_op();
 		return 0;
 	}
 
-	iunlock(ip);
+	iunlockput(ip);
 	end_op();
 	return -EACCES;
 }
