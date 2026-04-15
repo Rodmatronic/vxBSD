@@ -25,7 +25,7 @@ void kbd_extra(void){
 	printf(" @ IRQ %d", IRQ_KBD);
 }
 
-int kgetchar(void){
+int getchar(void){
 	unsigned char stat, data;
 
 	while ((inb(0x64) & 0x01))	// flush buffer

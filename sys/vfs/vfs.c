@@ -129,7 +129,7 @@ int vfs_mount_root(void){
 		initsleeplock(&icache.inode[i].lock, "inode");
 	if ((MAJOR(rootdev) == RAW_FD_MAJOR)){
 		printf("insert boot floppy and press RETURN\n");
-		while (kgetchar() != '\n');
+		while (getchar() != '\n');
 	}
 	for (int f = 0; filesystems[f].name != 0; f++){
 		if (filesystems[f].read_super(rootdev, &mounts[0].sb) == 0){

@@ -42,7 +42,7 @@ void boot(int arg){
 
     if (arg&RB_HALT){
         printf("\nthe operating system has halted, please press any key to reboot\n");
-        kgetchar();
+        getchar();
     }
     cpu_reset();
 }

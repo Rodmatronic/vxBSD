@@ -112,7 +112,7 @@ extern int	mouse_enable;
 void        kbd_extra(void);
 int         kbd_probe(void);
 void		kbd_interrupt(int);
-int		kgetchar(void);
+int		getchar(void);
 
 // lapic.c
 void		cmostime(struct rtcdate *r);

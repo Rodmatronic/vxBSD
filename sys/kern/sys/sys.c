@@ -182,7 +182,7 @@ static struct inode* create(char *path, short type, short major, short minor){
 
 	if (dirlink(dp, name, ip->inum) < 0){
 		printf("!!WARNING!!: could not create directory \"%s\"\n", path);
-		iunlock(ip);
+		iunlockput(ip);
 		return 0;
 	}
 
@@ -195,7 +195,7 @@ void ctrl_alt_del(void){
 	if (C_A_D) {
 		printf("console abort: reboot (y/n)? ");
 prompt:
-		switch(kgetchar()){
+		switch(getchar()){
 			case 'y':
 				printf("y ");
 				boot(RB_AUTOBOOT|RB_DUMP);
@@ -262,7 +262,7 @@ int sys_open(char * path, mode_t omode, mode_t mode){
 	}
 
 	if (S_ISDIR(ip->mode) && (omode & O_WRONLY)){
-		iunlock(ip);
+		iunlockput(ip);
 		end_op();
 		return -EISDIR;
 	}
@@ -408,7 +408,7 @@ int sys_unlink(char * path){
 	ilock(dp);
 
 	if (myproc()->uid != dp->uid && ((dp->mode & S_IFMT) != S_IFCHR) && ((dp->mode & S_IFMT) != S_IFBLK)) {
-		iunlock(dp);
+		iunlockput(dp);
 		end_op();
 		return -EACCES;
 	}
@@ -574,7 +574,7 @@ int sys_chown(char * path, uid_t owner, gid_t group){
 
 	ilock(ip);
 	if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
-		iunlock(ip);
+		iunlockput(ip);
 		end_op();
 		return -EACCES;
 	}
@@ -583,7 +583,7 @@ int sys_chown(char * path, uid_t owner, gid_t group){
 	ip->gid = group;
 
 	iupdate(ip);
-	iunlock(ip);
+	iunlockput(ip);
 	end_op();
 
 	return 0;
@@ -710,7 +710,7 @@ int sys_utime(char * path){
 	ip->ctime = now;
 	ip->lmtime = now;
 	iupdate(ip);
-	iunlock(ip);
+	iunlockput(ip);
 	end_op();
 	return 0;
 }
@@ -747,12 +747,12 @@ int sys_access(char * path, mode_t mode){
 		perm >>= 3;
 
 	if ((perm & mode) == mode) {
-		iunlock(ip);
+		iunlockput(ip);
 		end_op();
 		return 0;
 	}
 
-	iunlock(ip);
+	iunlockput(ip);
 	end_op();
 	return -EACCES;
 }
