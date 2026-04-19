@@ -100,8 +100,10 @@ void file_close(struct file *f){
 	struct file ff;
 
 	acquire(&ftable.lock);
-	if (f->ref < 1)
-		panic("fileclose");
+	if (f->ref < 1){	// no file
+		release(&ftable.lock);
+		return;
+	}
 	if (--f->ref > 0){
 		release(&ftable.lock);
 		return;
