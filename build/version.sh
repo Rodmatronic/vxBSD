@@ -16,8 +16,8 @@ echo "#include <config.h>" > $VFILE
 echo "#define KERN_OSTYPE \"$OSNAME\"" >> $VFILE
 echo "#define KERN_OSRELEASE \"$VERSION\"" >> $VFILE
 
-echo "#ifdef DEBUG" >> $VFILE
-echo "  #define KERN_VERSION KERN_OSTYPE \" (DEBUG) \" KERN_OSRELEASE \" #$BUILDS: $(date)\""  >> $VFILE
+echo "#ifdef DIAGNOSTIC" >> $VFILE
+echo "  #define KERN_VERSION KERN_OSTYPE \" (DIAG) \" KERN_OSRELEASE \" #$BUILDS: $(date)\""  >> $VFILE
 echo "#else" >> $VFILE
 echo "  #define KERN_VERSION KERN_OSTYPE \" \" KERN_OSRELEASE \" #$BUILDS: $(date)\""  >> $VFILE
 echo "#endif" >> $VFILE

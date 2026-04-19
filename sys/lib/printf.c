@@ -123,7 +123,7 @@ void kprintf(const char *format, va_list args){
 
 // text to debug uart
 void debug(const char * fmt, ...){
-#ifdef DEBUG
+#ifdef DIAGNOSTIC
         va_list args;
 
         va_start(args, fmt);

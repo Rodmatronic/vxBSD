@@ -78,11 +78,11 @@ void trap(struct trapframe *tf){
 		if (p->killed)
 			exit(0);
 		p->tf = tf;
-#ifdef DEBUG
+#ifdef DIAGNOSTIC
 		cli();
 #endif
 		syscall();
-#ifdef DEBUG
+#ifdef DIAGNOSTIC
 		sti();
 #endif
 		if (p->killed)
