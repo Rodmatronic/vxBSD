@@ -1435,8 +1435,72 @@ int sys_fchown(int fd, uid_t owner, gid_t group){
 	return 0;
 }
 
-int sys_socketcall(void){
-	return -ENOSYS;
+int sys_socketcall(int call, unsigned long * args){
+	switch(call){
+		case 0:
+			printf("sys_socket\n");
+			break;
+		case 1:
+			printf("sys_bind\n");
+			break;
+		case 2:
+			printf("sys_connect\n");
+			break;
+		case 3:
+			printf("sys_listen\n");
+			break;
+		case 4:
+			printf("sys_accept\n");
+			break;
+		case 5:
+			printf("sys_getsockname\n");
+			break;
+		case 6:
+			printf("sys_getpeername\n");
+			break;
+		case 7:
+			printf("sys_socketpair\n");
+			break;
+		case 8:
+			printf("sys_send\n");
+			break;
+		case 9:
+			printf("sys_recv\n");
+			break;
+		case 10:
+			printf("sys_sendto\n");
+			break;
+		case 11:
+			printf("sys_recvfrom\n");
+			break;
+		case 12:
+			printf("sys_shutdown\n");
+			break;
+		case 13:
+			printf("sys_setsockopt\n");
+			break;
+		case 14:
+			printf("sys_getsockopt\n");
+			break;
+		case 15:
+			printf("sys_sendmsg\n");
+			break;
+		case 16:
+			printf("sys_recvmsg\n");
+			break;
+		case 17:
+			printf("sys_accept4\n");
+			break;
+		case 18:
+			printf("sys_recvmmsg\n");
+			break;
+		case 19:
+			printf("sys_sendmmsg\n");
+			break;
+		default:
+			return -EINVAL;
+	}
+	return 0;
 }
 
 int sys_iopl(int level){
