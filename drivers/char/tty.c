@@ -343,6 +343,8 @@ int change_tty(int num){
 
 	if (num > NTTYS - 1)	// very important
 		return -EINVAL;
+	if (num <= -1)
+		return -ENOTTY;
 
 	old = &ttys[active_tty];
 	new = &ttys[num];
