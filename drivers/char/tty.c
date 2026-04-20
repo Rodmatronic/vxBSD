@@ -378,11 +378,12 @@ void tty_sgr(struct tty *tty, int sgr){
 void tty_putc(struct tty *tty, int c){
 	switch(c) {
 	case('\n'):	// newline
+		tty->wrap_pending = 0;
 		tty->pos += 80 - tty->pos%80;
 		break;
 	case('\r'):	// carriage return
+		tty->wrap_pending = 0;
 		tty->pos -= tty->pos % 80;
-		set_cursor(tty, tty->pos%80, tty->pos/80);
 		break;
 	case(BACKSPACE):	// backspace if not handled
 		tty->pos--;
@@ -417,7 +418,17 @@ void tty_putc(struct tty *tty, int c){
 				crt[tty->pos-1] = ((c & 0xff) + '@') | tty->ansi_sgr;
 			}
 		} else {	// normal characters
-			tty->screen[tty->pos++] = (c & 0xff) | tty->ansi_sgr;
+			if (tty->wrap_pending) {
+				tty->pos += 80 - tty->pos % 80;
+				tty->wrap_pending = 0;
+			}
+
+			tty->screen[tty->pos] = (c & 0xff) | tty->ansi_sgr;
+			if ((tty->pos % 80) == 79)
+				tty->wrap_pending = 1;
+			else
+				tty->pos++;
+
 			if (tty->attached_console && tty->num == active_tty)
 				dumb_putc(tty, c);
 		}
@@ -800,6 +811,7 @@ void tty_init(void){
 		ttys[i].ansi_param_count = 0;
 		ttys[i].ansi_private = 0;
 		ttys[i].termios = default_termios;
+		ttys[i].wrap_pending = 0;
 	}
 
 	for (int i = 0; i < TTY_ROWS * TTY_COLS; i++){

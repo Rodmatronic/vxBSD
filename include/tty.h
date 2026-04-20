@@ -55,6 +55,7 @@ struct tty {
 	uint32_t input_r;	// Read index
 	uint32_t input_w;	// Write index
 	uint32_t input_e;	// Edit index
+	int wrap_pending;
 };
 
 extern int active_tty;	// active TTY getting all the attention (keyboard)
