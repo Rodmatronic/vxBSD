@@ -1056,12 +1056,75 @@ int set_termios(struct termios *termios){
 	return 0;
 }
 
+int ioctl_fix_screeninfo(struct fb_fix_screeninfo *finfo){
+	if (!finfo)
+		return -EINVAL;
+
+	strncpy(finfo->id, "vga16", 16);
+	finfo->smem_start = 0;
+	finfo->smem_len = 640 * 480 * 4;
+	finfo->type = FB_TYPE_PACKED_PIXELS;
+	finfo->type_aux = 0;
+	finfo->visual = FB_VISUAL_PSEUDOCOLOR;
+	finfo->xpanstep = 0;
+	finfo->ypanstep = 0;
+	finfo->ywrapstep = 0;
+	finfo->line_length = 80;
+	finfo->mmio_start = 0;
+	finfo->mmio_len = 0;
+	finfo->accel = FB_ACCEL_NONE;
+	finfo->capabilities = 0;
+	return 0;
+}
+
+int ioctl_var_screeninfo(struct fb_var_screeninfo *vinfo){
+	if (!vinfo)
+		return -EINVAL;
+
+	vinfo->xres = 640;
+	vinfo->yres = 480;
+	vinfo->xres_virtual = 640;
+	vinfo->yres_virtual = 480;
+	vinfo->xoffset = 0;
+	vinfo->yoffset = 0;
+	vinfo->bits_per_pixel = 4;
+	vinfo->grayscale = 0;
+	vinfo->red.offset      = 0; vinfo->red.length      = 4; vinfo->red.msb_right   = 0;
+	vinfo->green.offset    = 0; vinfo->green.length    = 4; vinfo->green.msb_right = 0;
+	vinfo->blue.offset     = 0; vinfo->blue.length     = 4; vinfo->blue.msb_right  = 0;
+	vinfo->transp.offset   = 0; vinfo->transp.length   = 0; vinfo->transp.msb_right= 0;
+	vinfo->nonstd = 0;
+	vinfo->activate = FB_ACTIVATE_NOW;
+	vinfo->height = 203;
+	vinfo->width = 270;
+	vinfo->accel_flags = 0;
+	vinfo->pixclock = 39722;
+	vinfo->left_margin = 48;
+	vinfo->right_margin = 16;
+	vinfo->upper_margin = 33;
+	vinfo->lower_margin = 10;
+	vinfo->hsync_len = 96;
+	vinfo->vsync_len = 2;
+	vinfo->sync = 0;
+	vinfo->vmode = FB_VMODE_NONINTERLACED;
+	vinfo->rotate = 0;
+	vinfo->colorspace = 0;
+
+	return 0;
+}
+
 int sys_ioctl(int fd, int req, void * arg){
 	struct file *file = myproc()->ofile[fd];
 	struct tty *tty;
 
 	tty = &ttys[myproc()->tty];
 	switch(req){
+		case FBIOGET_FSCREENINFO:
+			return ioctl_fix_screeninfo((struct fb_fix_screeninfo*)arg);
+		case FBIOPUT_VSCREENINFO:
+			return 0;
+		case FBIOGET_VSCREENINFO:
+			return ioctl_var_screeninfo((struct fb_var_screeninfo*)arg);
 		case KDSETMODE:
 			return 0;
 		case TCGETS:
@@ -1917,11 +1980,13 @@ int sys_mmap2(uint32_t addr, uint32_t length, uint32_t prot, uint32_t flags, uin
 	length = PGROUNDUP(length);
 
 	if (addr == 0){
-		oldsz = myproc()->sz;
-		if (grow_proc(length) < 0)
-			return -ENOMEM;
-		debug("extending proc size\n");
-		return oldsz;
+		if (fd == -1 || !(flags & 0x20)){	// anonymous
+			oldsz = myproc()->sz;
+			if (grow_proc(length) < 0)
+				return -ENOMEM;
+			debug("extending proc size\n");
+			return oldsz;
+		}
 	}
 	debug("memory mapping addresses\n");
 
