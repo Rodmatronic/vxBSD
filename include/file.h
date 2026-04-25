@@ -1,6 +1,9 @@
 #ifndef _FILE_H
 #define _FILE_H
 
+#include <sleeplock.h>
+#include <spinlock.h>
+
 struct file {
 	enum { FD_NONE, FD_PIPE, FD_INODE } type;
 	int ref; // reference count

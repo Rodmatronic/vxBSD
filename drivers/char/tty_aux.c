@@ -5,10 +5,6 @@
 #include <types.h>
 #include <defs.h>
 #include <param.h>
-#include <fs.h>
-#include <spinlock.h>
-#include <sleeplock.h>
-#include <file.h>
 #include <errno.h>
 
 extern int consoleread(int minor, struct inode *ip, char *dst, int n, uint32_t off);

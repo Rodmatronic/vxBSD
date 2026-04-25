@@ -1,8 +1,5 @@
 #include <types.h>
 #include <defs.h>
-#include <param.h>
-#include <memlayout.h>
-#include <mmu.h>
 #include <proc.h>
 #include <x86.h>
 #include <syscall.h>
@@ -192,7 +189,7 @@ void syscall(void){
 	p = myproc();
 	num = p->tf->eax;
 
-	debug("%s: %s\n", p->name, syscall_list[num]);
+	debug("%s[%d]: %s\n", p->name, p->pid, syscall_list[num]);
 
 	if(num >= 0 && num < NELEM(syscalls) && syscalls[num]){
 		ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler

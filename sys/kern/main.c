@@ -4,15 +4,11 @@
 
 #include <types.h>
 #include <defs.h>
-#include <param.h>
 #include <memlayout.h>
-#include <mmu.h>
 #include <proc.h>
-#include <x86.h>
 #include <config.h>
 #include <time.h>
 #include <version.h>
-#include <traps.h>
 
 extern char end[]; // first address after kernel loaded from ELF file
 char banner[] = KERN_VERSION "\n";

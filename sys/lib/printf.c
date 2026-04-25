@@ -1,20 +1,7 @@
 #include <types.h>
 #include <defs.h>
-#include <param.h>
-#include <traps.h>
-#include <spinlock.h>
-#include <sleeplock.h>
-#include <fs.h>
-#include <file.h>
-#include <memlayout.h>
-#include <mmu.h>
-#include <proc.h>
-#include <x86.h>
 #include <tty.h>
-#include <stdarg.h>
-#include <signal.h>
 #include <config.h>
-#include <termios.h>
 
 extern struct cons cons;
 

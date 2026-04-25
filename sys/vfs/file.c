@@ -4,12 +4,8 @@
 
 #include <types.h>
 #include <defs.h>
-#include <param.h>
 #include <fs.h>
-#include <spinlock.h>
-#include <sleeplock.h>
 #include <file.h>
-#include <mmu.h>
 #include <proc.h>
 #include <stat.h>
 #include <errno.h>

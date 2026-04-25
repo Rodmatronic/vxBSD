@@ -1,16 +1,7 @@
 #include <types.h>
 #include <defs.h>
-#include <param.h>
-#include <memlayout.h>
-#include <mmu.h>
 #include <proc.h>
-#include <x86.h>
 #include <config.h>
-#include <time.h>
-#include <version.h>
-#include <traps.h>
-#include <fs.h>
-#include <major.h>
 #include <modconfig.h>
 #include <isa_driver.h>
 
