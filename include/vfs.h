@@ -1,3 +1,6 @@
+#ifndef _VFS_H
+#define _VFS_H
+
 #include <fs.h>
 
 // Structure for a mounted filesystem
@@ -16,3 +19,4 @@ struct file_system_type {
 	char * name;
 };
 
+#endif

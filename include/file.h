@@ -1,3 +1,6 @@
+#ifndef _FILE_H
+#define _FILE_H
+
 struct file {
 	enum { FD_NONE, FD_PIPE, FD_INODE } type;
 	int ref; // reference count
@@ -57,3 +60,5 @@ struct device_block_table {
 
 extern struct device_inode_table device_inode_table[];
 extern struct device_block_table device_block_table[];
+
+#endif

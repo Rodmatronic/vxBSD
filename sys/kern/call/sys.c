@@ -986,133 +986,6 @@ int sys_lock(void){
 	return -1;
 }
 
-/*
- * helper for ioctl, effectively a placeholder, but oh well
- */
-int tty_get_winsize(struct winsize *ws) {
-	struct tty *tty;
-	if (!ws) return -EINVAL;
-
-	if (myproc()->tty < 0)
-		return -ENOTTY;
-
-	tty = &ttys[myproc()->tty];
-
-	ws->ws_row = tty->winsize.ws_row;
-	ws->ws_col = tty->winsize.ws_col;
-	ws->ws_xpixel = tty->winsize.ws_xpixel;
-	ws->ws_ypixel = tty->winsize.ws_ypixel;
-
-	return 0;
-}
-
-int get_termios(struct termios *termios){
-	struct tty *tty;
-
-	if (!termios)
-		return -EINVAL;
-
-	if (myproc()->tty < 0)
-		return -ENOTTY;
-
-	tty = &ttys[myproc()->tty];
-
-	termios->c_iflag = tty->termios.c_iflag;
-	termios->c_oflag = tty->termios.c_oflag;
-	termios->c_cflag = tty->termios.c_cflag;
-	termios->c_lflag = tty->termios.c_lflag;
-	termios->c_line = tty->termios.c_line;
-
-	for (int i = 0; i < NCCS; i++)
-		termios->c_cc[i] = tty->termios.c_cc[i];
-
-	termios->__c_ispeed = tty->termios.__c_ispeed;
-	termios->__c_ospeed = tty->termios.__c_ospeed;
-	return 0;
-}
-
-int set_termios(struct termios *termios){
-	struct tty *tty;
-
-	if (!termios)
-		return -EINVAL;
-
-	if (myproc()->tty < 0)
-		return -ENOTTY;
-
-	tty = &ttys[myproc()->tty];
-
-	tty->termios.c_iflag = termios->c_iflag;
-	tty->termios.c_oflag = termios->c_oflag;
-	tty->termios.c_cflag = termios->c_cflag;
-	tty->termios.c_lflag = termios->c_lflag;
-	tty->termios.c_line = termios->c_line;
-
-	for (int i = 0; i < NCCS; i++)
-		tty->termios.c_cc[i] = termios->c_cc[i];
-
-	tty->termios.__c_ispeed = termios->__c_ispeed;
-	tty->termios.__c_ospeed = termios->__c_ospeed;
-	return 0;
-}
-
-int ioctl_fix_screeninfo(struct fb_fix_screeninfo *finfo){
-	if (!finfo)
-		return -EINVAL;
-
-	strncpy(finfo->id, "vga16", 16);
-	finfo->smem_start = 0;
-	finfo->smem_len = 640 * 480 * 4;
-	finfo->type = FB_TYPE_PACKED_PIXELS;
-	finfo->type_aux = 0;
-	finfo->visual = FB_VISUAL_PSEUDOCOLOR;
-	finfo->xpanstep = 0;
-	finfo->ypanstep = 0;
-	finfo->ywrapstep = 0;
-	finfo->line_length = 80;
-	finfo->mmio_start = 0;
-	finfo->mmio_len = 0;
-	finfo->accel = FB_ACCEL_NONE;
-	finfo->capabilities = 0;
-	return 0;
-}
-
-int ioctl_var_screeninfo(struct fb_var_screeninfo *vinfo){
-	if (!vinfo)
-		return -EINVAL;
-
-	vinfo->xres = 640;
-	vinfo->yres = 480;
-	vinfo->xres_virtual = 640;
-	vinfo->yres_virtual = 480;
-	vinfo->xoffset = 0;
-	vinfo->yoffset = 0;
-	vinfo->bits_per_pixel = 4;
-	vinfo->grayscale = 0;
-	vinfo->red.offset      = 0; vinfo->red.length      = 4; vinfo->red.msb_right   = 0;
-	vinfo->green.offset    = 0; vinfo->green.length    = 4; vinfo->green.msb_right = 0;
-	vinfo->blue.offset     = 0; vinfo->blue.length     = 4; vinfo->blue.msb_right  = 0;
-	vinfo->transp.offset   = 0; vinfo->transp.length   = 0; vinfo->transp.msb_right= 0;
-	vinfo->nonstd = 0;
-	vinfo->activate = FB_ACTIVATE_NOW;
-	vinfo->height = 203;
-	vinfo->width = 270;
-	vinfo->accel_flags = 0;
-	vinfo->pixclock = 39722;
-	vinfo->left_margin = 48;
-	vinfo->right_margin = 16;
-	vinfo->upper_margin = 33;
-	vinfo->lower_margin = 10;
-	vinfo->hsync_len = 96;
-	vinfo->vsync_len = 2;
-	vinfo->sync = 0;
-	vinfo->vmode = FB_VMODE_NONINTERLACED;
-	vinfo->rotate = 0;
-	vinfo->colorspace = 0;
-
-	return 0;
-}
-
 int sys_ioctl(int fd, int req, void * arg){
 	struct file *file = myproc()->ofile[fd];
 	struct tty *tty;
@@ -1128,13 +1001,13 @@ int sys_ioctl(int fd, int req, void * arg){
 		case KDSETMODE:
 			return 0;
 		case TCGETS:
-			return get_termios((struct termios*)arg);
+			return ioctl_get_termios((struct termios*)arg);
 		case TCSETS:
 		case TCSETSW:
 		case TCSETSF:
-			return set_termios((struct termios*)arg);
+			return ioctl_set_termios((struct termios*)arg);
 		case TIOCGWINSZ: // 21523 / 0x5413 winsize
-			return tty_get_winsize((struct winsize*)arg);
+			return ioctl_get_winsize((struct winsize*)arg);
 		case TIOCGPGRP:
 			if (S_ISCHR(file->ip->mode) || file->ip->major != 4)
 				return -ENOTTY;
@@ -1157,7 +1030,7 @@ int sys_ioctl(int fd, int req, void * arg){
 		case VT_SETMODE:
 			return tty->vc_mode = 1;
 		case VT_GETSTATE:	// this should fill vt_stat
-			return 0;
+			return ioctl_fill_vstat((struct vt_stat*)arg);
 		default:
 			debug("\n\n%s: bad ioctl request [0x%x]\n\n", myproc()->name, req);
 			return -ENOTTY;

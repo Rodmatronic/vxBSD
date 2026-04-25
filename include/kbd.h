@@ -1,5 +1,5 @@
-#ifndef _KBD_H_
-#define _KBD_H_
+#ifndef _KBD_H
+#define _KBD_H
 
 #include <tty.h>
 

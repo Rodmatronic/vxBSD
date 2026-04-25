@@ -1,3 +1,6 @@
+#ifndef _TIME_H
+#define _TIME_H
+
 #include <types.h>
 
 struct tm {
@@ -34,3 +37,5 @@ struct timespec64 {
 #define TIMER_ABSTIME 1
 
 void timeinit(void);
+
+#endif

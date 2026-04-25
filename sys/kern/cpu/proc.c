@@ -620,7 +620,7 @@ void kill_pgrp(int pgrp, int sig){
 	acquire(&ptable.lock);
 
 	for (p = ptable.proc; p < &ptable.proc[NPROC]; p++){	// do we have children?
-		if (p->pgrp == pgrp && p->state != UNUSED && p->leader == 1){
+		if (p->pgrp == pgrp && p->state != UNUSED && p->parent && p->leader == 1){
 			children = 1;
 			break;
 		}

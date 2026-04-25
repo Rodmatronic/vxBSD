@@ -1,8 +1,8 @@
-#ifndef MMU_H
-#define MMU_H
-
 // This file contains definitions for the
 // x86 memory management unit (MMU).
+
+#ifndef _MMU_H
+#define _MMU_H
 
 // Eflags register
 #define FL_IF           0x00000200      // Interrupt Enable

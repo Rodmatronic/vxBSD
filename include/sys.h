@@ -1,3 +1,6 @@
+#ifndef _SYS_H
+#define _SYS_H
+
 #include <defs.h>
 
 /*
@@ -141,3 +144,5 @@ extern int sys_statx(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)
 extern int sys_clock_gettime64(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_clock_settime64(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_faccessat2(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+
+#endif

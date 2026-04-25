@@ -1,3 +1,6 @@
+#ifndef _STAT_H
+#define _STAT_H
+
 // File type and permission masks
 #define S_IFMT  0170000  // Mask for file type
 #define S_IFREG 0100000  // Regular file
@@ -88,3 +91,4 @@ struct statx {
 	uint64_t __pad1[14];
 };
 
+#endif

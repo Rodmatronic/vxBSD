@@ -1,5 +1,5 @@
-#ifndef _TERMIOS_H_
-#define _TERMIOS_H_
+#ifndef _TERMIOS_H
+#define _TERMIOS_H
 
 typedef unsigned char cc_t;
 typedef unsigned int speed_t;

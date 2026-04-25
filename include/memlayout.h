@@ -1,5 +1,8 @@
 // Memory layout
 
+#ifndef _MEMLAYOUT_H
+#define _MEMLAYOUT_H
+
 #define EXTMEM  0x100000            // Start of extended memory
 //#define PHYSTOP 0x8000000           // Top physical memory
 #define DEVSPACE 0xFE000000
@@ -14,3 +17,5 @@
 
 #define V2P_WO(x) ((x) - KERNBASE)    // same as V2P, but without casts
 #define P2V_WO(x) ((x) + KERNBASE)    // same as P2V, but without casts
+
+#endif

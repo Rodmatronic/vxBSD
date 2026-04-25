@@ -1,3 +1,6 @@
+#ifndef _UTSNAME_H
+#define _UTSNAME_H
+
 /* Length of the entries in `struct utsname' is 65.  */
 struct utsname {
 	char sysname[65];
@@ -8,3 +11,4 @@ struct utsname {
 	char domainname[65];
 };
 
+#endif

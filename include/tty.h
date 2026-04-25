@@ -1,6 +1,5 @@
-// ../include/tty.h
-#ifndef _TTY_H_
-#define _TTY_H_
+#ifndef _TTY_H
+#define _TTY_H
 
 #include <spinlock.h>
 #include <termios.h>

@@ -1,9 +1,10 @@
-#ifndef _PROC_H_
-#define _PROC_H_
+#ifndef _PROC_H
+#define _PROC_H
 
 #include <param.h>
 #include <signal.h>
 #include <types.h>
+#include <mmu.h>
 
 // Per-CPU state
 struct cpu {

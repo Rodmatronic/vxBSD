@@ -2,6 +2,12 @@
  * from MUSL
  */
 
+#ifndef _IOCTLS_H
+#define _IOCTLS_H
+
+#include <termios.h>
+#include <tty.h>
+
 #define _IOC(a,b,c,d) ( ((a)<<30) | ((b)<<8) | (c) | ((d)<<16) )
 #define _IOC_NONE  0U
 #define _IOC_WRITE 1U
@@ -333,4 +339,11 @@ struct vt_setactivate {
 #define         KD_TEXT1        0x03    /* obsolete */
 #define KDGETMODE       0x4B3B  /* get current mode */
 
+extern int ioctl_get_winsize(struct winsize *ws);
+extern int ioctl_get_termios(struct termios *termios);
+extern int ioctl_set_termios(struct termios *termios);
+extern int ioctl_fix_screeninfo(struct fb_fix_screeninfo *finfo);
+extern int ioctl_var_screeninfo(struct fb_var_screeninfo *vinfo);
+extern int ioctl_fill_vstat(struct vt_stat *vt_stat);
 
+#endif

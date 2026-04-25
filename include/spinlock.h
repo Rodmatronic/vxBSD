@@ -1,5 +1,5 @@
-#ifndef SPINLOCK_H
-#define SPINLOCK_H
+#ifndef _SPINLOCK_H
+#define _SPINLOCK_H
 
 // Mutual exclusion lock.
 struct spinlock {

@@ -1,8 +1,8 @@
 // On-disk file system format.
 // Both the kernel and user programs use this header file.
 
-#ifndef FS_H
-#define FS_H
+#ifndef _FS_H
+#define _FS_H
 
 #define ROOTINO 1  // root i-number
 #define BSIZE 3072  // block size

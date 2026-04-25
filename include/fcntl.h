@@ -1,3 +1,6 @@
+#ifndef _FCNTL_H
+#define _FCNTL_H
+
 #define O_CREAT        0100
 #define O_EXCL         0200
 #define O_NOCTTY       0400
@@ -53,3 +56,5 @@
 
 #define F_DUPFD_CLOEXEC 1030
 #define FD_CLOEXEC 1
+
+#endif
