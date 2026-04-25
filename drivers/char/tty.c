@@ -4,15 +4,12 @@
 
 #include <types.h>
 #include <defs.h>
-#include <param.h>
 #include <fs.h>
 #include <memlayout.h>
 #include <proc.h>
 #include <x86.h>
 #include <tty.h>
-#include <signal.h>
 #include <config.h>
-#include <termios.h>
 #include <errno.h>
 
 int tty_write_output(struct tty *tty, char *src, int n);
