@@ -264,6 +264,7 @@ void tty_interrupt(int (*getc)(void)){
 			}
 			break;
 		case C('C'):	// Interrupt (SIGINT)
+			debug("INTERRUPT: tty->pgrp %d\n", tty->pgrp);
 			if (tty->termios.c_lflag & ISIG) {
 				if (tty->pgrp > 0)
 					kill_pgrp(tty->pgrp, SIGINT);
@@ -275,6 +276,7 @@ void tty_interrupt(int (*getc)(void)){
 			}
 			break;
 		case C('Z'):	// Suspend (SIGTSTP)
+			debug("STOP: tty->pgrp %d\n", tty->pgrp);
 			if (tty->termios.c_lflag & ISIG) {
 				if (tty->pgrp > 0)
 					kill_pgrp(tty->pgrp, SIGTSTP);
@@ -286,6 +288,7 @@ void tty_interrupt(int (*getc)(void)){
 			}
 			break;
 		case C('\\'):	// Kill (SIGQUIT)
+			debug("QUIT: tty->pgrp %d\n", tty->pgrp);
 			if (tty->termios.c_lflag & ISIG) {
 				if (tty->pgrp > 0)
 					kill_pgrp(tty->pgrp, SIGQUIT);

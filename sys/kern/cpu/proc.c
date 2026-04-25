@@ -620,7 +620,7 @@ void kill_pgrp(int pgrp, int sig){
 	acquire(&ptable.lock);
 
 	for (p = ptable.proc; p < &ptable.proc[NPROC]; p++){	// do we have children?
-		if (p->pgrp == pgrp && p->state != UNUSED && p->parent && p->parent->leader == 1){
+		if (p->pgrp == pgrp && p->state != UNUSED && p->leader == 1){
 			children = 1;
 			break;
 		}
@@ -683,7 +683,9 @@ int sys_setpgid(pid_t pid, gid_t pgid){
 		return -ESRCH; // no such PID
 	}
 
-	p->parent->gid = pgid;
+	debug("setting pgid to %d\n", pgid);
+	p->pgrp = pgid;
+	ttys[p->tty].pgrp = pgid;
 	release(&ptable.lock);
 	return 0;
 }
