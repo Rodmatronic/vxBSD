@@ -91,12 +91,13 @@ void trap(struct trapframe *tf){
 	switch(tf->trapno){
 	case T_IRQ0 + IRQ_TIMER:	// Timer increment
 		// Up the timer
-		//acquire(&tickslock);
+		acquire(&tickslock);
 		ticks++;
-		//wakeup(&ticks);
-		//release(&tickslock);
+		wakeup(&ticks);
+		release(&tickslock);
 		interrupt_eoi();
-		if (p != 0 && (tf->cs&3) == DPL_USER){
+		if (p && (tf->cs&3) == DPL_USER){
+
 			if (p->alarmticks > 0){
 				p->alarmticks--;
 
@@ -145,7 +146,6 @@ void trap(struct trapframe *tf){
 	// until it gets to the regular system call return.)
 	if (p && p->killed && (tf->cs&3) == DPL_USER)
 		exit(0);
-
 	// Force process to give up CPU on clock tick.
 	// If interrupts were on while locks held, would need to check nlock.
 	if (p && p->state == RUNNING)

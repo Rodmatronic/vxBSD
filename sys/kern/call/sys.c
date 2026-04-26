@@ -1628,9 +1628,11 @@ int sys_writev(int fd, uint32_t * vec, size_t count){
 	return total;
 }
 
-int sys_nanosleep(void){
-	return -ENOSYS;
-}
+// int sys_nanosleep(struct timespec64 *dur, struct timespec64 *rem){
+// 	printf("NANOSLEEP! Seconds: %d, nanoseconds: %d\n", dur->tv_sec, dur->tv_nsec);
+// 	for(;;);
+// 	return 0;
+// }
 
 int sys_setresuid(uid_t uid, uid_t euid, uid_t suid){
 	struct proc *p = myproc();

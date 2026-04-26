@@ -10,6 +10,7 @@
 #include <stat.h>
 #include <fs.h>
 #include <tty.h>
+#include <time.h>
 
 struct {
 	struct spinlock lock;
@@ -94,6 +95,7 @@ found:
 	p->tty = -1;
 	p->close_on_exec = 0;
 	p->termsig = 0;
+	p->nsleep = 0;
 
 	for (int i = 0; i < NGROUPS; i++)
 		p->groups[i] = 0;
@@ -683,5 +685,26 @@ int sys_setpgid(pid_t pid, gid_t pgid){
 	p->pgrp = pgid;
 	ttys[p->tty].pgrp = pgid;
 	release(&ptable.lock);
+	return 0;
+}
+
+uint64_t now_ns() {
+	return (rdtsc() * 1000000000ULL) / tsc_freq_hz;
+}
+
+int sys_nanosleep(struct timespec64 *dur, struct timespec64 *rem){
+	if (dur->tv_sec < 0)
+		return -EINVAL;
+
+	//uint64_t deadline = now_ns() + dur->tv_sec * 1000000000ULL + dur->tv_nsec;
+	uint64_t test = now_ns() + 5000000;
+	acquire(&tickslock);
+	while (now_ns() < test) {
+		sleep(&ticks, &tickslock);
+		printf("nanoseconds: %d\n", dur->tv_nsec);
+		printf("sleeping: %d\n", now_ns());
+	}
+	release(&tickslock);
+
 	return 0;
 }

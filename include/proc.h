@@ -76,6 +76,7 @@ struct proc {
 	int tty;		// Current tty, -1 if not tty
 	int groups[NGROUPS];	// Supplementary group IDs
 	uint32_t tls_base;
+	uint64_t nsleep;
 };
 
 // Process memory is laid out contiguously, low addresses first:
