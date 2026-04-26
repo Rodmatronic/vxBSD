@@ -1258,13 +1258,13 @@ int sys_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, s
 	tty = &ttys[myproc()->tty];
 	acquire(&tty->lock);
 
-	if (timeout){	// TODO: Right now, any timeout makes it return 0. It should return that once it has counted down.
-		release(&tty->lock);
-		return 0;
-	}
-
-	while (tty->input_w == tty->input_r)	// TODO: This is a stub
+	while (tty->input_w == tty->input_r){	// TODO: This is a stub
+		if (timeout){	// TODO: Right now, any timeout makes it return 0. It should return that once it has counted down.
+			release(&tty->lock);
+			return 0;
+		}
 		sleep(&tty->input_r, &tty->lock);
+	}
 	release(&tty->lock);
 	return 1;
 }

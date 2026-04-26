@@ -770,7 +770,7 @@ int ttyread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 		}
 		*dst++ = c;
 		--n;
-		if (c == '\n')
+		if (c == '\n' || !(tty->termios.c_lflag & ICANON))
 			break;
 	}
 	release(&tty->lock);

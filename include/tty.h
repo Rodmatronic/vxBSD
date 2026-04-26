@@ -29,7 +29,7 @@ struct winsize {
 };
 
 struct tty {
-        int num;	// TTY minor number
+	int num;	// TTY minor number
 	int pgrp;	// TTY program group
 	int attached_console;	// VGA or PTY (unused for now)
 	struct termios termios;	// TTY specific termios struct
