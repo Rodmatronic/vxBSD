@@ -22,6 +22,7 @@ typedef unsigned int uint32_t;
 typedef unsigned int u_int32_t;
 typedef unsigned long long uint64_t;
 typedef long long intmax_t;
+typedef long int32_t;
 typedef long long int64_t;
 typedef int64_t time_t;
 typedef unsigned _Int64 ino_t;

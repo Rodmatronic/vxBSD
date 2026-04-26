@@ -21,8 +21,8 @@ struct timespec64 {
 };
 
 struct timespec {
-	long tv_sec;
-	long tv_nsec;
+	int32_t tv_sec;
+	uint32_t tv_nsec;
 };
 
 #define CLOCK_REALTIME           0
