@@ -1628,11 +1628,20 @@ int sys_writev(int fd, uint32_t * vec, size_t count){
 	return total;
 }
 
-// int sys_nanosleep(struct timespec64 *dur, struct timespec64 *rem){
-// 	printf("NANOSLEEP! Seconds: %d, nanoseconds: %d\n", dur->tv_sec, dur->tv_nsec);
-// 	for(;;);
-// 	return 0;
-// }
+int sys_nanosleep(struct timespec *dur, struct timespec *rem){
+	if (dur->tv_sec < 0)
+		return -EINVAL;
+
+	uint64_t deadline = tsc_now_ns() + dur->tv_sec * 1000000000ULL + dur->tv_nsec;
+	acquire(&tickslock);
+	while (tsc_now_ns() < deadline){
+		// should really really really really check here for signals
+		sleep(&ticks, &tickslock);
+	}
+	release(&tickslock);
+
+	return 0;
+}
 
 int sys_setresuid(uid_t uid, uid_t euid, uid_t suid){
 	struct proc *p = myproc();

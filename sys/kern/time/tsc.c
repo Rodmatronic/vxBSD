@@ -48,3 +48,6 @@ uint64_t tsc_to_ns(uint64_t tsc){
 	return ((tsc - tsc_offset) * 1000000000LL) / tsc_freq_hz;
 }
 
+uint64_t tsc_now_ns(void){
+	return (rdtsc() / (tsc_freq_hz / 1000000ULL)) * 1000ULL;
+}

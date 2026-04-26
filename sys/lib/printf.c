@@ -59,14 +59,14 @@ void kdprintf(int com, const char *format, va_list args){
 /* This is the same as normal printf, but uses va_args. */
 void kprintf(const char *format, va_list args){
         int c;
-        char buf[20];
+        char buf[21];
 
         while ((c = *format++) != 0){
                 if (c != '%')
                         console_putchar(c);
                 else {
                         char *p, *p2;
-                        int pad0 = 0, pad = 0;
+                        int pad0 = 0, pad = 0, is_long = 0;
 
                         c = *format++;
                         if (c == '0'){
@@ -79,11 +79,25 @@ void kprintf(const char *format, va_list args){
                                 c = *format++;
                         }
 
+                        if (c == 'l'){
+                                is_long = 1;
+                                c = *format++;
+                                if (c == 'l'){
+                                        is_long = 2;
+                                        c = *format++;
+                                }
+                        }
+
                         switch (c){
-                                case 'd':
                                 case 'u':
+                                case 'd':
                                 case 'x':
-                                        itoa(buf, c, va_arg(args, int));
+                                        if (is_long == 2)
+                                                itoa(buf, c, va_arg(args, long long));
+                                        else if (is_long == 1)
+                                                itoa(buf, c, va_arg(args, long));
+                                        else
+                                                itoa(buf, c, va_arg(args, int));
                                         p = buf;
                                         goto string;
 
