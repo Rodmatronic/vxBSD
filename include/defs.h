@@ -198,7 +198,7 @@ int		holdingsleep(struct sleeplock*);
 void		initsleeplock(struct sleeplock*, char*);
 
 // string.c
-void		itoa(char *, int, unsigned long long);
+void		itoa(char *, int, long long);
 int		memcmp(const void*, const void*, uint32_t);
 void*           memmove(void*, const void*, uint32_t);
 void*           memset(void*, int, uint32_t);

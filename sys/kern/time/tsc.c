@@ -34,10 +34,15 @@ void tsc_init(void){
 	tsc_calibrated = 0;
 
 	tsc_offset = rdtsc();
-	debug("Using TSC with PIT clocksource\n");
-	debug("tsc_freq_hz  : 0x%x\n", tsc_freq_hz);
-	debug("tsc_offset   : 0x%x\n", tsc_offset);
-	debug("tsc_realtime : 0x%x\n", tsc_realtime);
+
+	if (tsc_freq_hz == 0){	// should never happen
+		panic("could not determine CPU clock");
+	}
+
+	printf("detected cpu frequency of %lld (%dMHz)\n", tsc_freq_hz, (tsc_freq_hz / 1000000));
+	debug("tsc_freq_hz  : %lld\n", tsc_freq_hz);
+	debug("tsc_offset   : %lld\n", tsc_offset);
+	debug("tsc_realtime : %lld\n", tsc_realtime);
 }
 
 uint64_t tsc_to_us(uint64_t tsc){

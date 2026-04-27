@@ -5,10 +5,10 @@
 /* Convert the integer D to a string and save the string in BUF. If
  * BASE is equal to ’d’, interpret that D is decimal, and if BASE is
  * equal to ’x’, interpret that D is hexadecimal. */
-void itoa(char *buf, int base, unsigned long long d){
+void itoa(char *buf, int base, long long d){
 	char *p = buf;
 	char *p1, *p2;
-	unsigned long long ud = d;
+	long long ud = d;
 	int divisor = 10;
 
 	/* If %d is specified and D is minus, put ‘-’ in the head. */

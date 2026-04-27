@@ -192,7 +192,7 @@ void syscall(void){
 	if(num >= 0 && num < NELEM(syscalls) && syscalls[num]){
 		ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
 		p->tf->eax = ret;
-		debug("%s[%d]: %s(ebx=%d ecx=%d edx=%d esp=%d) = %d\n", p->name, p->pid, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, ret);
+		debug("%s[%d]: %s(ebx=%x ecx=%x edx=%x esp=%x) = %d\n", p->name, p->pid, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, ret);
 	} else {
 		debug("\n\n\033[107m\033[90m!!FIXME!!: unknown syscall %s, %d\033[0m\n\n", syscall_list[num], num);
 		p->tf->eax = -ENOSYS;

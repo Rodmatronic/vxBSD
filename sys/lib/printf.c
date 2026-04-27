@@ -3,56 +3,16 @@
 #include <tty.h>
 #include <config.h>
 
+#define TO_CONSOLE 0
+
 extern struct cons cons;
+int where_char = 0;
 
-void kdprintf(int com, const char *format, va_list args){
-        int c;
-        char buf[20];
-
-        while ((c = *format++) != 0){
-                if (c != '%')
-                        uart_putc(com, c);
-                else {
-                        char *p, *p2;
-                        int pad0 = 0, pad = 0;
-
-                        c = *format++;
-                        if (c == '0'){
-                                pad0 = 1;
-                                c = *format++;
-                        }
-
-                        if (c >= '0' && c <= '9'){
-                                pad = c - '0';
-                                c = *format++;
-                        }
-
-                        switch (c){
-                                case 'd':
-                                case 'u':
-                                case 'x':
-                                        itoa(buf, c, va_arg(args, int));
-                                        p = buf;
-                                        goto string;
-
-                                case 's':
-                                        p = va_arg(args, char*);
-                                        if (!p)
-                                                p = "(null)";
-
-                                string:
-                                for (p2 = p; *p2; p2++);
-                                for (; p2 < p + pad; p2++)
-                                        uart_putc(com, pad0 ? '0' : ' ');
-                                while (*p)
-                                        uart_putc(com, *p++);
-                                break;
-
-                                default:
-                                        uart_putc(com, va_arg(args, int));
-                                        break;
-                        }
-                }
+void lib_putchar(int c){
+        if(where_char > 0){
+                uart_putc(where_char, c);
+        } else {
+                console_putchar(c);
         }
 }
 
@@ -63,7 +23,7 @@ void kprintf(const char *format, va_list args){
 
         while ((c = *format++) != 0){
                 if (c != '%')
-                        console_putchar(c);
+                        lib_putchar(c);
                 else {
                         char *p, *p2;
                         int pad0 = 0, pad = 0, is_long = 0;
@@ -109,13 +69,13 @@ void kprintf(const char *format, va_list args){
                                 string:
                                         for (p2 = p; *p2; p2++);
                                         for (; p2 < p + pad; p2++)
-                                                console_putchar(pad0 ? '0' : ' ');
+                                                lib_putchar(pad0 ? '0' : ' ');
                                         while (*p)
-                                                console_putchar(*p++);
+                                                lib_putchar(*p++);
                                         break;
 
                                 default:
-                                        console_putchar(va_arg(args, int));
+                                        lib_putchar(va_arg(args, int));
                                         break;
                         }
                 }
@@ -127,8 +87,9 @@ void debug(const char * fmt, ...){
 #ifdef DIAGNOSTIC
         va_list args;
 
+        where_char = DEBUG_PORT;
         va_start(args, fmt);
-        kdprintf(DEBUG_PORT, fmt, args);
+        kprintf(fmt, args);
         va_end(args);
 #endif
 }
@@ -138,6 +99,7 @@ void printf(const char *fmt, ...){
 
         acquire(&ttys[active_tty].lock);
 
+        where_char = TO_CONSOLE;
         va_start(args, fmt);
         kprintf(fmt, args); // print the message
         va_end(args);
