@@ -16,7 +16,7 @@ uint64_t rdtsc(void){
     return ret;
 }
 
-// TODO: TSC granular time is not accurate
+// calibrate the TSC using the stable clocksource provided by the PIT
 void tsc_init(void){
 	uint64_t tsc_start, tsc_end;
 
