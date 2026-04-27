@@ -194,7 +194,7 @@ void syscall(void){
 		p->tf->eax = ret;
 		debug("%s[%d]: %s(ebx=%x ecx=%x edx=%x esp=%x) = %d\n", p->name, p->pid, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, ret);
 	} else {
-		debug("\n\n\033[103m\033[1;90m!!FIXME!!: unknown syscall %s, %d\033[0m\n\n\n", syscall_list[num], num);
+		debug("\n\n\033[107m\033[1;90m!!FIXME!!: unknown syscall %s, %d\033[0m\n\n\n", syscall_list[num], num);
 		p->tf->eax = -ENOSYS;
 	}
 }
