@@ -1028,7 +1028,7 @@ int sys_ioctl(int fd, int req, void * arg){
 		case VT_GETSTATE:	// this should fill vt_stat
 			return ioctl_fill_vstat((struct vt_stat*)arg);
 		default:
-			debug("\n\n%s: bad ioctl request [0x%x]\n\n", myproc()->name, req);
+			debug("\n\n\033[107m\033[1;90m%s: bad ioctl request [0x%x]\033[0m\n\n\n", myproc()->name, req);
 			return -ENOTTY;
 	}
 }
