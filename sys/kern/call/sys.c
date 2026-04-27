@@ -1320,7 +1320,7 @@ int sys_munmap(uint32_t addr, uint32_t size){
 	addr = PGROUNDUP(addr);
 	size = PGROUNDUP(size);
 
-	if (deallocuvm(myproc()->pgdir, addr + size, addr))
+	if (deallocuvm(myproc()->pgdir, addr + size, addr) == 0)
 		return -ENOMEM;
 
 	return 0;
