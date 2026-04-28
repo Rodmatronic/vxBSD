@@ -1720,13 +1720,13 @@ int sys_getresgid(gid_t *rgid, gid_t *egid, gid_t *sgid){
  */
 void sys_rt_sigreturn(void){
 	struct proc *p = myproc();
-	// Restore the trapframe that was saved by dosignal
-	if (p->saved_trapframe_sp){
-		struct trapframe *saved = (struct trapframe*)p->saved_trapframe_sp;
+
+	// Restore the trapframe at the top of the trapframe stack, saved by dosignal
+	if (p->saved_trapframe_top > 0){
+		struct trapframe *saved = (struct trapframe*)p->saved_trapframe_stack[--p->saved_trapframe_top];
 		uint32_t oldmask = p->sigmask;
 		*p->tf = *saved;
 		p->sigmask = oldmask;
-		p->saved_trapframe_sp = 0;
 	}
 }
 

@@ -41,6 +41,8 @@ struct context {
 
 enum procstate { UNUSED, EMBRYO, SLEEPING, RUNNABLE, RUNNING, ZOMBIE };
 
+#define SIGFRAME_STACK_DEPTH 8	// possible back-to-back signal stackframes
+
 // Per-process state
 struct proc {
 	unsigned int sz;	// Size of process memory (bytes)
@@ -68,7 +70,8 @@ struct proc {
 	int alarminterval;	// Original alarm interval
 	unsigned int sigmask;	// Signal mask
 	unsigned int sigpending;	// Pending signal
-	unsigned int saved_trapframe_sp;	// Signal trapframe (for returning)
+	unsigned int saved_trapframe_stack[SIGFRAME_STACK_DEPTH];	// Signal trapframes (for returning)
+	unsigned int saved_trapframe_top;	// Top of the stackframe stack
 	unsigned int close_on_exec;	// Close-on-exec
 	unsigned short umask;	// Permission mask
 	int session;		// Session ID
@@ -76,7 +79,6 @@ struct proc {
 	int tty;		// Current tty, -1 if not tty
 	int groups[NGROUPS];	// Supplementary group IDs
 	uint32_t tls_base;
-	uint64_t nsleep;
 };
 
 // Process memory is laid out contiguously, low addresses first:

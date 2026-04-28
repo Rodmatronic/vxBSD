@@ -71,7 +71,11 @@ void dosignal(void){
 		if(copyout(p->pgdir, sp, (char*)&p->sigrestorers[signo], 4) < 0)
 			goto deliver_failed;
 
-		p->saved_trapframe_sp = saved_tf_addr;
+		// the saved sigframes are a stack. Given the edgecase where two
+		// sigreturns are ran back-to-back on the same process with
+		// the same signal, the saved trapframe would be 0 (and die
+		// horribly).
+		p->saved_trapframe_stack[p->saved_trapframe_top++] = saved_tf_addr;
 
 		tf->esp = sp;
 		tf->eip = handler;

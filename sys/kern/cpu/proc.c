@@ -95,7 +95,6 @@ found:
 	p->tty = -1;
 	p->close_on_exec = 0;
 	p->termsig = 0;
-	p->nsleep = 0;
 
 	for (int i = 0; i < NGROUPS; i++)
 		p->groups[i] = 0;
@@ -205,7 +204,10 @@ int fork(void){
 	np->pgrp = curproc->pgrp;
 	np->sigpending = 0;
 	np->sigmask = 0;
-	np->saved_trapframe_sp = 0;
+	for (int i = 0; i < SIGFRAME_STACK_DEPTH; i++){
+		np->saved_trapframe_stack[i] = 0;
+	}
+	np->saved_trapframe_top = 0;
 	np->session = curproc->session;
 	np->leader = 0;	// Child is never a session leader
 	np->tty = curproc->tty;
@@ -653,7 +655,6 @@ int sys_rt_sigsuspend(uint32_t * newmask){
 		sleep(p, &ptable.lock);
 
 	release(&ptable.lock);
-	dosignal();
 	p->sigmask = *newmask;
 	return -EINTR;
 }
