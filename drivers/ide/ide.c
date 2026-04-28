@@ -13,6 +13,7 @@
 #include <buf.h>
 
 #define SECTOR_SIZE	512
+#define IDE_FBUS	0xFF	// floating bus
 #define IDE_BSY		0x80
 #define IDE_DRDY	0x40
 #define IDE_DF		0x20
@@ -178,6 +179,8 @@ int ide_block_write(int minor, struct buf *b){
 
 	// Wait for request to finish.
 	while((b->flags & (B_VALID|B_DIRTY)) != B_VALID){
+		if ((inb(0x1F7) == IDE_FBUS))	// don't lock up if no IDE device exists
+			break;
 		sleep(b, &idelock);
 	}
 
