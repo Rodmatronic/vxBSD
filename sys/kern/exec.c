@@ -92,13 +92,10 @@ int execve(char *path, char **argv, char **envp){
 		debug("\n5\n\n");
 		if ((sz = allocuvm(pgdir, sz, ph.vaddr + ph.memsz)) == 0)
 			return execve_die(-ENOMEM, ip);
-		debug("\n6\n\n");
-		if (ph.vaddr % PGSIZE != 0)
-			return execve_die(-ENOEXEC, ip);
-		debug("\n7 (ph.vaddr = 0x%x, ip = 0x%x, ph.off = 0x%x, ph.filesz = 0x%x)\n\n", ph.vaddr, ip, ph.off, ph.filesz);
+		debug("\n6 (ph.vaddr = 0x%x, ip = 0x%x, ph.off = 0x%x, ph.filesz = 0x%x)\n\n", ph.vaddr, ip, ph.off, ph.filesz);
 		if (loaduvm(pgdir, (char*)ph.vaddr, ip, ph.off, ph.filesz) < 0)
 			return execve_die(-ENOMEM, ip);
-		debug("\n8\n\n");
+		debug("\n7\n\n");
 	}
 
 	debug("\ndone\n\n");
