@@ -7,4 +7,5 @@ int cpu_probe(void){
 }
 
 void cpu_extra(void){
+    tsc_init();
 }

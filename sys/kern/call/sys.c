@@ -492,20 +492,15 @@ int sys_chdir(char * path){
 	struct inode *ip;
 	struct proc *curproc = myproc();
 
-	begin_op();
 	if ((ip = namei(path)) == 0){
-		end_op();
 		return -ENOENT;
 	}
 	ilock(ip);
-	if ((ip->mode & S_IFMT) != S_IFDIR) {
-		iunlockput(ip);
-		end_op();
+	if ((ip->mode & S_IFMT) != S_IFDIR){
+		iunlock(ip);
 		return -ENOTDIR;
 	}
 	iunlock(ip);
-	iput(curproc->cwd);
-	end_op();
 	curproc->cwd = ip;
 	return 0;
 }
@@ -1497,6 +1492,20 @@ int sys_getpgid(void){
 	return myproc()->parent->gid;
 }
 
+int sys_fchdir(int fd){
+	struct file *file = myproc()->ofile[fd];
+	struct proc *curproc = myproc();
+
+	ilock(file->ip);
+	if ((file->ip->mode & S_IFMT) != S_IFDIR){
+		iunlock(file->ip);
+		return -ENOTDIR;
+	}
+	iunlock(file->ip);
+	curproc->cwd = file->ip;
+	return 0;
+}
+
 /*
  * long lseek
  */
@@ -2138,7 +2147,7 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	struct inode *ip;
 	struct stat st;
 
-	if (flags & AT_EMPTY_PATH && pathname[0] == '\0'){	// no pathname? use fd
+	if (flags & AT_EMPTY_PATH || pathname[0] == '\0'){	// no pathname? use fd
 		if (dirfd < 0 || dirfd >= NFILE)
 			return -EBADF;
 		f = myproc()->ofile[dirfd];

@@ -137,6 +137,7 @@
 // #define	SYS_ftruncate	130
 // #define	SYS_flock	131
 #define SYS_getpgid	132    // TODO: should be SYS_mkfifo
+#define SYS_fchdir  133
 // #define	SYS_sendto	133
 // #define	SYS_shutdown	134
 // #define	SYS_socketpair	135

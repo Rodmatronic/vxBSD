@@ -98,6 +98,7 @@ extern int sys_sigreturn(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint3
 extern int sys_setdomainname(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_uname(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_getpgid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern int sys_fchdir(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_getdents(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys__newselect(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_readv(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);

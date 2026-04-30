@@ -134,6 +134,7 @@ static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint3
 	[SYS_setdomainname]	= sys_setdomainname,
 	[SYS_uname]	= sys_uname,
 	[SYS_getpgid]	= sys_getpgid,
+	[SYS_fchdir]	= sys_fchdir,
 	[SYS__llseek]	= sys__llseek,
 	[SYS_getdents]	= sys_getdents,
 	[SYS__newselect]	= sys__newselect,
@@ -190,7 +191,7 @@ void syscall(void){
 	num = p->tf->eax;
 
 	if(num >= 0 && num < NELEM(syscalls) && syscalls[num]){
-		debug("%s[%d]: %s(ebx=%x ecx=%x edx=%x esp=%x) ", p->name, p->pid, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi);
+		debug("%s[%d][%x]: %s(ebx=%x ecx=%x edx=%x esp=%x) ", p->name, p->pid, p->tf->eip, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi);
 		ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
 		p->tf->eax = ret;
 		debug(" = %d\n", ret);

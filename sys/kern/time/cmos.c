@@ -90,5 +90,4 @@ void time_init(void){
     full_year = (century * 100) + time.tm_year;
     time.tm_year = full_year - 1970;
     system_time = mktime(&time);
-    tsc_init();
 }
