@@ -776,7 +776,7 @@ int sys_kill(pid_t pid, int signo){
 }
 
 int sys_rename(void){
-	notim();
+	//notim();
 	return -1;
 }
 
@@ -1462,6 +1462,10 @@ int sys_wait4(pid_t pid, int * status, int options){
 	return waitpid(pid, status, options);
 }
 
+int sys_fsync(int fd){
+	return sys_sync();
+}
+
 void sys_rt_sigreturn(void);
 
 int sys_sigreturn(void){
@@ -2082,32 +2086,58 @@ bad:
 	return -ENOENT;
 }
 
-int sys_faccessat(int fd, char * path, mode_t mode){
+int sys_fchmodat(int dirfd, char * path, mode_t mode, int flags){
 	struct inode *ip;
 	struct file *f;
-	int uid = myproc()->uid, gid = myproc()->gid, perm;
-
-	begin_op();
 
 	if (path[0] == '\0'){
-		f = myproc()->ofile[fd];
+		f = myproc()->ofile[dirfd];
 		if (f == 0) {
-			end_op();
 			return -EBADF;
 		}
 		ip = f->ip;
 		ip->ref++;
 	} else {
 		if ((ip = namei(path)) == 0){
-			end_op();
 			return -ENOENT;
 		}
 	}
 
-	mode &= 0007;
-
+	begin_op();
 	ilock(ip);
+	if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
+		iunlockput(ip);
+		end_op();
+		return -EACCES;
+	}
+	ip->mode = (ip->mode & ~0777) | (mode & 0777);
+	iupdate(ip);
+	iunlockput(ip);
+	end_op();
+	return 0;
+}
 
+int sys_faccessat(int dirfd, char * path, mode_t mode){
+	struct inode *ip;
+	struct file *f;
+	int uid = myproc()->uid, gid = myproc()->gid, perm;
+
+	if (path[0] == '\0'){
+		f = myproc()->ofile[dirfd];
+		if (f == 0) {
+			return -EBADF;
+		}
+		ip = f->ip;
+		ip->ref++;
+	} else {
+		if ((ip = namei(path)) == 0){
+			return -ENOENT;
+		}
+	}
+
+	begin_op();
+	mode &= 0007;
+	ilock(ip);
 	perm = ip->mode & 0777;
 	if (uid == ip->uid)
 		perm >>= 6;

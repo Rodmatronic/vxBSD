@@ -130,6 +130,7 @@ static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint3
 	[SYS_vhangup]	= sys_vhangup,
 	[SYS_idle]	= sys_idle,
 	[SYS_wait4]	= sys_wait4,
+	[SYS_fsync]	= sys_fsync,
 	[SYS_sigreturn]	= sys_sigreturn,
 	[SYS_setdomainname]	= sys_setdomainname,
 	[SYS_uname]	= sys_uname,
@@ -172,6 +173,7 @@ static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint3
 	[SYS_clock_settime32]	= sys_clock_settime32,
 	[SYS_clock_gettime]	= sys_clock_gettime,
 	[SYS_linkat]	= sys_linkat,
+	[SYS_fchmodat]	= sys_fchmodat,
 	[SYS_faccessat]	= sys_faccessat,
 	[SYS_pselect6]	= sys_pselect6,
 	[SYS_pipe2]	= sys_pipe2,
@@ -191,6 +193,11 @@ void syscall(void){
 	num = p->tf->eax;
 
 	if(num >= 0 && num < NELEM(syscalls) && syscalls[num]){
+			if (p->tf->eax == SYS__newselect || p->tf->eax == SYS_clock_gettime64){
+				ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
+				p->tf->eax = ret;
+				return;
+			}
 		debug("%s[%d][%x]: %s(ebx=%x ecx=%x edx=%x esp=%x) ", p->name, p->pid, p->tf->eip, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi);
 		ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
 		p->tf->eax = ret;

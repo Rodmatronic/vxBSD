@@ -123,6 +123,7 @@
 // #define	SYS_gettimeofday	116
 // #define	SYS_getrusage	117
 // #define	SYS_getsockopt	118
+#define SYS_fsync   118
 #define SYS_sigreturn	119   // TODO: should be SYS_resuba
 // #define	SYS_readv	120
 #define SYS_setdomainname	121   // TODO: should be SYS_writev
@@ -215,6 +216,7 @@
  * another rather large gap
  */
 #define SYS_linkat	303
+#define SYS_fchmodat    306
 #define SYS_faccessat	307
 #define SYS_pselect6	308
 #define SYS_pipe2	331
