@@ -172,6 +172,8 @@ static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint3
 	[SYS_set_tid_address]	= sys_set_tid_address,
 	[SYS_clock_settime32]	= sys_clock_settime32,
 	[SYS_clock_gettime]	= sys_clock_gettime,
+	[SYS_fchownat]	= sys_fchownat,
+	[SYS_unlinkat]	= sys_unlinkat,
 	[SYS_linkat]	= sys_linkat,
 	[SYS_fchmodat]	= sys_fchmodat,
 	[SYS_faccessat]	= sys_faccessat,

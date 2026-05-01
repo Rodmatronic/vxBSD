@@ -215,7 +215,9 @@
 /*
  * another rather large gap
  */
-#define SYS_linkat	303
+#define SYS_fchownat    298
+#define SYS_unlinkat    301
+#define SYS_linkat      303
 #define SYS_fchmodat    306
 #define SYS_faccessat	307
 #define SYS_pselect6	308

@@ -394,6 +394,7 @@ int sys_unlink(char * path){
 	static struct dirent de;
 	char name[DIRSIZ];
 	uint32_t off;
+	int errno = 0;
 
 	begin_op();
 	if ((dp = nameiparent(path, name)) == 0){
@@ -403,25 +404,27 @@ int sys_unlink(char * path){
 
 	ilock(dp);
 
-	if (myproc()->uid != dp->uid && ((dp->mode & S_IFMT) != S_IFCHR) && ((dp->mode & S_IFMT) != S_IFBLK)) {
-		iunlockput(dp);
-		end_op();
-		return -EACCES;
+	if (myproc()->uid != dp->uid && ((dp->mode & S_IFMT) != S_IFCHR) && ((dp->mode & S_IFMT) != S_IFBLK)){
+		errno = -EACCES;
+		goto bad;
 	}
 
 	// Cannot unlink "." or "..".
-	if (namecmp(name, ".") == 0 || namecmp(name, "..") == 0)
+	if (namecmp(name, ".") == 0 || namecmp(name, "..") == 0){
+		errno = -EISDIR;
 		goto bad;
+	}
 
-	if ((ip = dirlookup(dp, name, &off)) == 0)
+	if ((ip = dirlookup(dp, name, &off)) == 0){
+		errno = -ENOENT;
 		goto bad;
+	}
 
 	ilock(ip);
-
 	if (ip->nlink < 1)
 		panic("unlink: nlink < 1");
-	if (((ip->mode & S_IFMT) == S_IFDIR) && !isdirempty(ip)) {
-		iunlockput(ip);
+	if (((ip->mode & S_IFMT) == S_IFDIR)){
+		errno = -EISDIR;
 		goto bad;
 	}
 
@@ -444,7 +447,7 @@ int sys_unlink(char * path){
 bad:
 	iunlockput(dp);
 	end_op();
-	return -ENOENT;
+	return errno;
 }
 
 int sys_execve(char * path, uint32_t uargv, uint32_t uenvp){
@@ -1427,7 +1430,7 @@ int sys_socketcall(int call, unsigned long * args){
 		default:
 			return -EINVAL;
 	}
-	return 0;
+	return -EINVAL;
 }
 
 int sys_iopl(int level){
@@ -2032,8 +2035,114 @@ int sys_clock_gettime(int clkid, struct timespec64 *utp){
 	return 0;
 }
 
-//       int linkat(int olddirfd, const char *oldpath,
-//		  int newdirfd, const char *newpath, int flags);
+int sys_fchownat(int dirfd, char * path, uid_t owner, gid_t group, int flags){
+	struct inode *ip;
+	struct file *f;
+
+	if (path[0] == '\0'){
+		f = myproc()->ofile[dirfd];
+		if (f == 0) {
+			return -EBADF;
+		}
+		ip = f->ip;
+		ip->ref++;
+	} else {
+		if ((ip = namei(path)) == 0){
+			return -ENOENT;
+		}
+	}
+
+	begin_op();
+	ilock(ip);
+	if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
+		iunlock(ip);
+		end_op();
+		return -EACCES;
+	}
+
+	ip->uid = owner;
+	ip->gid = group;
+
+	iupdate(ip);
+	iunlock(ip);
+	end_op();
+	return 0;
+}
+
+int sys_unlinkat(int dirfd, char * path, int flags){
+	struct inode *ip, *dp;
+	static struct dirent de;
+	char name[DIRSIZ];
+	uint32_t off;
+	struct file *f;
+	int errno = 0;
+
+	if (path[0] == '\0'){
+		f = myproc()->ofile[dirfd];
+		if (f == 0) {
+			return -EBADF;
+		}
+		ip = f->ip;
+		ip->ref++;
+	} else {
+		if ((ip = namei(path)) == 0){
+			return -ENOENT;
+		}
+	}
+
+	printf("unlinkat");
+
+	begin_op();
+	if ((dp = nameiparent(path, name)) == 0){
+		end_op();
+		return -ENOENT;
+	}
+
+	ilock(dp);
+	if (myproc()->uid != dp->uid && ((dp->mode & S_IFMT) != S_IFCHR) && ((dp->mode & S_IFMT) != S_IFBLK)){
+		errno = -EACCES;
+		goto bad;
+	}
+
+	// Cannot unlink "." or "..".
+	if (namecmp(name, ".") == 0 || namecmp(name, "..") == 0){
+		errno = -EISDIR;
+		goto bad;
+	}
+
+	if ((ip = dirlookup(dp, name, &off)) == 0){
+		errno = -ENOENT;
+		goto bad;
+	}
+
+	ilock(ip);
+	if (ip->nlink < 1)
+		panic("unlink: nlink < 1");
+	if (((ip->mode & S_IFMT) == S_IFDIR)){
+		errno = -EISDIR;
+		goto bad;
+	}
+
+	memset(&de, 0, sizeof(de));
+	if (writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
+		panic("unlink: writei");
+	if ((ip->mode & S_IFMT) == S_IFDIR){
+		dp->nlink--;
+		iupdate(dp);
+	}
+
+	ip->nlink--;
+	iupdate(ip);
+	iunlockput(ip);
+	end_op();
+
+	return 0;
+
+bad:
+	iunlockput(dp);
+	end_op();
+	return errno;
+}
 
 /*
  * Pretty much a placeholder for the LN utility
@@ -2190,7 +2299,7 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 			return -ENOENT;
 	}
 
-	ilock(ip);	// why is ilock hanging here when reaing /dev/tty2 ??
+	ilock(ip);	// why is ilock hanging here ??
 
 	memset(&st, 0, sizeof(st));
 	stati(ip, &st);
