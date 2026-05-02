@@ -988,10 +988,10 @@ int sys_ioctl(int fd, int req, void * arg){
 		case TIOCGWINSZ: // 21523 / 0x5413 winsize
 			return ioctl_get_winsize((struct winsize*)arg);
 		case TIOCGPGRP:
-			if (S_ISCHR(file->ip->mode) || file->ip->major != 4)
+			if (file->ip->major != TTY_MAJOR)
 				return -ENOTTY;
 			tty = &ttys[file->ip->minor];
-			*(int *)arg = tty->pgrp;
+			*(int *)arg = 0;
 			return 0;
 		case TIOCSPGRP:
 			tty->pgrp = *(int *)arg;
@@ -2079,8 +2079,6 @@ int sys_unlinkat(int dirfd, char * path, int flags){
 			return -ENOENT;
 		}
 	}
-
-	printf("unlinkat");
 
 	begin_op();
 	if ((dp = nameiparent(path, name)) == 0){

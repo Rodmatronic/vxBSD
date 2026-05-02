@@ -6,6 +6,7 @@
 #include <defs.h>
 #include <proc.h>
 #include <x86.h>
+#include <tty.h>
 
 /*
  * preform any pending signals
@@ -27,6 +28,10 @@ void dosignal(void){
 
 		if (signo == SIGQUIT){
 			debug("handler %s:%x for SIGQUIT\n", p->name, p->sighandlers[signo]);
+		}
+
+		if (signo == SIGTTOU){
+			p->pgrp = 0;
 		}
 
 		if (signo == SIGKILL || handler == (uint32_t)SIG_DFL){
