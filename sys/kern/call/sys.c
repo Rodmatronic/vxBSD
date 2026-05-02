@@ -1638,14 +1638,16 @@ int sys_nanosleep(struct timespec *dur, struct timespec *rem){
 	if (dur->tv_sec < 0)
 		return -EINVAL;
 
+	struct proc * p = myproc();
 	uint64_t deadline = tsc_now_ns() + dur->tv_sec * 1000000000ULL + dur->tv_nsec;
+
 	acquire(&tickslock);
 	while (tsc_now_ns() < deadline){
-		// should really really really really check here for signals
+		if (p->sigpending)
+			break;
 		sleep(&ticks, &tickslock);
 	}
 	release(&tickslock);
-
 	return 0;
 }
 
