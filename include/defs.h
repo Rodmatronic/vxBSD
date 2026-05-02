@@ -174,7 +174,7 @@ void		wakeup(void*);
 void		yield(void);
 
 // reboot.c
-void		boot(int arg);
+void		reboot(int arg);
 
 // signal.c
 void		dosignal(void);

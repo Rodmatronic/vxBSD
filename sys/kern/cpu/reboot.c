@@ -31,7 +31,7 @@ void cpu_reset(void){
     for(;;);
 }
 
-void boot(int arg){
+void reboot(int arg){
     if (arg&RB_NOSYNC){
         printf("sync\n");
         sync();

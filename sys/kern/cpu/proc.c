@@ -289,7 +289,6 @@ void exit(int status){
 		curproc->state = UNUSED;
 		wakeup1(parent);
 		printf("wakeup, %s!\n", parent->name);
-		release(&ptable.lock);
 		sched();
 		panic("unreachable");
 	}

@@ -48,10 +48,6 @@ static int fdalloc(struct file *f){
 	return -1;
 }
 
-void notim(){
-	printf("syscall %d: Not Implemented.\n", myproc()->tf->eax);
-}
-
 int copy_strings(uint32_t uargv, char **argv){
 	uint32_t utemp;
 	int i;
@@ -194,7 +190,7 @@ prompt:
 		switch(getchar()){
 			case 'y':
 				printf("y ");
-				boot(RB_AUTOBOOT|RB_DUMP);
+				reboot(RB_AUTOBOOT|RB_DUMP);
 				printf("please press the reset button\n");
 				cli();
 				for(;;);
@@ -584,13 +580,11 @@ int sys_chown(char * path, uid_t owner, gid_t group){
 }
 
 int sys_break(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_stat(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_lseek(int fd, off_t offset, int whence){
@@ -624,13 +618,13 @@ int sys_getpid(void){
 	return myproc()->pid;
 }
 
-int sys_mount(void){
-	notim();
-	return -1;
+int sys_mount(char * source, char * target, char * filesystem_type, unsigned long mountflags, void * data){
+	printf("should mount %s to %s with %s (%d)\n", source, target, filesystem_type, mountflags);
+	return -ENOSYS;
 }
 
-int sys_umount(void){
-	notim();
+int sys_umount(char * target){
+	printf("should umount %s\n", target);
 	return -1;
 }
 
@@ -651,8 +645,7 @@ int sys_stime(time_t epoch){
 }
 
 int sys_ptrace(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_alarm(uint32_t ticks){
@@ -752,13 +745,11 @@ int sys_access(char * path, mode_t mode){
 }
 
 int sys_nice(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_ftime(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_sync(void){
@@ -779,8 +770,7 @@ int sys_kill(pid_t pid, int signo){
 }
 
 int sys_rename(void){
-	//notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_mkdir(char * path, mode_t mode){
@@ -891,13 +881,11 @@ int sys_pipe(int * fd){
 }
 
 int sys_times(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_prof(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 /*
@@ -966,18 +954,15 @@ int sys_getegid(void){
 }
 
 int sys_acct(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_phys(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_lock(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_ioctl(int fd, int req, void * arg){
@@ -1075,13 +1060,11 @@ int sys_fcntl(int fd, int cmd, int arg){
 }
 
 int sys_mpx(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_ulimit(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_oldolduname(void){
@@ -1095,13 +1078,11 @@ int sys_umask(mode_t mask){
 }
 
 int sys_chroot(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_ustat(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_dup2(int oldfd, int newfd){
@@ -1151,8 +1132,7 @@ int sys_setsid(void){
 }
 
 int sys_sigaction(void){
-	notim();
-	return -1;
+	return -ENOSYS;
 }
 
 int sys_sgetmask(void){
@@ -1306,11 +1286,20 @@ int sys_readlink(char * path, size_t size, char * buf){
 	return n;
 }
 
-int sys_reboot(int opt){
+int sys_reboot(int magic, int magic_too, int flag){
 	if (!suser())
 		return -EPERM;
 
-	boot(opt);
+	if (magic != 0xfee1dead || magic_too != 672274793)
+		return -EINVAL;
+	if (flag == 0x01234567)
+		reboot(0);
+	else if (flag == 0x89ABCDEF)
+		C_A_D = 1;
+	else if (!flag)
+		C_A_D = 0;
+	else
+		return -EINVAL;
 	return 0;
 }
 
@@ -1366,6 +1355,7 @@ int sys_fchown(int fd, uid_t owner, gid_t group){
 }
 
 int sys_socketcall(int call, unsigned long * args){
+	return -ENOSYS;
 	switch(call){
 		case 0:
 			printf("sys_socket\n");
