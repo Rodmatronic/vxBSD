@@ -352,7 +352,7 @@ int waitpid(int pid, int *status, int options){
 							*status = (p->termsig & 0x7f) | 0x80;
 							break;
 						default:
-							*status = (p->termsig & 0x7f);
+							*status = (p->exitstatus & 0xff) << 8;  // normal exit
 							break;
 					}
 				}

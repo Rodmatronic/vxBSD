@@ -195,11 +195,11 @@ void syscall(void){
 	num = p->tf->eax;
 
 	if(num >= 0 && num < NELEM(syscalls) && syscalls[num]){
-			if (p->tf->eax == SYS__newselect || p->tf->eax == SYS_clock_gettime64){
-				ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
-				p->tf->eax = ret;
-				return;
-			}
+		if (p->tf->eax == SYS__newselect || p->tf->eax == SYS_clock_gettime64){
+			ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
+			p->tf->eax = ret;
+			return;
+		}
 		debug("%s[%d][%x]: %s(ebx=%x ecx=%x edx=%x esp=%x) ", p->name, p->pid, p->tf->eip, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi);
 		ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
 		p->tf->eax = ret;
