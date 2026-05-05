@@ -6,8 +6,8 @@
 #define S_IFREG 0100000  // Regular file
 #define S_IFDIR 0040000  // Directory
 #define S_IFCHR 0020000  // Character device
-#define S_IFBLK	0060000
-#define S_IFIFO	0010000
+#define S_IFBLK	0060000  // Block device
+#define S_IFIFO	0010000	 // FIFO file
 
 // Permission bits
 #define S_IRUSR 0400  // User read

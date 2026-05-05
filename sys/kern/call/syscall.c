@@ -144,6 +144,7 @@ static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint3
 	[SYS_nanosleep]	= sys_nanosleep,
 	[SYS_setresuid]	= sys_setresuid,
 	[SYS_getresuid]	= sys_getresuid,
+	[SYS_poll]	= sys_poll,
 	[SYS_setresgid]	= sys_setresgid,
 	[SYS_getresgid] = sys_getresgid,
 	[SYS_rt_sigreturn]	= sys_rt_sigreturn,

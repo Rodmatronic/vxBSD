@@ -171,7 +171,7 @@
 // 163 is unused
 #define SYS_setresuid	164
 #define SYS_getresuid	165
-
+#define SYS_poll        168
 #define SYS_setresgid	170
 // #define	SYS_shmsys	171
 #define SYS_getresgid	171   // TODO: should be SYS_shmsys

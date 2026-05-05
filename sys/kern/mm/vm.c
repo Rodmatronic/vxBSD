@@ -267,7 +267,7 @@ int deallocuvm(pde_t *pgdir, uint32_t oldsz, uint32_t newsz){
 		pte = walkpgdir(pgdir, (char*)a, 0);
 		if (!pte)
 			a = PGADDR(PDX(a) + 1, 0, 0) - PGSIZE;
-		else if ((*pte & PTE_P) != 0){
+		else if ((*pte & PTE_P) != 0 && (*pte & PTE_D) == 0){
 			pa = PTE_ADDR(*pte);
 			if (pa == 0)
 				panic("kfree");

@@ -30,6 +30,7 @@ typedef unsigned _Int64 ino_t;
 typedef _Int64 off_t;
 typedef unsigned int __u16;
 typedef unsigned long __u32;
+typedef unsigned long int nfds_t;
 
 #define	UINTPTR_MAX		0xffffffffUL
 

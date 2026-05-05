@@ -11,6 +11,10 @@
 #define MINOR(a) (int)((unsigned short)(a) & 0xFF)
 #define MKDEV(a,b) ((int)((((a) & 0xff) << 8) | ((b) & 0xff)))
 
+#define MAY_EXEC 1
+#define MAY_WRITE 2
+#define MAY_READ 4
+
 // Disk layout:
 // [ boot block | super block | log | inode blocks | free bit map | data blocks  ]
 //

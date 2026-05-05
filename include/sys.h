@@ -107,6 +107,7 @@ extern int sys_writev(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t
 extern int sys_nanosleep(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_setresuid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_getresuid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern int sys_poll(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_setresgid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_getresgid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_rt_sigreturn(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);

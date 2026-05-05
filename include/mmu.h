@@ -14,6 +14,9 @@
 
 #define CR4_PSE         0x00000010      // Page size extension
 
+#define MAP_FIXED     0x10
+#define MAP_ANONYMOUS 0x20
+
 // various segment selectors.
 #define SEG_KCODE 2  // kernel code
 #define SEG_KDATA 3  // kernel data+stack
@@ -99,6 +102,7 @@ struct segdesc {
 #define PTE_W           0x002   // Writeable
 #define PTE_U           0x004   // User
 #define PTE_PS          0x080   // Page Size
+#define PTE_D           0x100   // special device area
 
 // Address in page table or page directory entry
 #define PTE_ADDR(pte)   ((unsigned int)(pte) & ~0xFFF)

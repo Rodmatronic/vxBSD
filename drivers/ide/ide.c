@@ -11,6 +11,7 @@
 #include <stat.h>
 #include <file.h>
 #include <buf.h>
+#include <errno.h>
 
 #define SECTOR_SIZE	512
 #define IDE_FBUS	0xFF	// floating bus
@@ -33,7 +34,7 @@
 static struct spinlock idelock;
 static struct buf *idequeue;
 static int havedisk0, havedisk1 = 0;
-static void ide_start(struct buf*);
+static int ide_start(struct buf*);
 
 // Wait for IDE disk to become ready.
 static int idewait(int checkerr){
@@ -89,11 +90,11 @@ void ide_extra(void){
 }
 
 // Start the request for b. Caller must hold idelock.
-static void ide_start(struct buf *b){
+static int ide_start(struct buf *b){
 	if(b == 0)
 		panic("failed to start ide (b = 0)");
 	if(b->blockno >= FSSIZE)
-		panic("fatal ide error: incorrect number of blocks");
+		return -E2BIG;
 
 	int sector_per_block =	BSIZE/SECTOR_SIZE;
 	int sector = b->blockno * sector_per_block;
@@ -103,7 +104,7 @@ static void ide_start(struct buf *b){
 
 	if (sector_per_block > 7){
 		printf("IDE: incorrect sector-per-block amount (%d) [OPERATION CANCELLED]\n", sector_per_block);
-		return;
+		return -EINVAL;
 	}
 
 	outb(0x1f6, 0xe0 | (drive << 4));	// select the drive before waiting
@@ -122,6 +123,7 @@ static void ide_start(struct buf *b){
 	} else {
 		outb(0x1f7, read_cmd);
 	}
+	return 0;
 }
 
 // Interrupt handler.
@@ -174,8 +176,13 @@ int ide_block_write(int minor, struct buf *b){
 	*pp = b;
 
 	// Start disk if necessary.
-	if(idequeue == b)
-		ide_start(b);
+	if(idequeue == b){
+		int errno = ide_start(b);
+		if (errno){
+			release(&idelock);
+			return errno;
+		}
+	}
 
 	// Wait for request to finish.
 	while((b->flags & (B_VALID|B_DIRTY)) != B_VALID){
