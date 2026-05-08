@@ -435,8 +435,8 @@ void tty_putc(struct tty *tty, int c){
 			tty_add(tty, '^');
 			tty_add(tty, ((c & 0xff) + '@'));
 			if (tty->attached_console && tty->num == active_tty){
-				crt[vga_pos-2] = '^' | tty->ansi_sgr;
-				crt[vga_pos-1] = ((c & 0xff) + '@') | tty->ansi_sgr;
+				crt[vga_pos] = '^' | tty->ansi_sgr;
+				crt[vga_pos+1] = ((c & 0xff) + '@') | tty->ansi_sgr;
 			}
 		} else {	// normal characters
 			if (on_vga(tty)){
