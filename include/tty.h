@@ -10,11 +10,9 @@
 #define BACKSPACE 0x100
 #define CRTPORT 0x3d4
 
-#define TTY_ROWS 25
-#define TTY_COLS 80
-
 extern unsigned short *crt;
-extern int pos;
+extern unsigned int vga_pos;
+extern int vga_wrap_pending;
 
 struct cons {
 	struct spinlock lock;
@@ -34,8 +32,8 @@ struct tty {
 	int attached_console;	// VGA or PTY (unused for now)
 	struct termios termios;	// TTY specific termios struct
 	struct spinlock lock;	// TTY lock
-	uint16_t screen[TTY_ROWS * TTY_COLS];	// Sreen-sized buffer for text
-	int pos;	// CRT position
+	char buffer[0x3FFF];	// Buffer for text
+	int head;	// Where in the buffer are we?
 
 	enum {
 		ANSI_NORMAL,
@@ -54,7 +52,6 @@ struct tty {
 	uint32_t input_r;	// Read index
 	uint32_t input_w;	// Write index
 	uint32_t input_e;	// Edit index
-	int wrap_pending;
 };
 
 extern int active_tty;	// active TTY getting all the attention (keyboard)

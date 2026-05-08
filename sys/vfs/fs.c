@@ -578,11 +578,13 @@ static char* skipelem(char *path, char *name){
 // If parent != 0, return the inode for the parent and copy the final
 // path element into name, which must have room for DIRSIZ bytes.
 // Must be called inside a transaction since it calls iput().
-static struct inode* namex(char *path, int nameiparent, char *name){
+static struct inode* namex(struct inode * start, char *path, int nameiparent, char *name){
 	struct inode *ip, *next;
 
 	if (*path == '/')
 		ip = iget(rootdev, ROOTINO);
+	else if (start != 0)
+		ip = idup(start);
 	else
 		ip = idup(myproc()->cwd);
 
@@ -614,10 +616,18 @@ static struct inode* namex(char *path, int nameiparent, char *name){
 
 struct inode* namei(char *path){
 	char name[DIRSIZ];
-	return namex(path, 0, name);
+	return namex(0, path, 0, name);
 }
 
 struct inode* nameiparent(char *path, char *name){
-	return namex(path, 1, name);
+	return namex(0, path, 1, name);
 }
 
+struct inode* namei_at(struct inode *base, char *path) {
+	char name[DIRSIZ];
+	return namex(base, path, 0, name);
+}
+
+struct inode* nameiparent_at(struct inode * base, char *path, char *name){
+	return namex(base, path, 1, name);
+}

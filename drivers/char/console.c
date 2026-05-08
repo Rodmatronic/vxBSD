@@ -25,6 +25,8 @@ int current_color = 0x0700;
 struct cons cons;
 int x, y, pos = 0;
 unsigned short *crt = (u_short*)P2V(0xb8000);	// CGA memory
+unsigned int vga_pos = 0;
+int vga_wrap_pending = 0;
 
 void cgaputc(int c){
 	int rflag = 0;
