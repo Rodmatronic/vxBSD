@@ -4,6 +4,7 @@
 #include <stdarg.h>
 #include <param.h>
 #include <modconfig.h>
+#include <types.h>
 
 struct buf;
 struct context;
@@ -31,6 +32,17 @@ extern uint16_t current_line;
 
 // common functions, some from early Linux
 #define suser() (myproc()->euid == 0)
+
+// ansi.c
+void        enable_cursor(void);
+void        hide_cursor(void);
+int         on_display(struct tty* tty);
+void        set_cursor(struct tty *tty, int x, int y);
+void        update_cursor(struct tty *tty);
+void        handle_ansi_clear(struct tty *tty, int param);
+void        handle_vga_ansi_sgr(struct tty *tty, int param);
+void        handle_vga_ansi_sgr_sequence(struct tty *tty, int params[], int count);
+void        termio_putc(struct tty *tty, char c);
 
 // autoconf.c
 void		configure_root(void);
@@ -281,6 +293,9 @@ void		switchkvm(void);
 int		copyout(pde_t*, uint32_t, void*, uint32_t);
 void		clearpteu(pde_t *pgdir, char *uva);
 int		mappages(pde_t *pgdir, void *va, uint32_t size, uint32_t pa, int perm);
+
+// vga_text.c
+void        vga_putc(struct tty *tty, int c);
 
 // number of elements in fixed-size array
 #define NELEM(x) (sizeof(x)/sizeof((x)[0]))

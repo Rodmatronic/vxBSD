@@ -28,7 +28,6 @@ OBJS += ${kerndir}/pl/vectors.o
 
 OBJS := $(filter-out \
 	${kerndir}/boot/asm/entry.o \
-	${kerndir}/boot/asm/entryother.o \
 	${kerndir}/asm/initcode.o, \
 	$(OBJS))
 
@@ -41,11 +40,6 @@ xv6memfs.img: ${kerndir}/boot/bootblock ${kerndir}/kernelmemfs
 	dd if=${kerndir}/boot/bootblock of=xv6memfs.img conv=notrunc
 	dd if=${kerndir}/kernelmemfs of=xv6memfs.img seek=1 conv=notrunc
 
-${kerndir}/boot/asm/entryother: ${kerndir}/boot/asm/entryother.S
-	$(CC) $(CFLAGS) -fno-pic -nostdinc -I. -c ${kerndir}/boot/asm/entryother.S -o ${kerndir}/boot/asm/entryother.o
-	$(OBJCOPY) -S -O binary -j .text ${kerndir}/boot/asm/entryother.o ${kerndir}/boot/asm/entryother
-	$(OBJDUMP) -S ${kerndir}/boot/asm/entryother.o > ${kerndir}/boot/asm/entryother.asm
-
 ${kerndir}/asm/initcode: ${kerndir}/asm/initcode.S
 	$(CC) $(CFLAGS) -nostdinc -I. -c ${kerndir}/asm/initcode.S -o ${kerndir}/asm/initcode.o
 	$(LD) $(LDFLAGS) -N -e start -Ttext 0 -o ${kerndir}/asm/initcode.out ${kerndir}/asm/initcode.o
@@ -55,8 +49,8 @@ ${kerndir}/asm/initcode: ${kerndir}/asm/initcode.S
 include $(wildcard ${kerndir}/*.d)
 include $(wildcard ${drvdir}/*.d)
 
-${kerndir}/${kernel}: $(OBJS) ${kerndir}/boot/asm/entry.o ${kerndir}/boot/asm/entryother ${kerndir}/asm/initcode ${kerndir}/boot/kernel.ld
-	$(LD) $(LDFLAGS) -T ${kerndir}/boot/kernel.ld -o ${kerndir}/${kernel} ${kerndir}/boot/asm/entry.o $(OBJS) -b binary $(kerndir)/asm/initcode ${kerndir}/boot/asm/entryother
+${kerndir}/${kernel}: $(OBJS) ${kerndir}/boot/asm/entry.o ${kerndir}/asm/initcode ${kerndir}/boot/kernel.ld
+	$(LD) $(LDFLAGS) -T ${kerndir}/boot/kernel.ld -o ${kerndir}/${kernel} ${kerndir}/boot/asm/entry.o $(OBJS) -b binary $(kerndir)/asm/initcode
 	$(OBJDUMP) -S ${kerndir}/${kernel} > ${kerndir}/asm/kernel.asm
 	$(OBJDUMP) -t ${kerndir}/${kernel} | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > ${kerndir}/kernel.sym
 

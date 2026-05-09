@@ -17,18 +17,13 @@ char banner[] = KERN_VERSION "\n";
 // Allocate a real stack and switch to it, first
 // doing some setup required for memory allocator to work.
 int main(uint32_t addr){
-	// Enable the early TTY console so that we can see
-	// important kernel messages
-	tty_init();
+	tty_init();	// done early to make kernel messages visible
 	printf(banner);
-
 	time_init();	// Set up unix date&time
-
 	multiboot_init(addr);	// Verify Multiboot2 header
 	set_memlimit();
-	kinit1(end, P2V(4*1024*1024)); // phys page allocator
+	kinit1(end, P2V(4*1024*1024));	// phys page allocator
 	kvm_alloc();	// Kernel page table
-
 	segment_init();	// Segment descriptors
 	trap_init();	// Trap vectors
 
@@ -37,24 +32,19 @@ int main(uint32_t addr){
 	module_scan_init(TYPE_ISA);
 	module_scan_init(TYPE_PCI);
 
-	// Below are for setting up the filesystem/IDE disk
 	buffer_init();	// Buffer cache
 	file_init();	// File table
-
-	configure_root();
-
+	configure_root();	// Boot device
 	process_init();	// Process table
 
 	// TODO: ulimits should be set up here
 
 	kinit2(P2V(4*1024*1024), P2V(PHYSTOP));
-
-	// At this point, we are ready to start loading the first user process (initcode)
-	user_init();	// First user process
+	user_init();	// First user process (initcode)
 	idt_init();	// Load idt register
 	scheduler();	// Start running processes
 
-	return -1; /* NOT REACHED */
+	return -1;	/* NOT REACHED */
 }
 
 pde_t entrypgdir[];	// For entry.S

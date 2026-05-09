@@ -5,14 +5,9 @@
 #include <syscall.h>
 #include <traps.h>
 
+# this seems like something I should rewrite, but it works fine...
 .globl start
 start:
-	# mkdir /dev octal 700
-	movl	$SYS_mkdir, %eax
-	movl	$devdir, %ebx
-	movl	$0700, %ecx
-	int	$T_SYSCALL
-
 	# mknod /dev/console
 	movl    $SYS_mknod, %eax
 	movl    $console, %ebx
@@ -39,13 +34,6 @@ start:
 	movl    $tty1, %ebx
 	movl    $0x21B0, %ecx               # S_IFCHR=0x2000, 0660=0x1B0
 	movl    $((28 << 8) | 1), %edx       # makedev(major=28, minor=1) /dev/tty1
-	int     $T_SYSCALL
-
-	# mknod /dev/null
-	movl    $SYS_mknod, %eax
-	movl    $null, %ebx
-	movl    $0x21B0, %ecx               # S_IFCHR=0x2000, 0660=0x1B0
-	movl    $((2 << 8) | 3), %edx       # makedev(major=28, minor=1) /dev/null
 	int     $T_SYSCALL
 
 	# setsid
@@ -100,8 +88,6 @@ tty1:
 	.string "/dev/tty1\0"
 null:
 	.string "/dev/null\0"
-devdir:
-	.string "/dev\0"
 message:
 	.string "initcode: trying /sbin/init\n"
 message_end:
