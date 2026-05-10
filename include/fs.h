@@ -15,6 +15,10 @@
 #define MAY_WRITE 2
 #define MAY_READ 4
 
+#define	SEEK_SET	0	/* set file offset to offset */
+#define	SEEK_CUR	1	/* set file offset to current plus offset */
+#define	SEEK_END	2	/* set file offset to EOF plus offset */
+
 // Disk layout:
 // [ boot block | super block | log | inode blocks | free bit map | data blocks  ]
 //

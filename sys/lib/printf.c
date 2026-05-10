@@ -5,7 +5,6 @@
 
 #define TO_CONSOLE 0
 
-extern struct cons cons;
 int where_char = 0;
 
 void lib_putchar(int c){

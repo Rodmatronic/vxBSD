@@ -293,12 +293,15 @@ void tty_putc(struct tty *tty, int c){
 	if ((vga_pos/80) >= 25){
 		memmove(crt, crt+80, sizeof(crt[0])*24*80);
 		vga_pos -= 80;
-		memset(crt+vga_pos, 0, sizeof(crt[0])*(25*80 - vga_pos));
+		// memset is faster but doesn't keep the SGR
+		//memset(crt+vga_pos, 0, sizeof(crt[0])*(25*80 - vga_pos));
+		uint16_t blank = ' ' | tty->ansi_sgr;
+		for (int i = vga_pos; i < 25*80; i++)
+			crt[i] = blank;
 	}
 
 	// update cursor position on vga
 	if (on_display(tty)){
-		crt[vga_pos] = (crt[vga_pos]) | tty->ansi_sgr;
 		update_cursor(tty);
 	}
 

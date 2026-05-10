@@ -6,11 +6,14 @@
 #include <modconfig.h>
 #include <types.h>
 
+// common functions, some from early Linux
+#define suser() (myproc()->euid == 0)
+#define NELEM(x) (sizeof(x)/sizeof((x)[0])) // number of elements in fixed-size array
+
 struct buf;
 struct context;
 struct file;
 struct inode;
-struct isa_device;
 struct pipe;
 struct proc;
 struct tty;
@@ -22,16 +25,7 @@ struct superblock;
 extern int tsc_calibrated;
 extern uint32_t PHYSTOP;
 
-#define IRQ_IDE_SECONDARY 15
-
-#define	SEEK_SET	0	/* set file offset to offset */
-#define	SEEK_CUR	1	/* set file offset to current plus offset */
-#define	SEEK_END	2	/* set file offset to EOF plus offset */
-
 extern uint16_t current_line;
-
-// common functions, some from early Linux
-#define suser() (myproc()->euid == 0)
 
 // ansi.c
 void        enable_cursor(void);
@@ -296,8 +290,5 @@ int		mappages(pde_t *pgdir, void *va, uint32_t size, uint32_t pa, int perm);
 
 // vga_text.c
 void        vga_putc(struct tty *tty, int c);
-
-// number of elements in fixed-size array
-#define NELEM(x) (sizeof(x)/sizeof((x)[0]))
 
 #endif

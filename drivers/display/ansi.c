@@ -25,7 +25,7 @@ int on_display(struct tty* tty){
 }
 
 void update_cursor(struct tty *tty){
-    if (tty->attached_console && tty->num == active_tty){
+    if (on_display(tty)){
         outb(CRTPORT, 14);
         outb(CRTPORT+1, vga_pos>>8);
         outb(CRTPORT, 15);
