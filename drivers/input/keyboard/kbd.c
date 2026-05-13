@@ -28,8 +28,7 @@ void kbd_extra(void){
 int getchar(void){
 	unsigned char stat, data;
 
-	while ((inb(0x64) & 0x01))	// flush buffer
-		inb(0x60);
+	kbd_drain();
 	for (;;){
 		stat = inb(0x64);
 		if ((stat & 0x01) != 0){

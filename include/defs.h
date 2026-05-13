@@ -261,6 +261,7 @@ void		tty_sgr(struct tty *, int);
 
 // uart.c
 extern int	uart_debug;
+int         num_to_uart(uint16_t num);
 void        uart_extra(void);
 void		uart_interrupt(void);
 int         uart_probe(void);

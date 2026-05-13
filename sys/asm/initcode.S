@@ -12,28 +12,28 @@ start:
 	movl    $SYS_mknod, %eax
 	movl    $console, %ebx
 	movl    $0x21B0, %ecx               # S_IFCHR=0x2000, 0660=0x1B0
-	movl    $((28 << 8) | 1), %edx       # makedev(major=28, minor=1) /dev/tty1
+	movl    $((4 << 8) | 1), %edx       # makedev(major=28, minor=1) /dev/tty1
 	int     $T_SYSCALL
 
 	# mknod /dev/tty
 	movl    $SYS_mknod, %eax
 	movl    $tty, %ebx
 	movl    $0x21B0, %ecx               # S_IFCHR=0x2000, 0660=0x1B0
-	movl    $((28 << 8) | 0), %edx       # makedev(major=28, minor=0) /dev/tty
+	movl    $((4 << 8) | 0), %edx       # makedev(major=28, minor=0) /dev/tty
 	int     $T_SYSCALL
 
 	# mknod /dev/tty0
 	movl    $SYS_mknod, %eax
 	movl    $tty0, %ebx
 	movl    $0x21B0, %ecx               # S_IFCHR=0x2000, 0660=0x1B0
-	movl    $((28 << 8) | 0), %edx       # makedev(major=28, minor=0) /dev/tty0
+	movl    $((4 << 8) | 0), %edx       # makedev(major=28, minor=0) /dev/tty0
 	int     $T_SYSCALL
 
 	# mknod /dev/tty1
 	movl    $SYS_mknod, %eax
 	movl    $tty1, %ebx
 	movl    $0x21B0, %ecx               # S_IFCHR=0x2000, 0660=0x1B0
-	movl    $((28 << 8) | 1), %edx       # makedev(major=28, minor=1) /dev/tty1
+	movl    $((4 << 8) | 1), %edx       # makedev(major=28, minor=1) /dev/tty1
 	int     $T_SYSCALL
 
 	# setsid

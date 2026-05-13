@@ -32,37 +32,25 @@ extern int ttyread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
 extern int ttywrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
 extern int ttyauxread(int minor, struct inode *ip, char *src, int n, uint32_t off);
 extern int ttyauxwrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
+extern int randomread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
+extern int randomwrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
+extern int serialread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
+extern int serialwrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
 
 struct device_inode_table device_inode_table[NDEV] = {
-	[WD_MAJOR]	= {ide0read, ide0write},
-	[TTYAUX_MAJOR]	= {ttyauxread, ttyauxwrite},
-	[MEM_MAJOR]	= {memread, memwrite},
-	[RAW_WD_MAJOR]	= {ide0read, ide0write},
-	[SCSI_MAJOR]	= {badread, badwrite},
-	[PSEUDO_TTY_MAJOR]	= {badread, badwrite},
-	[CD_MAJOR]	= {badread, badwrite},
-	[KLOG_MAJOR]	= {badread, badwrite},
-	[UNUSED_MAJOR]	= {badread, badwrite},
-	[RAW_FD_MAJOR]	= {badread, badwrite},
-	[RAW_TAPE_MAJOR]	= {badread, badwrite},
-	[UNUSED_MAJOR]	= {badread, badwrite},
-	[VGA_MAJOR]	= {badread, badwrite},
-	[RAW_SCSI_DISK_MAJOR]	= {badread, badwrite},
-	[RAW_SCSI_TAPE]	= {badread, badwrite},
-	[RAW_CD_MAJOR]	= {badread, badwrite},
-	[LINE_PRINTER_MAJOR]	= {badread, badwrite},
-	[SCSI_CHANGER_MAJOR]	= {badread, badwrite},
-	[UNUSED_MAJOR]	= {badread, badwrite},
-	[UNUSED_MAJOR]	= {badread, badwrite},
-	[UNUSED_MAJOR]	= {badread, badwrite},
-	[UNUSED_MAJOR]	= {badread, badwrite},
-	[STD_MAJOR]	= {badread, badwrite},
-	[PACKET_FILTER_MAJOR]	= {badread, badwrite},
-	[DCF77_MAJOR]	= {badread, badwrite},
-	[LINE_PRINTER_ALT_MAJOR]	= {badread, badwrite},
-	[BEEP_MAJOR]	= {badread, badwrite},
-	[MS_MOUSE_MAJOR]	= {badread, badwrite},
-	[TTY_MAJOR]	= {ttyread, ttywrite},
+	[HD_MAJOR] = {ide0read, ide0write},
+	[FLOPPY_MAJOR] = {badread, badwrite},
+	[PCI_MAJOR] = {badread, badwrite},
+	[MEM_MAJOR] = {memread, memwrite},
+	[TTY_MAJOR] = {ttyread, ttywrite},
+	[PTTY_MAJOR] = {badread, badwrite},
+	[KLOG_MAJOR] = {badread, badwrite},
+	[DISPLAY_MAJOR] = {badread, badwrite},
+	[SERIAL_MAJOR] = {serialread, serialwrite},
+	[MOUSE_MAJOR] = {badread, badwrite},
+	[NVRAM_MAJOR] = {badread, badwrite},
+	[RANDOM_MAJOR] = {randomread, randomwrite},
+	[USB_MAJOR] = {badread, badwrite},
 };
 
 // Allocate a file structure.

@@ -16,35 +16,19 @@ struct icache icache;
 struct mount mounts[NMOUNT];
 
 char* device_strings[] = {
-	"wd",
-	"alt",
+	"hd",
+	"fd",
+	"pci",
 	"mem",
-	"rwd",
-	"sd",
-	"ttyp",
-	"cd",
-	"klog",
-	"none",
-	"rfd",
-	"rwt",
-	"none",
-	"vga",
-	"rsd",
-	"rst",
-	"rcd",
-	"lpt",
-	"ch",
-	"none",
-	"tw",
-	"none",
-	"none",
-	"std",
-	"bpf",
-	"dcf",
-	"lpa",
-	"speaker",
-	"mse",
 	"tty",
+	"ptty",
+	"klog",
+	"disp",
+	"serial",
+	"psaux",
+	"nvram",
+	"random",
+	"usb",
 };
 
 char * DEVTONAME(int dev){
@@ -65,8 +49,8 @@ struct file_system_type filesystems[] = {
 };
 
 struct device_block_table device_block_table[NDEV] = {
-	[WD_MAJOR]	= {ide_block_read, ide_block_write},
-//	[RAW_FD_MAJOR]	= {floppy_block_read, floppy_block_write},
+	[HD_MAJOR]	= {ide_block_read, ide_block_write},
+//	[FLOPPY_MAJOR]	= {floppy_block_read, floppy_block_write},
 };
 
 struct superblock * get_superblock(int dev){
@@ -122,7 +106,7 @@ int vfs_mount_root(void){
 	initlock(&icache.lock, "icache");
 	for (i = 0; i < NINODE; i++)
 		initsleeplock(&icache.inode[i].lock, "inode");
-	if ((MAJOR(rootdev) == RAW_FD_MAJOR)){
+	if ((MAJOR(rootdev) == FLOPPY_MAJOR)){
 		printf("insert boot floppy and press RETURN\n");
 		while (getchar() != '\n');
 	}

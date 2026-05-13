@@ -4,6 +4,7 @@
 
 #include <types.h>
 #include <defs.h>
+#include <errno.h>
 
 uint32_t rng_state;
 
@@ -44,3 +45,20 @@ int entropy(char *dst, int n){
 	return n;
 }
 
+int randomread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+	switch (minor){
+		case 0: // random/urandom
+			return entropy(dst, n);
+		default:
+			return -ENXIO;
+	}
+}
+
+int randomwrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
+	switch (minor){
+		case 0: // random/urandom
+			return n;	// the number should be added to the entropy pool, but whatever
+		default:
+			return -ENXIO;
+	}
+}

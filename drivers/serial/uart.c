@@ -5,16 +5,8 @@
 #include <traps.h>
 #include <proc.h>
 #include <x86.h>
-
-#define COM1	0x3f8
-#define COM2 	0x2F8
-#define COM3 	0x3E8
-#define COM4 	0x2E8
-#define COM5 	0x5F8
-#define COM6 	0x4F8
-#define COM7 	0x5E8
-#define COM8 	0x4E8
-#define BAUD	9600
+#include <uart.h>
+#include <errno.h>
 
 int uart_debug = 0;
 int highest_uart = 0;
@@ -67,8 +59,32 @@ int uart_probe(void){
 	}
 
 
-	pic_enable(IRQ_COM1);
+	pic_enable(IRQ_COM2_4);
+	pic_enable(IRQ_COM1_3);
 	return 0;
+}
+
+int num_to_uart(uint16_t num){
+	switch (num){
+		case 1:
+			return COM1;
+		case 2:
+			return COM2;
+		case 3:
+			return COM3;
+		case 4:
+			return COM4;
+		case 5:
+			return COM5;
+		case 6:
+			return COM6;
+		case 7:
+			return COM7;
+		case 8:
+			return COM8;
+		default:
+			return -ENODEV;
+	}
 }
 
 void uart_extra(void){
@@ -114,5 +130,3 @@ void uart_putc(int COM, int c){
 void uart_interrupt(void){
 	//console_interrupt(uart_getchar);
 }
-
-

@@ -10,6 +10,6 @@ void configure_root(){
     if (bootdev != 0){
         rootdev = bootdev;
     } else {
-        rootdev = MKDEV(WD_MAJOR, 0);
+        rootdev = MKDEV(HD_MAJOR, 0);
     }
 }

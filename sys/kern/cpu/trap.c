@@ -119,8 +119,12 @@ void trap(struct trapframe *tf){
 		kbd_interrupt(0);
 		interrupt_eoi();
 		break;
-	case T_IRQ0 + IRQ_COM1:
-		uart_interrupt();
+	case T_IRQ0 + IRQ_COM2_4:
+		//uart_interrupt_2_4();
+		interrupt_eoi();
+		break;
+	case T_IRQ0 + IRQ_COM1_3:
+		//uart_interrupt_1_3();
 		interrupt_eoi();
 		break;
 	case T_IRQ0 + 7:
