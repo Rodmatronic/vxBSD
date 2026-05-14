@@ -1,14 +1,15 @@
 #ifndef _UTSNAME_H
 #define _UTSNAME_H
 
-/* Length of the entries in `struct utsname' is 65.  */
+#define UTSNAME_SIZE 65
+
 struct utsname {
-	char sysname[65];
-	char nodename[65];
-	char release[65];
-	char version[65];
-	char machine[65];
-	char domainname[65];
+	char sysname[UTSNAME_SIZE];
+	char nodename[UTSNAME_SIZE];
+	char release[UTSNAME_SIZE];
+	char version[UTSNAME_SIZE];
+	char machine[UTSNAME_SIZE];
+	char domainname[UTSNAME_SIZE];
 };
 
 #endif

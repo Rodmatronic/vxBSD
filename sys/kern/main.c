@@ -28,9 +28,7 @@ int main(uint32_t addr){
 	trap_init();	// Trap vectors
 
 	printf("checking devices and configuration...\n");
-	module_scan_init(TYPE_MAINBOARD);
-	module_scan_init(TYPE_ISA);
-	module_scan_init(TYPE_PCI);
+	module_scan_init();
 
 	buffer_init();	// Buffer cache
 	file_init();	// File table
