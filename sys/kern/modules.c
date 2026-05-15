@@ -6,74 +6,33 @@
 #include <isa_driver.h>
 
 /*
- * Module Communications, by class type.
+ * Module Communications
  */
 
-// modules that arent PCI, ISA, et al.
-struct module mainboard_modules[] = {
-    {cpu_probe, cpu_extra, "cpu"},
-    {pci_probe, pci_extra, "pci"},
-    {0, 0, 0}
-};
-
-struct module isa_modules[] = {
-    {attimer_probe, attimer_extra, "attimer"},
-    {pic_probe, pic_extra, "pic"},
-    {ide_probe, ide_extra, "wd"},
-    {uart_probe, uart_extra, "com"},
-    {kbd_probe, kbd_extra, "kbd"},
-    //{floppy_probe, floppy_extra, "fd"},
-    {0, 0, 0}
-};
-
-struct module pci_modules[] = {
-    {0, 0, 0}
+struct module modules[] = {
+    {"mainboard", ARCH_GENERIC, cpu_probe, cpu_extra, "cpu"},
+    {"mainboard", ARCH_GENERIC, pci_probe, pci_extra, "pci"},
+    {"isa", ARCH_I386, attimer_probe, attimer_extra, "attimer"},
+    {"isa", ARCH_I386, pic_probe, pic_extra, "pic"},
+    {"isa", ARCH_I386, ide_probe, ide_extra, "hd"},
+    {"isa", ARCH_I386, uart_probe, uart_extra, "com"},
+    {"isa", ARCH_I386, kbd_probe, kbd_extra, "kbd"},
+    {0, 0, 0, 0, 0}
 };
 
 /* tell all modules of a class type to initialize themselves */
-void module_scan_init(int TYPE){
-    char * parent;
+void module_scan_init(void){
     int i, number = 0;
 
-    switch (TYPE){
-        case TYPE_ISA:
-            parent = "isa0";
-            for (i = 0; isa_modules[i].name != 0; i++){
-                number = isa_modules[i].probe();
-                if (number > -1){
-                    printf("%s%d at %s", isa_modules[i].name, number, parent);
-                    if (isa_modules[i].extra != 0)
-                        isa_modules[i].extra();
-                    printf("\n");
-                }
+    for (i = 0; modules[i].name != 0; i++){
+        if (modules[i].arch == ARCH || modules[i].arch == ARCH_GENERIC){
+            number = modules[i].probe();
+            if (number > -1){
+                printf("%s%d at %s", modules[i].name, number, modules[i].parent);
+                if (modules[i].extra != 0)
+                    modules[i].extra();
+                printf("\n");
             }
-            break;
-        case TYPE_PCI:
-            parent = "pci0";
-            for (i = 0; pci_modules[i].name != 0; i++){
-                number = pci_modules[i].probe();
-                if (number > -1){
-                    printf("%s%d at %s", pci_modules[i].name, number, parent);
-                    if (pci_modules[i].extra != 0)
-                        pci_modules[i].extra();
-                    printf("\n");
-                }
-            }
-            break;
-        case TYPE_MAINBOARD:
-            parent = "mainboard";
-            for (i = 0; mainboard_modules[i].name != 0; i++){
-                number = mainboard_modules[i].probe();
-                if (number > -1){
-                    printf("%s%d at %s", mainboard_modules[i].name, number, parent);
-                    if (mainboard_modules[i].extra != 0)
-                        mainboard_modules[i].extra();
-                    printf("\n");
-                }
-            }
-            break;
-        default:
-            parent = "unknown";
-            break;
+        }
     }
 }

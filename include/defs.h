@@ -49,7 +49,7 @@ void		buffer_write(struct buf*);
 void		sync(void);
 
 // config.c
-void module_scan_init(int);
+void module_scan_init(void);
 
 // console.c
 void		color_change(int);
@@ -136,6 +136,9 @@ void		end_op();
 extern char *	cmdline;
 void		multiboot_init(unsigned long);
 void		set_memlimit(void);
+
+// misc.c
+void        arch_to_name(int, char *);
 
 // mp.c
 extern int      ismp;

@@ -1524,11 +1524,13 @@ int sys_setdomainname(char * domainname, size_t len){
 }
 
 int sys_uname(struct utsname *u){
+	char machine[UTSNAME_SIZE];
+	arch_to_name(ARCH, machine);
 	safestrcpy(u->sysname, KERN_OSTYPE, sizeof(u->sysname));
 	safestrcpy(u->nodename, KERN_NODENAME, sizeof(u->nodename));
 	safestrcpy(u->release, KERN_OSRELEASE, sizeof(u->release));
 	safestrcpy(u->version, KERN_VERSION, sizeof(u->version));
-	safestrcpy(u->machine, MACHINE, sizeof(u->machine));
+	safestrcpy(u->machine, machine, sizeof(u->machine));
 	safestrcpy(u->domainname, KERN_DOMAIN, sizeof(u->domainname));
 	return 0;
 }
