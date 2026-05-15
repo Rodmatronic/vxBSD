@@ -24,9 +24,6 @@
 #include <memlayout.h>
 #include <poll.h>
 
-//extern struct ttyb ttyb;
-//extern struct cons cons;
-
 char KERN_NODENAME[65] = "localhost";
 char KERN_DOMAIN[65] = "domainname";
 
@@ -242,7 +239,8 @@ int sys_fork(void){
 
 int sys_read(int fd, void * buf, size_t count){
 	struct file *file = myproc()->ofile[fd];
-
+	if (verify_fd(fd))
+		return -EBADF;
 	return file_read(file, buf, count);
 }
 
@@ -254,10 +252,10 @@ int sys_write(int fd, void * buf, size_t count){
 }
 
 int sys_open(char * path, mode_t omode, mode_t mode){
-	int fd;
 	struct file *f;
 	struct inode *ip;
 	struct proc *p = myproc();
+	int fd;
 
 	begin_op();
 
@@ -466,16 +464,17 @@ int sys_unlink(char * path){
 }
 
 int sys_execve(char * path, uint32_t uargv, uint32_t uenvp){
+	struct inode *ip;
+	struct proc *p = myproc();
 	char *argv[MAXARG], *envp[MAXARG];
 	uint32_t mode, owner, group;
 	int can_exec = 0;
-	struct inode *ip;
-	struct proc *p = myproc();
+
+	begin_op();
 
 	copy_strings(uargv, argv);
 	copy_strings(uenvp, envp);
 
-	begin_op();
 	ip = namei(path);
 	if (ip == 0){
 		end_op();
@@ -741,9 +740,9 @@ int sys_access(char * path, mode_t mode){
 	int uid = myproc()->uid;
 	int gid = myproc()->gid;
 
-	mode &= 0007;
-
 	begin_op();
+
+	mode &= 0007;
 	ip = namei(path);
 	if (!ip) {
 		end_op();
@@ -1361,10 +1360,11 @@ int sys_munmap(uint32_t addr, uint32_t size){
 int sys_fchmod(int fd, mode_t mode){
 	struct file *file = myproc()->ofile[fd];
 
+	begin_op();
+
 	if (verify_fd(fd))
 		return -EBADF;
 
-	begin_op();
 	ilock(file->ip);
 	if (myproc()->uid != 0 && myproc()->uid != file->ip->uid) {
 		iunlock(file->ip);
@@ -1382,10 +1382,11 @@ int sys_fchmod(int fd, mode_t mode){
 int sys_fchown(int fd, uid_t owner, gid_t group){
 	struct file *file = myproc()->ofile[fd];
 
+	begin_op();
+
 	if (verify_fd(fd))
 		return -EBADF;
 
-	begin_op();
 	ilock(file->ip);
 	if (myproc()->uid != 0 && myproc()->uid != file->ip->uid) {
 		iunlock(file->ip);
@@ -2151,6 +2152,8 @@ int sys_fchownat(int dirfd, char * path, uid_t owner, gid_t group, int flags){
 	struct inode *ip;
 	struct file *f;
 
+	begin_op();
+
 	if (path[0] == '\0'){
 		if (verify_fd(dirfd))
 			return -EBADF;
@@ -2166,7 +2169,6 @@ int sys_fchownat(int dirfd, char * path, uid_t owner, gid_t group, int flags){
 		}
 	}
 
-	begin_op();
 	ilock(ip);
 	if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
 		iunlockput(ip);
@@ -2190,6 +2192,8 @@ int sys_unlinkat(int dirfd, char * path, int flags){
 	uint32_t off;
 	struct file *f;
 
+	begin_op();
+
 	if (path[0] == '\0'){
 		if (verify_fd(dirfd))
 			return -EBADF;
@@ -2205,7 +2209,6 @@ int sys_unlinkat(int dirfd, char * path, int flags){
 		}
 	}
 
-	begin_op();
 	if ((dp = nameiparent(path, name)) == 0){
 		end_op();
 		return -ENOENT;
@@ -2309,6 +2312,8 @@ int sys_fchmodat(int dirfd, char * path, mode_t mode, int flags){
 	struct inode *ip;
 	struct file *f;
 
+	begin_op();
+
 	if (path[0] == '\0'){
 		if (verify_fd(dirfd))
 			return -EBADF;
@@ -2324,7 +2329,6 @@ int sys_fchmodat(int dirfd, char * path, mode_t mode, int flags){
 		}
 	}
 
-	begin_op();
 	ilock(ip);
 	if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
 		iunlockput(ip);
@@ -2343,6 +2347,8 @@ int sys_faccessat(int dirfd, char * path, mode_t mode){
 	struct file *f;
 	int uid = myproc()->uid, gid = myproc()->gid, perm;
 
+	begin_op();
+
 	if (path[0] == '\0'){
 		if (verify_fd(dirfd))
 			return -EBADF;
@@ -2358,7 +2364,6 @@ int sys_faccessat(int dirfd, char * path, mode_t mode){
 		}
 	}
 
-	begin_op();
 	mode &= 0007;
 	ilock(ip);
 	perm = ip->mode & 0777;
