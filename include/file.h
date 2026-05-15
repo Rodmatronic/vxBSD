@@ -21,7 +21,7 @@ struct file {
 
 // in-memory copy of an inode
 struct inode {
-	unsigned int dev;	// Device number
+	unsigned int mount;	// Major/Minor of the medium we reside on
 	unsigned int inum;	// Inode number
 	int ref;		// Reference count
 	struct sleeplock lock;	// protects everything below here
@@ -29,8 +29,7 @@ struct inode {
 	short mode;		// Inode's UNIX mode
 	unsigned int lmtime;
 	unsigned int ctime;
-	short major;		// Device's MAJOR number
-	short minor;		// Device's MINOR number
+	short dev;	// Device's Major/Minor (if we are a device)
 	short nlink;		// Number of links to inode
 	unsigned int size;	// Size of the inode in bytes
 	unsigned int addrs[NDIRECT+1];

@@ -152,7 +152,7 @@ static int isdirempty(struct inode *dp){
 	return 1;
 }
 
-static struct inode* create(char *path, short type, short major, short minor){
+static struct inode* create(char *path, short type, unsigned int dev){
 
 	struct inode *ip, *dp;
 	char name[DIRSIZ];
@@ -172,12 +172,11 @@ static struct inode* create(char *path, short type, short major, short minor){
 		return 0;
 	}
 
-	if ((ip = ialloc(dp->dev, type)) == 0)
+	if ((ip = ialloc(dp->mount, type)) == 0)
 		panic("create: ialloc");
 
 	ilock(ip);
-	ip->major = major;
-	ip->minor = minor;
+	ip->dev = dev;
 	ip->mode = type;
 	ip->nlink = 1;
 	ip->ctime = epoch_mktime();
@@ -263,7 +262,7 @@ int sys_open(char * path, mode_t omode, mode_t mode){
 	begin_op();
 
 	if (omode & O_CREAT){
-		ip = create(path, (S_IFREG | mode) & ~myproc()->umask, 0, 0);
+		ip = create(path, (S_IFREG | mode) & ~myproc()->umask, 0);
 		if (ip == 0){
 			end_op();
 			return -ENOENT;
@@ -283,9 +282,9 @@ int sys_open(char * path, mode_t omode, mode_t mode){
 	}
 
 	if (S_ISCHR(ip->mode)){
-		if (ip->major == TTY_MAJOR){	// tty
+		if (MAJOR(ip->dev) == TTY_MAJOR){	// tty
 			if (p->leader && p->tty < 0){
-				p->tty = ip->minor;
+				p->tty = MINOR(ip->dev) ;
 				ttys[p->tty].pgrp = myproc()->pgrp;
 			}
 		}
@@ -340,7 +339,7 @@ int sys_creat(char * path, int mode){
 	begin_op();
 
 	/* forced create+truncate */
-	ip=create(path,(S_IFREG|mode) & ~myproc()->umask,0,0);
+	ip=create(path,(S_IFREG|mode) & ~myproc()->umask,0);
 	if (ip==0){
 		end_op();
 		return -ENOENT;
@@ -389,7 +388,7 @@ int sys_link(char * old, char * new){
 	if ((dp = nameiparent(new, name)) == 0)
 		goto bad;
 	ilock(dp);
-	if (dp->dev != ip->dev || dirlink(dp, name, ip->inum) < 0){
+	if (dp->mount != ip->mount || dirlink(dp, name, ip->inum) < 0){
 		iunlockput(dp);
 		goto bad;
 	}
@@ -537,7 +536,7 @@ int sys_mknod(char * path, int mode, int dev){
 
 	begin_op();
 
-	if ((ip = create(path, mode, MAJOR(dev), MINOR(dev))) == 0){
+	if ((ip = create(path, mode, dev)) == 0){
 		end_op();
 		return -EEXIST;
 	}
@@ -803,7 +802,7 @@ int sys_mkdir(char * path, mode_t mode){
 	struct inode *ip;
 
 	begin_op();
-	if ((ip = create(path, (S_IFDIR | S_IRUSR | S_IXUSR | S_IWUSR | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) & ~myproc()->umask, 0, 0)) == 0){
+	if ((ip = create(path, (S_IFDIR | S_IRUSR | S_IXUSR | S_IWUSR | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) & ~myproc()->umask, 0)) == 0){
 		end_op();
 		return -EEXIST;
 	}
@@ -1020,9 +1019,9 @@ int sys_ioctl(int fd, int req, void * arg){
 		case TIOCGWINSZ: // 21523 / 0x5413 winsize
 			return ioctl_get_winsize((struct winsize*)arg);
 		case TIOCGPGRP:
-			if (file->ip->major != TTY_MAJOR)
+			if (MAJOR(file->ip->dev) != TTY_MAJOR)
 				return -ENOTTY;
-			tty = &ttys[file->ip->minor];
+			tty = &ttys[MINOR(file->ip->dev)];
 			*(int *)arg = 0;
 			return 0;
 		case TIOCSPGRP:
@@ -1959,7 +1958,7 @@ int sys_mmap2(uint32_t addr, uint32_t length, uint32_t prot, uint32_t flags, uin
 			return -EBADF;
 
 		ilock(file->ip);
-		if (file->ip->major != MEM_MAJOR){
+		if (MAJOR(file->ip->dev)!= MEM_MAJOR){
 			iunlock(file->ip);
 			return -EINVAL;
 		}
@@ -2284,7 +2283,7 @@ int sys_linkat(char * old, char * new){
 	if ((dp = nameiparent(new, name)) == 0)
 		goto bad;
 	ilock(dp);
-	if (dp->dev != ip->dev || dirlink(dp, name, ip->inum) < 0){
+	if (dp->mount != ip->mount || dirlink(dp, name, ip->inum) < 0){
 		iunlockput(dp);
 		goto bad;
 	}
@@ -2437,8 +2436,8 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	stxbuf.stx_btime.tv_nsec = 0;
 	stxbuf.stx_atime.tv_sec = st.st_lmtime;
 	stxbuf.stx_atime.tv_nsec = 0;
-	stxbuf.stx_dev_major = ip->major;
-	stxbuf.stx_dev_minor = ip->minor;
+	stxbuf.stx_dev_major = MAJOR(ip->dev);
+	stxbuf.stx_dev_minor = MINOR(ip->dev);
 
 	iunlockput(ip);
 

@@ -43,14 +43,13 @@ extern int bootdev;
 
 // On-disk inode structure
 struct dinode {
-	short mode;           // File type
+	short mode;		// File type
 	unsigned int lmtime;
 	unsigned int ctime;
-	short major;          // Major device number (T_DEV only)
-	short minor;          // Minor device number (T_DEV only)
-	short nlink;          // Number of links to inode in file system
-	unsigned int size;            // Size of file (bytes)
-	unsigned int addrs[NDIRECT+1];   // Data block addresses
+	short dev;		// Device's MAJOR/MINOR'
+	short nlink;	// Number of links to inode in file system
+	unsigned int size;	// Size of file (bytes)
+	unsigned int addrs[NDIRECT+1];	// Data block addresses
 	unsigned int uid;
 	unsigned int gid;
 };

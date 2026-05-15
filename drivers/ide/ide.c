@@ -207,7 +207,7 @@ int ide0read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 		uint32_t sector = off / BSIZE;
 		uint32_t sector_off = off % BSIZE;
 
-		bp = buffer_read(ip->dev, sector);
+		bp = buffer_read(ip->mount, sector);
 		int count = min(n, BSIZE - sector_off);
 		memmove(dst, bp->data + sector_off, count);
 		buffer_release(bp);
@@ -225,13 +225,13 @@ int ide0write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	int tot = 0;
 
 	if((ip->mode & S_IFMT) == S_IFBLK){
-		uint32_t base = ip->minor;
+		uint32_t base = MINOR(ip->dev);
 
 		while(n > 0){
 			uint32_t sector = base + (off / BSIZE);
 			uint32_t boff = off % BSIZE;
 
-			bp = buffer_read(ip->dev, sector);
+			bp = buffer_read(ip->mount, sector);
 
 			int count = BSIZE - boff;
 			if(count > n)
@@ -255,7 +255,7 @@ int ide0write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 		uint32_t boff = off % BSIZE;
 		uint32_t sector = bmap(ip, lbn);
 
-		bp = buffer_read(ip->dev, sector);
+		bp = buffer_read(ip->mount, sector);
 
 		int count = BSIZE - boff;
 		if(count > n)

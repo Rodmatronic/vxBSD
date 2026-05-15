@@ -146,7 +146,7 @@ static void bfree(int dev, uint32_t b){
 //
 // The icache.lock spin-lock protects the allocation of icache
 // entries. Since ip->ref indicates whether an entry is free,
-// and ip->dev and ip->inum indicate which i-node an entry
+// and ip->mount and ip->inum indicate which i-node an entry
 // holds, one must hold icache.lock while using any of those fields.
 //
 // An ip->lock sleep-lock protects all ip-> fields other than ref,
@@ -189,14 +189,13 @@ void iupdate(struct inode *ip){
 	struct dinode *dip;
 	struct superblock *sb;
 
-	sb = get_superblock(ip->dev);
+	sb = get_superblock(ip->mount);
 
-	bp = buffer_read(ip->dev, IBLOCK(ip->inum, sb));
+	bp = buffer_read(ip->mount, IBLOCK(ip->inum, sb));
 	dip = (struct dinode*)bp->data + ip->inum%IPB;
 	dip->mode = ip->mode;
 	dip->lmtime = ip->lmtime;
-	dip->major = ip->major;
-	dip->minor = ip->minor;
+	dip->dev = ip->dev;
 	dip->nlink = ip->nlink;
 	dip->size = ip->size;
 	dip->uid = ip->uid;
@@ -217,7 +216,7 @@ static struct inode* iget(uint32_t dev, uint32_t inum){
 	// Is the inode already cached?
 	empty = 0;
 	for (ip = &icache.inode[0]; ip < &icache.inode[NINODE]; ip++){
-		if (ip->ref > 0 && ip->dev == dev && ip->inum == inum){
+		if (ip->ref > 0 && ip->mount == dev && ip->inum == inum){
 			ip->ref++;
 			release(&icache.lock);
 			return ip;
@@ -231,7 +230,7 @@ static struct inode* iget(uint32_t dev, uint32_t inum){
 		panic("iget: no inodes");
 
 	ip = empty;
-	ip->dev = dev;
+	ip->mount = dev;
 	ip->inum = inum;
 	ip->ref = 1;
 	ip->valid = 0;
@@ -256,7 +255,7 @@ void ilock(struct inode *ip){
 	struct dinode *dip;
 	struct superblock *sb;
 
-	sb = get_superblock(ip->dev);
+	sb = get_superblock(ip->mount);
 
 	if (ip == 0 || ip->ref < 1)
 		panic("ilock");
@@ -264,13 +263,12 @@ void ilock(struct inode *ip){
 	acquiresleep(&ip->lock);
 
 	if (ip->valid == 0){
-		bp = buffer_read(ip->dev, IBLOCK(ip->inum, sb));
+		bp = buffer_read(ip->mount, IBLOCK(ip->inum, sb));
 		dip = (struct dinode*)bp->data + ip->inum%IPB;
 		ip->mode = dip->mode;
 		ip->lmtime = dip->lmtime;
 		ip->ctime = dip->ctime;
-		ip->major = dip->major;
-		ip->minor = dip->minor;
+		ip->dev = dip->dev;
 		ip->nlink = dip->nlink;
 		ip->size = dip->size;
 		ip->uid = dip->uid;
@@ -341,7 +339,7 @@ uint32_t bmap(struct inode *ip, uint32_t bn){
 
 	if (bn < NDIRECT){
 		if ((addr = ip->addrs[bn]) == 0)
-			ip->addrs[bn] = addr = balloc(ip->dev);
+			ip->addrs[bn] = addr = balloc(ip->mount);
 		return addr;
 	}
 	bn -= NDIRECT;
@@ -349,11 +347,11 @@ uint32_t bmap(struct inode *ip, uint32_t bn){
 	if (bn < NINDIRECT){
 		// Load indirect block, allocating if necessary.
 		if ((addr = ip->addrs[NDIRECT]) == 0)
-			ip->addrs[NDIRECT] = addr = balloc(ip->dev);
-		bp = buffer_read(ip->dev, addr);
+			ip->addrs[NDIRECT] = addr = balloc(ip->mount);
+		bp = buffer_read(ip->mount, addr);
 		a = (uint32_t*)bp->data;
 		if ((addr = a[bn]) == 0){
-			a[bn] = addr = balloc(ip->dev);
+			a[bn] = addr = balloc(ip->mount);
 			log_write(bp);
 		}
 		buffer_release(bp);
@@ -375,20 +373,20 @@ void itrunc(struct inode *ip){
 
 	for (i = 0; i < NDIRECT; i++){
 		if (ip->addrs[i]){
-			bfree(ip->dev, ip->addrs[i]);
+			bfree(ip->mount, ip->addrs[i]);
 			ip->addrs[i] = 0;
 		}
 	}
 
 	if (ip->addrs[NDIRECT]){
-		bp = buffer_read(ip->dev, ip->addrs[NDIRECT]);
+		bp = buffer_read(ip->mount, ip->addrs[NDIRECT]);
 		a = (uint32_t*)bp->data;
 		for (j = 0; j < NINDIRECT; j++){
 			if (a[j])
-				bfree(ip->dev, a[j]);
+				bfree(ip->mount, a[j]);
 		}
 		buffer_release(bp);
-		bfree(ip->dev, ip->addrs[NDIRECT]);
+		bfree(ip->mount, ip->addrs[NDIRECT]);
 		ip->addrs[NDIRECT] = 0;
 	}
 
@@ -399,7 +397,7 @@ void itrunc(struct inode *ip){
 // Copy stat information from inode.
 // Caller must hold ip->lock.
 void stati(struct inode *ip, struct stat *st){
-	st->st_dev = ip->dev;
+	st->st_dev = ip->mount;
 	st->st_ino = ip->inum;
 	st->st_mode = ip->mode;
 	st->st_lmtime = ip->lmtime;
@@ -418,9 +416,9 @@ int readi(struct inode *ip, char *dst, uint32_t off, uint32_t n){
 	struct buf *bp;
 
 	if (((ip->mode & S_IFMT) == S_IFCHR) || ((ip->mode & S_IFMT) == S_IFBLK)){
-		if (ip->major < 0 || ip->major >= NDEV || !device_inode_table[ip->major].read)
+		if (MAJOR(ip->dev) < 0 || MAJOR(ip->dev) >= NDEV || !device_inode_table[MAJOR(ip->dev)].read)
 			return -ENXIO;
-		return device_inode_table[ip->major].read(ip->minor, ip, dst, n, off);
+		return device_inode_table[MAJOR(ip->dev)].read(MINOR(ip->dev), ip, dst, n, off);
 	}
 
 	if (off > ip->size || off + n < off)
@@ -429,7 +427,7 @@ int readi(struct inode *ip, char *dst, uint32_t off, uint32_t n){
 		n = ip->size - off;
 
 	for (tot=0; tot<n; tot+=m, off+=m, dst+=m){
-		bp = buffer_read(ip->dev, bmap(ip, off/BSIZE));
+		bp = buffer_read(ip->mount, bmap(ip, off/BSIZE));
 		m = min(n - tot, BSIZE - off%BSIZE);
 		memmove(dst, bp->data + off%BSIZE, m);
 		buffer_release(bp);
@@ -444,9 +442,9 @@ int writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 	struct buf *bp;
 
 	if (ip->mode & S_IFCHR){
-		if (ip->major < 0 || ip->major >= NDEV || !device_inode_table[ip->major].write)
+		if (MAJOR(ip->dev) < 0 || MAJOR(ip->dev) >= NDEV || !device_inode_table[MAJOR(ip->dev)].write)
 			return -1;
-		return device_inode_table[ip->major].write(ip->minor, ip, src, n, off);
+		return device_inode_table[MAJOR(ip->dev)].write(MINOR(ip->dev), ip, src, n, off);
 	}
 
 	if (off > ip->size || off + n < off)
@@ -455,7 +453,7 @@ int writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 		return -1;
 
 	for (tot=0; tot<n; tot+=m, off+=m, src+=m){
-		bp = buffer_read(ip->dev, bmap(ip, off/BSIZE));
+		bp = buffer_read(ip->mount, bmap(ip, off/BSIZE));
 		m = min(n - tot, BSIZE - off%BSIZE);
 		memmove(bp->data + off%BSIZE, src, m);
 		log_write(bp);
@@ -502,7 +500,7 @@ struct inode* dirlookup(struct inode *dp, char *name, uint32_t *poff){
 			if (poff)
 				*poff = off;
 			inum = de.d_ino;
-			return iget(dp->dev, inum);
+			return iget(dp->mount, inum);
 		}
 	}
 
