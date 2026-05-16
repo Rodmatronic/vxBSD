@@ -1,2 +1,2 @@
 # vxBSD
-fork on another kernel with bsd modules
+forkof my kernel with bsd modules
