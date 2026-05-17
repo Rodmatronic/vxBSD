@@ -1961,7 +1961,7 @@ int sys_mmap2(uint32_t addr, uint32_t length, uint32_t prot, uint32_t flags, uin
 			return -EBADF;
 
 		ilock(file->ip);
-		if (MAJOR(file->ip->dev)!= MEM_MAJOR){
+		if (MAJOR(file->ip->dev)!= SCREEN_MAJOR){
 			iunlock(file->ip);
 			return -EINVAL;
 		}

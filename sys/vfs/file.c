@@ -36,7 +36,8 @@ extern int randomread(int minor, struct inode *ip, char *dst, int n, uint32_t of
 extern int randomwrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
 extern int serialread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
 extern int serialwrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
-
+extern int screenread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
+extern int screenwrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
 struct device_inode_table device_inode_table[NDEV] = {
 	[HD_MAJOR] = {ide0read, ide0write},
 	[FLOPPY_MAJOR] = {badread, badwrite},
@@ -45,7 +46,7 @@ struct device_inode_table device_inode_table[NDEV] = {
 	[TTY_MAJOR] = {ttyread, ttywrite},
 	[PTTY_MAJOR] = {badread, badwrite},
 	[KLOG_MAJOR] = {badread, badwrite},
-	[DISPLAY_MAJOR] = {badread, badwrite},
+	[DISPLAY_MAJOR] = {screenread, screenwrite},
 	[SERIAL_MAJOR] = {serialread, serialwrite},
 	[MOUSE_MAJOR] = {badread, badwrite},
 	[NVRAM_MAJOR] = {badread, badwrite},
