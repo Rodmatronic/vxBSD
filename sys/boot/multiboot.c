@@ -17,6 +17,10 @@ void * modget(int type){
 	return 0;
 }
 
+struct multiboot_tag_framebuffer * get_framebuffer(void){
+	return (struct multiboot_tag_framebuffer *)modget(MULTIBOOT_TAG_TYPE_FRAMEBUFFER);
+}
+
 void set_memlimit(void){ // Set the memory amount based on Multiboot2 Memory maps
 	struct multiboot_tag *tag;
 	struct multiboot_tag_mmap *mmap;
@@ -82,11 +86,23 @@ void set_memlimit(void){ // Set the memory amount based on Multiboot2 Memory map
 
 void multiboot_init(unsigned long addr){
 	struct multiboot_tag_string * multiboot_cmdline;
-
 	mbi_addr = (unsigned int)P2V(addr);
+	struct multiboot_tag_framebuffer *tag = (struct multiboot_tag_framebuffer *)modget(MULTIBOOT_TAG_TYPE_FRAMEBUFFER);
+
 	if (mbi_addr & 7)
 		panic("mbootinit: invalid boot info\n");
 
+	if (!tag) {
+		panic("framebuffer required!!\n");
+		return;
+	}
+
+	debug("framebuffer addr:   0x%08x\n", (unsigned int)tag->common.framebuffer_addr);
+	debug("framebuffer width: %d\n", tag->common.framebuffer_width);
+	debug("framebuffer height: %d\n", tag->common.framebuffer_height);
+	debug("framebuffer pitch: %d\n", tag->common.framebuffer_pitch);
+	debug("framebuffer bpp: %d\n", tag->common.framebuffer_bpp);
+	debug("framebuffer type: %d\n", tag->common.framebuffer_type);
 	mbi_size = *(unsigned int *)mbi_addr;
 	debug("addr : 0x%08x\n", mbi_addr);
 	debug("size : %d bytes\n", mbi_size);

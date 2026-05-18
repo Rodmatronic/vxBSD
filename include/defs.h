@@ -22,6 +22,7 @@ struct spinlock;
 struct sleeplock;
 struct stat;
 struct superblock;
+struct multiboot_tag_framebuffer;
 extern int tsc_calibrated;
 extern uint32_t PHYSTOP;
 
@@ -66,6 +67,10 @@ int		sprintf(char *buf, const char *fmt, ...);
 // cpu.c
 int         cpu_probe(void);
 void        cpu_extra(void);
+
+// display.c
+void        put_pixel(uint32_t x, uint32_t y, uint32_t color);
+void        screen_init(struct multiboot_tag_framebuffer *);
 
 // exec.c
 int		execve(char*, char**, char**);
@@ -136,7 +141,7 @@ void		end_op();
 extern char *	cmdline;
 void		multiboot_init(unsigned long);
 void		set_memlimit(void);
-
+struct multiboot_tag_framebuffer * get_framebuffer(void);
 // misc.c
 void        arch_to_name(int, char *);
 

@@ -9,9 +9,11 @@
 #include <config.h>
 #include <time.h>
 #include <version.h>
+#include <multiboot.h>
 
 extern char end[]; // first address after kernel loaded from ELF file
 char banner[] = KERN_VERSION "\n";
+struct multiboot_tag_framebuffer *fb;
 
 // Bootstrap processor starts running C code here.
 // Allocate a real stack and switch to it, first
@@ -19,11 +21,14 @@ char banner[] = KERN_VERSION "\n";
 int main(uint32_t addr){
 	tty_init();	// done early to make kernel messages visible
 	printf(banner);
-	time_init();	// Set up unix date&time
+
 	multiboot_init(addr);	// Verify Multiboot2 header
 	set_memlimit();
+	fb = get_framebuffer();
+	screen_init(fb);
 	kinit1(end, P2V(4*1024*1024));	// phys page allocator
 	kvm_alloc();	// Kernel page table
+	time_init();	// Set up unix date&time
 	segment_init();	// Segment descriptors
 	trap_init();	// Trap vectors
 
@@ -36,7 +41,6 @@ int main(uint32_t addr){
 	process_init();	// Process table
 
 	// TODO: ulimits should be set up here
-
 	kinit2(P2V(4*1024*1024), P2V(PHYSTOP));
 	user_init();	// First user process (initcode)
 	idt_init();	// Load idt register

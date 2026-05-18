@@ -28,16 +28,28 @@
 .p2align 2
 .text
 .globl multiboot_header
-multiboot_header_start:
-	.align	8
-	.long	MULTIBOOT2_HEADER_MAGIC
-	.long	0
-	.long	multiboot_header_end - multiboot_header_start
-	.long	-(MULTIBOOT2_HEADER_MAGIC + (multiboot_header_end - multiboot_header_start))
-multiboot_end_tag:
-	.align	8
-	.long	0
-	.long	8
+multiboot_header:
+	.long MULTIBOOT2_HEADER_MAGIC
+	.long MULTIBOOT_ARCHITECTURE_I386
+	.long multiboot_header_end - multiboot_header
+	.long -(MULTIBOOT2_HEADER_MAGIC + MULTIBOOT_ARCHITECTURE_I386 + (multiboot_header_end - multiboot_header))
+multiboot_info_request_start:
+	.short MULTIBOOT_HEADER_TAG_INFORMATION_REQUEST
+	.short 0 # flags
+	.long multiboot_info_request_end - multiboot_info_request_start
+	.long MULTIBOOT_TAG_TYPE_MMAP
+	.long MULTIBOOT_TAG_TYPE_FRAMEBUFFER
+multiboot_info_request_end:
+multiboot_info_framebuffer_tag_start:
+	.short MULTIBOOT_HEADER_TAG_FRAMEBUFFER
+	.short 0 # flags
+	.long multiboot_info_framebuffer_tag_end - multiboot_info_framebuffer_tag_start # size = 20
+	.long 1024 # width
+	.long 768 # height
+	.long 32
+multiboot_info_framebuffer_tag_end:
+	.short MULTIBOOT_HEADER_TAG_END
+	.long 8
 multiboot_header_end:
 
 # By convention, the _start symbol specifies the ELF entry point.
