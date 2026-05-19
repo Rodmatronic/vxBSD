@@ -9,6 +9,7 @@
 #include <file.h>
 #include <errno.h>
 #include <memlayout.h>
+#include <screen.h>
 
 int screenread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
     switch (minor){
@@ -18,14 +19,14 @@ int screenread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 }
 
 int screenwrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
-    int vga_addr;
+    uint32_t addr;
     switch (minor){
-        case 0: // VGA graphics buffer
-            vga_addr = (0xA0000 + off);
-            if (off >= 0x10000 || off + n > 0x10000)
-                return -EINVAL;
+        case 0: // Framebuffer display 0
+            addr = (real_framebuffer_address + off);
+            if (off >= SCREEN_WIDTH * SCREEN_HEIGHT * SCREEN_BYTE_PP || off + n > SCREEN_WIDTH * SCREEN_HEIGHT * SCREEN_BYTE_PP )
+                return -E2BIG;
 
-            memmove(P2V(vga_addr), src, n);
+            memmove((void*)addr, src, n);
             return n;
         default:
             return -ENXIO;

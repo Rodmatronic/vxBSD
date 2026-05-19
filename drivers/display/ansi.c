@@ -44,7 +44,7 @@ void set_cursor(struct tty *tty, int x, int y){
 void handle_vga_ansi_sgr(struct tty *tty, int param){
     switch(param){
         case 0:	// reset
-            tty->ansi_fg = 0xFFFFFF;
+            tty->ansi_fg = 0xaaaaaa;
             tty->ansi_bg = 0x000000;
             break;
         case 1:	// bold

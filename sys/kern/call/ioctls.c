@@ -81,16 +81,16 @@ int ioctl_fix_screeninfo(struct fb_fix_screeninfo *finfo){
     if (!finfo)
         return -EINVAL;
 
-    strncpy(finfo->id, "vga16", 16);
-    finfo->smem_start = 0;
-    finfo->smem_len = SCREEN_WIDTH * SCREEN_HEIGHT * SCREEN_BPP;
+    strncpy(finfo->id, "display0", 16);
+    finfo->smem_start = real_framebuffer_address;
+    finfo->smem_len = SCREEN_WIDTH * SCREEN_HEIGHT * SCREEN_BYTE_PP;
     finfo->type = FB_TYPE_PACKED_PIXELS;
     finfo->type_aux = 0;
-    finfo->visual = FB_VISUAL_PSEUDOCOLOR;
+    finfo->visual = FB_VISUAL_TRUECOLOR;
     finfo->xpanstep = 0;
     finfo->ypanstep = 0;
     finfo->ywrapstep = 0;
-    finfo->line_length = 80;
+    finfo->line_length = SCREEN_WIDTH * SCREEN_BYTE_PP;
     finfo->mmio_start = 0;
     finfo->mmio_len = 0;
     finfo->accel = FB_ACCEL_NONE;
@@ -111,12 +111,12 @@ int ioctl_var_screeninfo(struct fb_var_screeninfo *vinfo){
     vinfo->yres_virtual = SCREEN_HEIGHT;
     vinfo->xoffset = 0;
     vinfo->yoffset = 0;
-    vinfo->bits_per_pixel = 4;
+    vinfo->bits_per_pixel = SCREEN_BPP;
     vinfo->grayscale = 0;
-    vinfo->red.offset      = 0; vinfo->red.length      = 4; vinfo->red.msb_right   = 0;
-    vinfo->green.offset    = 0; vinfo->green.length    = 4; vinfo->green.msb_right = 0;
-    vinfo->blue.offset     = 0; vinfo->blue.length     = 4; vinfo->blue.msb_right  = 0;
-    vinfo->transp.offset   = 0; vinfo->transp.length   = 0; vinfo->transp.msb_right= 0;
+    vinfo->red.offset      = 0;  vinfo->red.length      = 8; vinfo->red.msb_right   = 0;
+    vinfo->green.offset    = 8;  vinfo->green.length    = 8; vinfo->green.msb_right = 0;
+    vinfo->blue.offset     = 16; vinfo->blue.length     = 8; vinfo->blue.msb_right  = 0;
+    vinfo->transp.offset   = 24; vinfo->transp.length   = 8; vinfo->transp.msb_right= 0;
     vinfo->nonstd = 0;
     vinfo->activate = FB_ACTIVATE_NOW;
     vinfo->height = 203;
