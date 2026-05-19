@@ -276,7 +276,7 @@ void        put_pixel(uint32_t x, uint32_t y, uint32_t color);
 void        screen_init(struct multiboot_tag_framebuffer *);
 void        vesa_scroll_up(uint16_t lines);
 void        vesa_clear_screen(uint32_t bg);
-void        vesa_putc(uint16_t x, uint16_t y, char c, uint32_t fg,
+void        vesa_putc(uint16_t x, uint16_t y, unsigned char c, uint32_t fg,
                       uint32_t bg);
 
 // vfs.c

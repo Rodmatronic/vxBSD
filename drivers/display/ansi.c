@@ -158,10 +158,11 @@ void handle_vga_ansi_sgr_sequence(struct tty *tty, int params[], int count){
 
 void handle_ansi_clear(struct tty *tty, int param){
     if (param == 0){   // clear from cursor to end
-        /*for (int i = vga_pos; i < 80*25; i++){
-            if (tty->attached_console && tty->num == active_tty)
-                crt[i] = ' ' | tty->ansi_sgr;
-        }*/
+        for (int x = tty->x; x <= SCREEN_WIDTH; x++){
+            for (int y = tty->y; y <= SCREEN_HEIGHT; y++){
+                put_pixel(x, y, tty->ansi_bg);
+            }
+        }
     } else if (param == 1){    // clear from top to cursor
         /*for (int i = 0; i <= vga_pos; i++){
             if (tty->attached_console && tty->num == active_tty)
@@ -266,7 +267,7 @@ void termio_putc(struct tty *tty, char c){
                                 return;
                             } else if (c == 'D') {
                                 tty->x -= FONT_WIDTH;
-                                if (tty->x <= SCREEN_WIDTH){
+                                if (tty->x <= 0){
                                     tty->x = SCREEN_WIDTH - FONT_WIDTH;
                                     tty->y -= FONT_HEIGHT;
                                 }
@@ -279,7 +280,7 @@ void termio_putc(struct tty *tty, char c){
                                 return;
                             } else if (c == 'F') {
                                 tty->x = 0;
-                                tty->y -= n * FONT_WIDTH;
+                                tty->y -= n * FONT_HEIGHT;
                                 tty->ansi_state = ANSI_NORMAL;
                                 return;
                             } else if (c == 'G') {
@@ -290,7 +291,7 @@ void termio_putc(struct tty *tty, char c){
                                 start = tty->x / FONT_WIDTH;
                                 end = SCREEN_WIDTH / FONT_WIDTH;
                                 for (int i = start; i < end; i++)
-                                    vesa_putc(i, tty->y, ' ', tty->ansi_fg, tty->ansi_bg);
+                                    vesa_putc(i * FONT_WIDTH, tty->y, ' ', tty->ansi_fg, tty->ansi_bg);
 
                                 tty->ansi_state = ANSI_NORMAL;
                                 return;
@@ -336,7 +337,7 @@ void termio_putc(struct tty *tty, char c){
                                     tty->ansi_state = ANSI_NORMAL;
                                     return;
                                 } else if (c == 'D') {
-                                    tty->x = n * FONT_WIDTH;
+                                    tty->x -= n * FONT_WIDTH;
                                     tty->ansi_state = ANSI_NORMAL;
                                     return;
                                 } else if (c == 'E') {
@@ -346,7 +347,7 @@ void termio_putc(struct tty *tty, char c){
                                     return;
                                 } else if (c == 'F') {
                                     tty->x = 0;
-                                    tty->y -= n * FONT_WIDTH;
+                                    tty->y -= n * FONT_HEIGHT;
                                     tty->ansi_state = ANSI_NORMAL;
                                     return;
                                 } else if (c == 'G') {

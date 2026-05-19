@@ -269,6 +269,9 @@ void tty_putc(struct tty *tty, int c){
 					tty->x = 0;
 					tty->y += FONT_HEIGHT;
 				}
+			}
+
+			if (on_display(tty)){
 				vesa_putc(tty->x, tty->y, c, tty->ansi_fg, tty->ansi_bg);
 				tty->x+=FONT_WIDTH;
 			}

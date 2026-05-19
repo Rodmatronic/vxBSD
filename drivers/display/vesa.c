@@ -33,7 +33,7 @@ void vesa_scroll_up(uint16_t lines){
     memset(dst + copy_height * line_size, 0, lines * FONT_HEIGHT * line_size);  // clear bottom line
 }
 
-void vesa_putc(uint16_t x, uint16_t y, char c, uint32_t fg, uint32_t bg) {
+void vesa_putc(uint16_t x, uint16_t y, unsigned char c, uint32_t fg, uint32_t bg) {
     const uint8_t* glyph = &fontdata_term8x16[(uint8_t)c * FONT_HEIGHT];
     for (int row = 0; row < FONT_HEIGHT; row++) {
         uint8_t line = glyph[row];
