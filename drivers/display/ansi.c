@@ -2,6 +2,18 @@
 #include <types.h>
 #include <x86.h>
 #include <tty.h>
+#include <term8x16.h>
+#include <screen.h>
+
+struct {
+    char buf[INPUT_BUF];
+    uint32_t r;	// Read index
+    uint32_t w;	// Write index
+    uint32_t e;	// Edit index
+} input;
+
+struct cons cons;
+int wrap_pending = 0;
 
 void enable_cursor(void){
     // 14-line tall cursor for visibility
@@ -24,130 +36,117 @@ int on_display(struct tty* tty){
         return 0;
 }
 
-void update_cursor(struct tty *tty){
-    if (on_display(tty)){
-        outb(CRTPORT, 14);
-        outb(CRTPORT+1, vga_pos>>8);
-        outb(CRTPORT, 15);
-        outb(CRTPORT+1, vga_pos);
-    }
-}
-
 void set_cursor(struct tty *tty, int x, int y){
-    if (x < 0) x = 0;
-    if (x > 79) x = 79;
-    if (y < 0) y = 0;
-    if (y > 24) y = 24;
-    vga_pos = (y * 80 + x);
-    update_cursor(tty);
+    tty->x = x * FONT_WIDTH;
+    tty->y = y * FONT_HEIGHT;
 }
 
 void handle_vga_ansi_sgr(struct tty *tty, int param){
     switch(param){
         case 0:	// reset
-            tty->ansi_sgr = 0x0700; // white on black
+            tty->ansi_fg = 0xFFFFFF;
+            tty->ansi_bg = 0x000000;
             break;
         case 1:	// bold
-            tty->ansi_sgr |= 0x0800;
             break;
         case 30: // black foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0000;
+            tty->ansi_fg = 0x000000;
             break;
         case 31: // red foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0400;
+            tty->ansi_fg = 0xaa0000;
             break;
         case 32: // green foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0200;
+            tty->ansi_fg = 0x00aa00;
             break;
         case 33: // yellow foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0600;
+            tty->ansi_fg = 0xaa5500;
             break;
         case 34: // blue foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0100;
+            tty->ansi_fg = 0x0000aa;
             break;
         case 35: // magenta foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0500;
+            tty->ansi_fg = 0xaa00aa;
             break;
         case 36: // cyan foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0300;
+            tty->ansi_fg = 0x00aaaa;
             break;
         case 37: // white foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0700;
+            tty->ansi_fg = 0xaaaaaa;
             break;
 
         case 40: // black background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0x0000;
+            tty->ansi_bg = 0x000000;
             break;
         case 41: // red background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0x4000;
+            tty->ansi_bg = 0xaa0000;
             break;
         case 42: // green background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0x2000;
+            tty->ansi_bg = 0x00aa00;
             break;
         case 43: // yellow background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0x6000;
+            tty->ansi_bg = 0xaa5500;
             break;
         case 44: // blue background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0x1000;
+            tty->ansi_bg = 0x0000aa;
             break;
         case 45: // magenta background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0x5000;
+            tty->ansi_bg = 0xaa00aa;
             break;
         case 46: // cyan background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0x3000;
+            tty->ansi_bg = 0x00aaaa;
             break;
         case 47: // white background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0x7000;
+            tty->ansi_bg = 0xaaaaaa;
             break;
 
         case 90: // hi black foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0800;
+            tty->ansi_fg = 0x555555;
             break;
         case 91: // hi red foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0C00;
+            tty->ansi_fg = 0xff5555;
             break;
         case 92: // hi green foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0A00;
+            tty->ansi_fg = 0x55ff55;
             break;
         case 93: // hi yellow foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0E00;
+            tty->ansi_fg = 0xffff55;
             break;
         case 94: // hi blue foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0900;
+            tty->ansi_fg = 0x5555ff;
             break;
         case 95: // hi magenta foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0D00;
+            tty->ansi_fg = 0xff55ff;
             break;
         case 96: // hi cyan foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0B00;
+            tty->ansi_fg = 0x55ffff;
             break;
         case 97: // hi white foreground
-            tty->ansi_sgr = (tty->ansi_sgr & 0xF8FF) | 0x0F00;
+            tty->ansi_fg = 0xffffff;
             break;
 
         case 100: // hi black background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0x8000;
+            tty->ansi_bg = 0x555555;
             break;
         case 101: // hi red background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0xC000;
+            tty->ansi_bg = 0xff5555;
             break;
         case 102: // hi green background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0xA000;
+            tty->ansi_bg = 0x55ff55;
             break;
         case 103: // hi yellow background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0xE000;
+            tty->ansi_bg = 0xffff55;
             break;
         case 104: // hi blue background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0x9000;
+            tty->ansi_bg = 0x5555ff;
             break;
         case 105: // hi magenta background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0xD000;
+            tty->ansi_bg = 0xff55ff;
             break;
         case 106: // hi cyan background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0xB000;
+            tty->ansi_bg = 0x55ffff;
             break;
         case 107: // hi white background
-            tty->ansi_sgr = (tty->ansi_sgr & 0x0FFF) | 0xF000;
+            tty->ansi_bg = 0xffffff;
             break;
     }
 }
@@ -158,31 +157,31 @@ void handle_vga_ansi_sgr_sequence(struct tty *tty, int params[], int count){
 }
 
 void handle_ansi_clear(struct tty *tty, int param){
-    if (param == 0){	// clear from cursor to end
-        for (int i = vga_pos; i < 80*25; i++){
+    if (param == 0){   // clear from cursor to end
+        /*for (int i = vga_pos; i < 80*25; i++){
             if (tty->attached_console && tty->num == active_tty)
                 crt[i] = ' ' | tty->ansi_sgr;
-        }
-    } else if (param == 1){	// clear from top to cursor
-        for (int i = 0; i <= vga_pos; i++){
+        }*/
+    } else if (param == 1){    // clear from top to cursor
+        /*for (int i = 0; i <= vga_pos; i++){
             if (tty->attached_console && tty->num == active_tty)
                 crt[i] = ' ' | tty->ansi_sgr;
-        }
-    } else if (param == 2){	// 2J = clear entire screen
-        set_cursor(tty, 0, 0);
-        for (int i = 0; i < 80*25; i++){
-            if (tty->attached_console && tty->num == active_tty)
-                crt[i] = ' ' | tty->ansi_sgr;
+        }*/
+    } else if (param == 2){    // 2J = clear entire screen
+        if (tty->attached_console && tty->num == active_tty){
+            set_cursor(tty, 0, 0);
+            vesa_clear_screen(tty->ansi_bg);
         }
     }
 }
+
 
 
 /*
  * Pretty things up before putting characters down to the screen
  */
 void termio_putc(struct tty *tty, char c){
-    int x, y, start, end, n = 1;
+    int start, end, n = 1;
 
     // If output processing is disabled, just pass through
     if (!(tty->termios.c_oflag & OPOST)){
@@ -250,51 +249,48 @@ void termio_putc(struct tty *tty, char c){
                                 handle_ansi_clear(tty, 0);
                                 tty->ansi_state = ANSI_NORMAL;
                             } else if (c == 'A') {
-                                y = vga_pos / 80;
-                                y -= n;
-                                set_cursor(tty, vga_pos % 80, y);
+                                tty->y -= FONT_HEIGHT;
                                 tty->ansi_state = ANSI_NORMAL;
                                 return;
                             } else if (c == 'B') {
-                                y = vga_pos / 80;
-                                y += n;
-                                set_cursor(tty, vga_pos % 80, y);
+                                tty->y += FONT_HEIGHT;
                                 tty->ansi_state = ANSI_NORMAL;
                                 return;
                             } else if (c == 'C') {
-                                vga_pos++;
-                                update_cursor(tty);
+                                tty->x += FONT_WIDTH;
+                                if (tty->x >= SCREEN_WIDTH){
+                                    tty->x = 0;
+                                    tty->y += FONT_HEIGHT;
+                                }
                                 tty->ansi_state = ANSI_NORMAL;
                                 return;
                             } else if (c == 'D') {
-                                vga_pos--;
-                                update_cursor(tty);
+                                tty->x -= FONT_WIDTH;
+                                if (tty->x <= SCREEN_WIDTH){
+                                    tty->x = SCREEN_WIDTH - FONT_WIDTH;
+                                    tty->y -= FONT_HEIGHT;
+                                }
                                 tty->ansi_state = ANSI_NORMAL;
                                 return;
                             } else if (c == 'E') {
-                                y = vga_pos / 80;
-                                y += n;
-                                set_cursor(tty, 0, y);
+                                tty->x = 0;
+                                tty->y += n * FONT_HEIGHT;
                                 tty->ansi_state = ANSI_NORMAL;
                                 return;
                             } else if (c == 'F') {
-                                y = vga_pos / 80;
-                                y -= n;
-                                set_cursor(tty, 0, y);
+                                tty->x = 0;
+                                tty->y -= n * FONT_WIDTH;
                                 tty->ansi_state = ANSI_NORMAL;
                                 return;
                             } else if (c == 'G') {
-                                y = vga_pos / 80;
-                                y += n;
-                                set_cursor(tty, y, vga_pos / 80);
+                                tty->x = n * FONT_WIDTH;
                                 tty->ansi_state = ANSI_NORMAL;
                                 return;
                             } else if (c == 'K') {
-                                y = vga_pos / 80;
-                                start = vga_pos;
-                                end = y * 80 + tty->winsize.ws_col;
+                                start = tty->x / FONT_WIDTH;
+                                end = SCREEN_WIDTH / FONT_WIDTH;
                                 for (int i = start; i < end; i++)
-                                    crt[i] = ' ';
+                                    vesa_putc(i, tty->y, ' ', tty->ansi_fg, tty->ansi_bg);
 
                                 tty->ansi_state = ANSI_NORMAL;
                                 return;
@@ -309,6 +305,7 @@ void termio_putc(struct tty *tty, char c){
                             return;
 
                             case ANSI_PARAM:
+                                n = tty->ansi_params[0] ? tty->ansi_params[0] : 1;
                                 if (c >= '0' && c <= '9'){
                                     tty->ansi_params[tty->ansi_param_count - 1] = tty->ansi_params[tty->ansi_param_count - 1] * 10 + (c - '0');
                                     return;
@@ -321,49 +318,39 @@ void termio_putc(struct tty *tty, char c){
                                     tty->ansi_state = ANSI_NORMAL;
                                     return;
                                 } else if (c == 'A') {
-                                    n = tty->ansi_params[0];
-                                    y = vga_pos / 80;
-                                    y -= n;
-                                    set_cursor(tty, vga_pos % 80, y);
+                                    tty->y -= (n * FONT_HEIGHT);
                                     tty->ansi_state = ANSI_NORMAL;
                                     return;
                                 } else if (c == 'B') {
-                                    n = tty->ansi_params[0];
-                                    y = vga_pos / 80;
-                                    y += n;
-                                    set_cursor(tty, vga_pos % 80, y);
+                                    tty->y += (n * FONT_HEIGHT);
                                     tty->ansi_state = ANSI_NORMAL;
                                     return;
                                 } else if (c == 'C') {
-                                    n = tty->ansi_params[0];
-                                    x = vga_pos % 80;
-                                    x += n;
-                                    set_cursor(tty, x, vga_pos / 80);
+                                    for (int i = 0; i <= n; i++){
+                                        if (tty->x > SCREEN_WIDTH){
+                                            tty->y = 0;
+                                            tty->x = 0;
+                                        }
+                                        tty->x += FONT_WIDTH;
+                                    }
                                     tty->ansi_state = ANSI_NORMAL;
                                     return;
                                 } else if (c == 'D') {
-                                    n = tty->ansi_params[0];
-                                    x = vga_pos % 80;
-                                    x -= n;
-                                    set_cursor(tty, x, vga_pos / 80);
+                                    tty->x = n * FONT_WIDTH;
                                     tty->ansi_state = ANSI_NORMAL;
                                     return;
                                 } else if (c == 'E') {
-                                    n = tty->ansi_params[0];
-                                    y = vga_pos / 80;
-                                    y += n;
-                                    set_cursor(tty, 0, y);
+                                    tty->x = 0;
+                                    tty->y += n * FONT_HEIGHT;
                                     tty->ansi_state = ANSI_NORMAL;
                                     return;
                                 } else if (c == 'F') {
-                                    n = tty->ansi_params[0];
-                                    y = vga_pos / 80;
-                                    y -= n;
-                                    set_cursor(tty, 0, y);
+                                    tty->x = 0;
+                                    tty->y -= n * FONT_WIDTH;
                                     tty->ansi_state = ANSI_NORMAL;
                                     return;
                                 } else if (c == 'G') {
-                                    set_cursor(tty, tty->ansi_params[0]-1, vga_pos / 80);
+                                    tty->x = n * FONT_WIDTH;
                                     tty->ansi_state = ANSI_NORMAL;
                                     return;
                                 } else if (c == 'J'){
@@ -380,10 +367,11 @@ void termio_putc(struct tty *tty, char c){
                                 } else if (c == 'H'){
                                     int row = (tty->ansi_param_count >= 1 ? tty->ansi_params[0] : 1) - 1;
                                     int col = (tty->ansi_param_count >= 2 ? tty->ansi_params[1] : 1) - 1;
-                                    set_cursor(tty, col, row);
                                     tty->ansi_state = ANSI_NORMAL;
+                                    set_cursor(tty, col, row);
                                     return;
                                 } else if (c == 'K') {
+                                    /*
                                     int y = vga_pos / 80;
                                     if (tty->ansi_params[0] == 0){
                                         start = vga_pos;
@@ -397,7 +385,7 @@ void termio_putc(struct tty *tty, char c){
                                     }
                                     for (int i = start; i < end; i++){
                                         crt[i] = ' ';
-                                    }
+                                    }*/
                                     tty->ansi_state = ANSI_NORMAL;
                                     return;
                                 } else if ((c == 'h' || c == 'l') && tty->ansi_private){

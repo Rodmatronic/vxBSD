@@ -2,6 +2,14 @@
 #define _TYPES_H
 
 #define _Int64 long long
+#define true 1
+#define false 0
+
+#define	UINTPTR_MAX		0xffffffffUL
+
+#ifndef	SIZE_MAX
+#define	SIZE_MAX		UINTPTR_MAX
+#endif
 
 typedef unsigned short u_short;
 typedef unsigned char  u_char;
@@ -31,11 +39,5 @@ typedef _Int64 off_t;
 typedef unsigned int __u16;
 typedef unsigned long __u32;
 typedef unsigned long int nfds_t;
-
-#define	UINTPTR_MAX		0xffffffffUL
-
-#ifndef	SIZE_MAX
-#define	SIZE_MAX		UINTPTR_MAX
-#endif
 
 #endif

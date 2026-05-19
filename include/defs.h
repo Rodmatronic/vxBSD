@@ -25,8 +25,8 @@ struct superblock;
 struct multiboot_tag_framebuffer;
 extern int tsc_calibrated;
 extern uint32_t PHYSTOP;
-
-extern uint16_t current_line;
+extern uint32_t real_framebuffer_address;
+extern uint32_t total_mem;  // total amount of memory in bytes
 
 // ansi.c
 void        enable_cursor(void);
@@ -67,10 +67,6 @@ int		sprintf(char *buf, const char *fmt, ...);
 // cpu.c
 int         cpu_probe(void);
 void        cpu_extra(void);
-
-// display.c
-void        put_pixel(uint32_t x, uint32_t y, uint32_t color);
-void        screen_init(struct multiboot_tag_framebuffer *);
 
 // exec.c
 int		execve(char*, char**, char**);
@@ -274,6 +270,14 @@ void        uart_extra(void);
 void		uart_interrupt(void);
 int         uart_probe(void);
 void		uart_putc(int, int);
+
+// vesa.c
+void        put_pixel(uint32_t x, uint32_t y, uint32_t color);
+void        screen_init(struct multiboot_tag_framebuffer *);
+void        vesa_scroll_up(uint16_t lines);
+void        vesa_clear_screen(uint32_t bg);
+void        vesa_putc(uint16_t x, uint16_t y, char c, uint32_t fg,
+                      uint32_t bg);
 
 // vfs.c
 char*       DEVTONAME(int);

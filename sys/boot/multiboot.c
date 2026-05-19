@@ -7,6 +7,7 @@
 unsigned int mbi_addr;
 unsigned int mbi_size;
 char * cmdline;
+uint32_t total_mem;
 
 void * modget(int type){
 	for(struct multiboot_header_tag * tag = (struct multiboot_header_tag *)(mbi_addr + 8); tag->type != MULTIBOOT_TAG_TYPE_END; tag = (struct multiboot_header_tag *)((u_char *)tag + ((tag->size + 7) & ~7))){
@@ -71,43 +72,37 @@ void set_memlimit(void){ // Set the memory amount based on Multiboot2 Memory map
 
 	if (max_top > limit){ // FIXME: Memory can only go to 0x7DFE0000ULL, and not as high as it should
 		max_top = limit;
-		printf("max_top gimping PHYSTOP to %u\n", limit);
+		debug("max_top gimping PHYSTOP to %u\n", limit);
 	}
 
 	/* round down to page boundary so PHYSTOP is safe to use for page allocs */
 	PHYSTOP = (uint32_t)(max_top & ~(PGSIZE - 1));
 	uint32_t pa_end = V2P(end);
 	uint32_t pa_end_aligned = PGROUNDUP(pa_end);
-	uint32_t total_mem = PHYSTOP - pa_end_aligned;
-
-	debug("PHYSTOP pushed to %08x\n", PHYSTOP);
-	printf("real mem = %d (%dM)\n", total_mem, total_mem / 1048576 + 2);
+	total_mem = PHYSTOP - pa_end_aligned;
 }
 
 void multiboot_init(unsigned long addr){
-	struct multiboot_tag_string * multiboot_cmdline;
 	mbi_addr = (unsigned int)P2V(addr);
-	struct multiboot_tag_framebuffer *tag = (struct multiboot_tag_framebuffer *)modget(MULTIBOOT_TAG_TYPE_FRAMEBUFFER);
+	struct multiboot_tag_string * multiboot_cmdline;
+	struct multiboot_tag_framebuffer *framebuffer_tag = (struct multiboot_tag_framebuffer *)modget(MULTIBOOT_TAG_TYPE_FRAMEBUFFER);
 
 	if (mbi_addr & 7)
 		panic("mbootinit: invalid boot info\n");
 
-	if (!tag) {
+	if (!framebuffer_tag) {
 		panic("framebuffer required!!\n");
 		return;
 	}
 
-	debug("framebuffer addr:   0x%08x\n", (unsigned int)tag->common.framebuffer_addr);
-	debug("framebuffer width: %d\n", tag->common.framebuffer_width);
-	debug("framebuffer height: %d\n", tag->common.framebuffer_height);
-	debug("framebuffer pitch: %d\n", tag->common.framebuffer_pitch);
-	debug("framebuffer bpp: %d\n", tag->common.framebuffer_bpp);
-	debug("framebuffer type: %d\n", tag->common.framebuffer_type);
+	real_framebuffer_address = (unsigned int)framebuffer_tag->common.framebuffer_addr;
+	debug("framebuffer addr:   0x%08x\n", (unsigned int)framebuffer_tag->common.framebuffer_addr);
+	debug("framebuffer width: %d\n", framebuffer_tag->common.framebuffer_width);
+	debug("framebuffer height: %d\n", framebuffer_tag->common.framebuffer_height);
+	debug("framebuffer pitch: %d\n", framebuffer_tag->common.framebuffer_pitch);
+	debug("framebuffer bpp: %d\n", framebuffer_tag->common.framebuffer_bpp);
+	debug("framebuffer type: %d\n", framebuffer_tag->common.framebuffer_type);
 	mbi_size = *(unsigned int *)mbi_addr;
-	debug("addr : 0x%08x\n", mbi_addr);
-	debug("size : %d bytes\n", mbi_size);
-
 	multiboot_cmdline = (struct multiboot_tag_string *)modget(MULTIBOOT_TAG_TYPE_CMDLINE);
 	cmdline = (char*)multiboot_cmdline->string;
-	debug("bootloader cmdline: %s\n", cmdline);
 }

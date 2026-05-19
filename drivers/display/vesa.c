@@ -1,17 +1,47 @@
+// The graphical framebuffer.
+//
+// The framebuffer information is passed down from the
+// multiboot_tag_framebuffer multiboot2 tag, with the
+// framebuffer address mapped within DEVSPACE memory.
+
 #include <multiboot.h>
 #include <defs.h>
 #include <types.h>
 #include <x86.h>
 #include <memlayout.h>
+#include <term8x16.h>
+#include <screen.h>
 
 static struct fb_rgb fb_rgb = { 0 };
 static struct multiboot_tag_framebuffer_common fb_common = { 0 };
 static void *fb;
+uint32_t real_framebuffer_address;
 
 void screen_init(struct multiboot_tag_framebuffer *tag){
     fb_rgb = tag->rgb;
     fb_common = tag->common;
     fb = (void *)(unsigned int)fb_common.framebuffer_addr;
+}
+
+void vesa_scroll_up(uint16_t lines){
+    uint32_t line_size = fb_common.framebuffer_pitch;
+    uint32_t copy_height = fb_common.framebuffer_height - lines * FONT_HEIGHT;
+    uint8_t *dst = (uint8_t *)fb;
+    uint8_t *src = (uint8_t *)fb + lines * FONT_HEIGHT * line_size;
+
+    memmove(dst, src, copy_height * line_size); // move up framebuffer
+    memset(dst + copy_height * line_size, 0, lines * FONT_HEIGHT * line_size);  // clear bottom line
+}
+
+void vesa_putc(uint16_t x, uint16_t y, char c, uint32_t fg, uint32_t bg) {
+    const uint8_t* glyph = &fontdata_term8x16[(uint8_t)c * FONT_HEIGHT];
+    for (int row = 0; row < FONT_HEIGHT; row++) {
+        uint8_t line = glyph[row];
+        for (int col = 0; col < FONT_WIDTH; col++) {
+            uint32_t color = (line & (1 << (7 - col))) ? fg : bg;
+            put_pixel(x + col, y + row, color);
+        }
+    }
 }
 
 void put_pixel(uint32_t x, uint32_t y, uint32_t color){
@@ -23,4 +53,12 @@ void put_pixel(uint32_t x, uint32_t y, uint32_t color){
     fb_common.framebuffer_pitch * y + (fb_common.framebuffer_bpp / 8) * x;
     multiboot_uint32_t *pixel = (multiboot_uint32_t *)((uint8_t *)fb + pixel_offset);
     *pixel = color;
+}
+
+void vesa_clear_screen(uint32_t bg){
+    for (int y = 0; y <= SCREEN_HEIGHT; y++){
+        for (int x = 0; x <= SCREEN_WIDTH; x++){
+            put_pixel(x, y, bg);
+        }
+    }
 }

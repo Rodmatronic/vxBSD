@@ -11,6 +11,8 @@
 #include <tty.h>
 #include <config.h>
 #include <errno.h>
+#include <term8x16.h>
+#include <screen.h>
 
 int active_tty = 1;	// default tty of 1
 struct tty ttys[NTTYS];
@@ -174,32 +176,24 @@ void tty_interrupt(int (*getc)(void)){
  * TODO: finish me!
  */
 int change_tty(int num){
-	//uint16_t *crt = (uint16_t*)P2V(0xB8000);
-	struct tty *tty;
-
 	if (num > NTTYS - 1)	// very important
 		return -EINVAL;
 	if (num <= -1)
 		return -ENOTTY;
 
-	memset(crt, 0,  sizeof(crt[0])*24*80);
-	tty = &ttys[num];
-	for (int i = 0; i < tty->head; i++){
-		termio_putc(tty, tty->buffer[i]);
+	struct tty *new = &ttys[num];
+	struct tty *old = &ttys[active_tty];
+	new->x = 0;
+	new->y = 0;
+	vesa_clear_screen(0x000000);
+	for (int i = 0; i < old->head; i++){
+		termio_putc(old, old->buffer[i]);
 	}
 
 	active_tty = num;
-/*
-	outb(CRTPORT, 14);
-	outb(CRTPORT+1, new->pos >> 8);
-	outb(CRTPORT, 15);
-	outb(CRTPORT+1, new->pos);
-	*/
+	new->x = old->x;
+	new->y = old->y;
 	return 0;
-}
-
-void tty_sgr(struct tty *tty, int sgr){
-	tty->ansi_sgr = (tty->ansi_sgr & ~0x0F00) | sgr;
 }
 
 void tty_add(struct tty *tty, int c){
@@ -218,30 +212,29 @@ void tty_putc(struct tty *tty, int c){
 	switch(c) {
 	case('\n'):	// newline
 		if (on_display(tty)){
-			vga_wrap_pending = 0;
-			vga_pos += 80 - vga_pos%80;
+			tty->x = 0;
+			tty->y += FONT_HEIGHT;
 		}
 		tty_add(tty, c);
 		break;
 	case('\r'):	// carriage return
 		if (on_display(tty)){
-			vga_wrap_pending = 0;
-			vga_pos -= vga_pos % 80;
+			tty->x = 0;
 		}
 		tty_add(tty, c);
 		break;
 	case(BACKSPACE):	// backspace if not handled
 		if (on_display(tty)){
-			vga_pos--;
-			crt[vga_pos] = ' ' | 0x0700;
+			vesa_putc(tty->x, tty->y, ' ', tty->ansi_fg, tty->ansi_bg);
+			tty->x-=FONT_WIDTH;
 		}
 		tty_add(tty, c);
 		break;
 	case 0x08:	// ^H
 	case 0x7f:	// DEL
 		if (on_display(tty)){
-			if (vga_pos % 80 != 0)
-				vga_pos--;
+			if (tty->x != 0)
+				tty->x-=FONT_WIDTH;
 		}
 		tty_add(tty, c);
 		break;
@@ -264,45 +257,30 @@ void tty_putc(struct tty *tty, int c){
 			tty_add(tty, '^');
 			tty_add(tty, ((c & 0xff) + '@'));
 			if (tty->attached_console && tty->num == active_tty){
-				crt[vga_pos] = '^' | tty->ansi_sgr;
-				crt[vga_pos+1] = ((c & 0xff) + '@') | tty->ansi_sgr;
+				vesa_putc(tty->x, tty->y, '^', tty->ansi_fg, tty->ansi_bg);
+				tty->x+=FONT_WIDTH;
+				vesa_putc(tty->x, tty->y, ((c & 0xff) + '@'), tty->ansi_fg, tty->ansi_bg);
+				tty->x+=FONT_WIDTH;
 			}
 		} else {	// normal characters
-			if (on_display(tty)){
-				if (vga_wrap_pending) {
-					vga_pos += 80 - vga_pos % 80;
-					vga_wrap_pending = 0;
-				}
-			}
-
 			tty_add(tty, c);
 			if (on_display(tty)){
-				if ((vga_pos % 80) == 79)
-					vga_wrap_pending = 1;
-				else
-					vga_pos++;
+				if ((tty->x > SCREEN_WIDTH)){
+					tty->x = 0;
+					tty->y += FONT_HEIGHT;
+				}
+				vesa_putc(tty->x, tty->y, c, tty->ansi_fg, tty->ansi_bg);
+				tty->x+=FONT_WIDTH;
 			}
-
-			if (on_display(tty))
-				vga_putc(tty, c);
 		}
 		break;
 	}
 
-	/* VGA ONLY */
-	if ((vga_pos/80) >= 25){
-		memmove(crt, crt+80, sizeof(crt[0])*24*80);
-		vga_pos -= 80;
-		// memset is faster but doesn't keep the SGR
-		//memset(crt+vga_pos, 0, sizeof(crt[0])*(25*80 - vga_pos));
-		uint16_t blank = ' ' | tty->ansi_sgr;
-		for (int i = vga_pos; i < 25*80; i++)
-			crt[i] = blank;
-	}
-
-	// update cursor position on vga
 	if (on_display(tty)){
-		update_cursor(tty);
+		if (tty->y >= SCREEN_HEIGHT){
+			vesa_scroll_up(1);
+			tty->y = SCREEN_HEIGHT - FONT_HEIGHT;
+		}
 	}
 
 	// TODO: If this is a PTY, write to master side
@@ -396,13 +374,16 @@ void tty_init(void){
 		ttys[i].attached_console = 1;
 		ttys[i].head = 0;
 		ttys[i].vc_mode = 0;
-		ttys[i].winsize.ws_row = 25;
-		ttys[i].winsize.ws_col = 80;
+		ttys[i].winsize.ws_row = SCREEN_HEIGHT / FONT_HEIGHT;
+		ttys[i].winsize.ws_col = SCREEN_WIDTH / FONT_WIDTH;
 		ttys[i].winsize.ws_xpixel = 0;
 		ttys[i].winsize.ws_ypixel = 0;
-		ttys[i].ansi_sgr = 0x0700;
+		ttys[i].ansi_bg = 0x000000;
+		ttys[i].ansi_fg = 0xaaaaaa;
 		ttys[i].ansi_param_count = 0;
 		ttys[i].ansi_private = 0;
 		ttys[i].termios = default_termios;
+		ttys[i].x = 0;
+		ttys[i].y = 0;
 	}
 }

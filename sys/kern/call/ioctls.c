@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <tty.h>
 #include <x86.h>
+#include <screen.h>
 
 int ioctl_get_winsize(struct winsize *ws) {
     struct tty *tty;
@@ -82,7 +83,7 @@ int ioctl_fix_screeninfo(struct fb_fix_screeninfo *finfo){
 
     strncpy(finfo->id, "vga16", 16);
     finfo->smem_start = 0;
-    finfo->smem_len = 640 * 480 * 4;
+    finfo->smem_len = SCREEN_WIDTH * SCREEN_HEIGHT * SCREEN_BPP;
     finfo->type = FB_TYPE_PACKED_PIXELS;
     finfo->type_aux = 0;
     finfo->visual = FB_VISUAL_PSEUDOCOLOR;
@@ -104,10 +105,10 @@ int ioctl_var_screeninfo(struct fb_var_screeninfo *vinfo){
     if (!vinfo)
         return -EINVAL;
 
-    vinfo->xres = 640;
-    vinfo->yres = 480;
-    vinfo->xres_virtual = 640;
-    vinfo->yres_virtual = 480;
+    vinfo->xres = SCREEN_WIDTH;
+    vinfo->yres = SCREEN_HEIGHT;
+    vinfo->xres_virtual = SCREEN_WIDTH;
+    vinfo->yres_virtual = SCREEN_HEIGHT;
     vinfo->xoffset = 0;
     vinfo->yoffset = 0;
     vinfo->bits_per_pixel = 4;

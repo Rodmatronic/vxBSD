@@ -4,6 +4,7 @@
 #include <spinlock.h>
 #include <termios.h>
 #include <param.h>
+#include <types.h>
 
 #define INPUT_BUF 128
 #define C(x)	((x)-'@')	// Control-x
@@ -12,7 +13,7 @@
 
 extern unsigned short *crt;
 extern unsigned int vga_pos;
-extern int vga_wrap_pending;
+extern int wrap_pending;
 
 struct cons {
 	struct spinlock lock;
@@ -46,12 +47,14 @@ struct tty {
 	int ansi_params[8];
 	int ansi_param_count;
 	int ansi_private;
-	int ansi_sgr;	// ANSI colour
+	unsigned int ansi_bg;
+	unsigned int ansi_fg;
 	unsigned char vc_mode;	// text or graphics?
 	char input_buf[INPUT_BUF];
 	uint32_t input_r;	// Read index
 	uint32_t input_w;	// Write index
 	uint32_t input_e;	// Edit index
+	uint32_t x, y;
 };
 
 extern int active_tty;	// active TTY getting all the attention (keyboard)

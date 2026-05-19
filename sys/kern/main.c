@@ -20,7 +20,6 @@ struct multiboot_tag_framebuffer *fb;
 // doing some setup required for memory allocator to work.
 int main(uint32_t addr){
 	tty_init();	// done early to make kernel messages visible
-	printf(banner);
 
 	multiboot_init(addr);	// Verify Multiboot2 header
 	set_memlimit();
@@ -28,6 +27,9 @@ int main(uint32_t addr){
 	screen_init(fb);
 	kinit1(end, P2V(4*1024*1024));	// phys page allocator
 	kvm_alloc();	// Kernel page table
+	printf(banner);
+	//printf("kernel command-line: %s\n", cmdline);
+	printf("real mem = %d (%dM)\n", total_mem, total_mem / 1048576 + 2);
 	time_init();	// Set up unix date&time
 	segment_init();	// Segment descriptors
 	trap_init();	// Trap vectors

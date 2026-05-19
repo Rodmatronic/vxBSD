@@ -23,6 +23,7 @@
 #include <mmu.h>
 #include <param.h>
 #include <multiboot.h>
+#include <screen.h>
 
 # Multiboot header. Data to direct multiboot loader.
 .p2align 2
@@ -44,9 +45,9 @@ multiboot_info_framebuffer_tag_start:
 	.short MULTIBOOT_HEADER_TAG_FRAMEBUFFER
 	.short 0 # flags
 	.long multiboot_info_framebuffer_tag_end - multiboot_info_framebuffer_tag_start # size = 20
-	.long 1024 # width
-	.long 768 # height
-	.long 32
+	.long SCREEN_WIDTH	# width
+	.long SCREEN_HEIGHT	# height
+	.long SCREEN_BPP	# bpp
 multiboot_info_framebuffer_tag_end:
 	.short MULTIBOOT_HEADER_TAG_END
 	.long 8
