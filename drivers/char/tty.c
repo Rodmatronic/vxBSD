@@ -196,9 +196,23 @@ int change_tty(int num){
 	return 0;
 }
 
+// get a character from tty's screen buffer
+uint8_t tty_screen_get(struct tty *tty, uint32_t x, uint32_t y){
+	return tty->screen_chars[(y / FONT_HEIGHT) * SCREEN_COLS + (x / FONT_WIDTH)];
+}
+
+// dual-purpose: write to screen on tty and vesa
+void tty_screen_set(struct tty *tty, uint32_t x, uint32_t y, uint8_t c, uint32_t fg, uint32_t bg){
+	tty->screen_chars[(y / FONT_HEIGHT) * SCREEN_COLS + (x / FONT_WIDTH)] = c;
+	if (on_display(tty))
+		vesa_putc(x, y, c, tty->ansi_fg, tty->ansi_bg);
+}
+
+// add to the TTY log
 void tty_add(struct tty *tty, int c){
 	if (tty->head <= 0x3FFF){
-		tty->buffer[tty->head] = '^'; tty->head++;
+		tty->buffer[tty->head] = c;
+		tty->head++;
 	} else {
 		memset(tty->buffer, 0, sizeof(tty->buffer));
 		tty->head = 0;
@@ -225,8 +239,8 @@ void tty_putc(struct tty *tty, int c){
 		break;
 	case(BACKSPACE):	// backspace if not handled
 		if (on_display(tty)){
-			vesa_putc(tty->x, tty->y, ' ', tty->ansi_fg, tty->ansi_bg);
-			tty->x-=FONT_WIDTH;
+			tty_screen_set(tty, tty->x, tty->y, ' ', tty->ansi_fg, tty->ansi_bg);
+			//tty->x-=FONT_WIDTH;
 		}
 		tty_add(tty, c);
 		break;
@@ -257,9 +271,9 @@ void tty_putc(struct tty *tty, int c){
 			tty_add(tty, '^');
 			tty_add(tty, ((c & 0xff) + '@'));
 			if (tty->attached_console && tty->num == active_tty){
-				vesa_putc(tty->x, tty->y, '^', tty->ansi_fg, tty->ansi_bg);
+				tty_screen_set(tty, tty->x, tty->y, '^', tty->ansi_fg, tty->ansi_bg);
 				tty->x+=FONT_WIDTH;
-				vesa_putc(tty->x, tty->y, ((c & 0xff) + '@'), tty->ansi_fg, tty->ansi_bg);
+				tty_screen_set(tty, tty->x, tty->y, ((c & 0xff) + '@'), tty->ansi_fg, tty->ansi_bg);
 				tty->x+=FONT_WIDTH;
 			}
 		} else {	// normal characters
@@ -272,18 +286,27 @@ void tty_putc(struct tty *tty, int c){
 			}
 
 			if (on_display(tty)){
-				vesa_putc(tty->x, tty->y, c, tty->ansi_fg, tty->ansi_bg);
+				tty_screen_set(tty, tty->x, tty->y, c, tty->ansi_fg, tty->ansi_bg);
 				tty->x+=FONT_WIDTH;
 			}
 		}
 		break;
 	}
 
+	// scroll the screen!
 	if (on_display(tty)){
 		if (tty->y >= SCREEN_HEIGHT){
 			vesa_scroll_up(1);
+			memmove(tty->screen_chars, tty->screen_chars + SCREEN_COLS, (SCREEN_ROWS - 1) * SCREEN_COLS);	// push tty screen up
+			memset(tty->screen_chars + (SCREEN_ROWS - 1) * SCREEN_COLS, 0, SCREEN_COLS);	// last row of tty screen
 			tty->y = SCREEN_HEIGHT - FONT_HEIGHT;
+			if (tty->old_y >= FONT_HEIGHT)
+				tty->old_y -= FONT_HEIGHT;
 		}
+		vesa_putc(tty->old_x, tty->old_y, tty_screen_get(tty, tty->old_x, tty->old_y), tty->ansi_fg, tty->ansi_bg);	// clear the previous cursor position
+		vesa_putc(tty->x, tty->y, 0xDB, tty->ansi_fg, tty->ansi_bg);	// cursor graphic (█) at current position
+		tty->old_x = tty->x;
+		tty->old_y = tty->y;
 	}
 
 	// TODO: If this is a PTY, write to master side
@@ -369,7 +392,6 @@ int ttyread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
  * initialize the index of virtual terminals
  */
 void tty_init(void){
-	enable_cursor();
 	for (int i = 0; i < NTTYS; i++){
 		ttys[i].num = i;
 		ttys[i].pgrp = 0;
@@ -385,8 +407,11 @@ void tty_init(void){
 		ttys[i].ansi_fg = 0xaaaaaa;
 		ttys[i].ansi_param_count = 0;
 		ttys[i].ansi_private = 0;
+		ttys[i].ansi_cursor_enabled = true;
 		ttys[i].termios = default_termios;
 		ttys[i].x = 0;
 		ttys[i].y = 0;
+		ttys[i].old_x = 0;
+		ttys[i].old_y = 0;
 	}
 }

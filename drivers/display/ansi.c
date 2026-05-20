@@ -15,19 +15,6 @@ struct {
 struct cons cons;
 int wrap_pending = 0;
 
-void enable_cursor(void){
-    // 14-line tall cursor for visibility
-    outb(0x3D4, 0x0A);
-    outb(0x3D5, (inb(0x3D5) & 0xC0) | 0);
-    outb(0x3D4, 0x0B);
-    outb(0x3D5, (inb(0x3D5) & 0xE0) | 0x0E);
-}
-
-void hide_cursor(void){
-    outb(0x3D4, 0x0A);
-    outb(0x3D5, 0x20);
-}
-
 // is the VGA screen visible?
 int on_display(struct tty* tty){
     if (tty->attached_console && tty->num == active_tty)
@@ -36,9 +23,16 @@ int on_display(struct tty* tty){
         return 0;
 }
 
+// manually jump the vesa cursor to x y
 void set_cursor(struct tty *tty, int x, int y){
-    tty->x = x * FONT_WIDTH;
-    tty->y = y * FONT_HEIGHT;
+    if (on_display(tty)) {
+        vesa_putc(tty->old_x, tty->old_y, tty_screen_get(tty, tty->old_x, tty->old_y), tty->ansi_fg, tty->ansi_bg);
+        tty->x = x * FONT_WIDTH;
+        tty->y = y * FONT_HEIGHT;
+        vesa_putc(tty->x, tty->y, 0xDB, tty->ansi_fg, tty->ansi_bg);
+        tty->old_x = tty->x;
+        tty->old_y = tty->y;
+    }
 }
 
 void handle_vga_ansi_sgr(struct tty *tty, int param){
@@ -157,26 +151,32 @@ void handle_vga_ansi_sgr_sequence(struct tty *tty, int params[], int count){
 }
 
 void handle_ansi_clear(struct tty *tty, int param){
-    if (param == 0){   // clear from cursor to end
-        for (int x = tty->x; x <= SCREEN_WIDTH; x++){
-            for (int y = tty->y; y <= SCREEN_HEIGHT; y++){
-                put_pixel(x, y, tty->ansi_bg);
+    if (on_display(tty)){
+        if (param == 0){   // clear from cursor to end
+            int start_col = tty->x / FONT_WIDTH;
+            int start_row = tty->y / FONT_HEIGHT;
+            memset(tty->screen_chars + (start_row) * SCREEN_COLS + start_col, 0, SCREEN_COLS - start_col);  // remainder of current row
+            memset(tty->screen_chars + (start_row + 1) * SCREEN_COLS, 0, (SCREEN_ROWS - start_row - 1) * SCREEN_COLS);   // all rows below
+
+            for (int x = tty->x; x < SCREEN_WIDTH; x++){
+                for (int y = tty->y; y < SCREEN_HEIGHT; y++){
+                    put_pixel(x, y, tty->ansi_bg);
+                }
             }
-        }
-    } else if (param == 1){    // clear from top to cursor
-        /*for (int i = 0; i <= vga_pos; i++){
-            if (tty->attached_console && tty->num == active_tty)
-                crt[i] = ' ' | tty->ansi_sgr;
-        }*/
-    } else if (param == 2){    // 2J = clear entire screen
-        if (tty->attached_console && tty->num == active_tty){
-            set_cursor(tty, 0, 0);
+        } else if (param == 1){    // clear from top to cursor
+            /*for (int i = 0; i <= vga_pos; i++){
+                if (tty->attached_console && tty->num == active_tty)
+                    crt[i] = ' ' | tty->ansi_sgr;
+            }*/
+        } else if (param == 2){    // 2J = clear entire screen
             vesa_clear_screen(tty->ansi_bg);
+            for (int i = 0; i < SCREEN_COLS * SCREEN_ROWS; i++){
+                    tty->screen_chars[i] = 0;
+            }
+            set_cursor(tty, 0, 0);
         }
     }
 }
-
-
 
 /*
  * Pretty things up before putting characters down to the screen
@@ -291,7 +291,7 @@ void termio_putc(struct tty *tty, char c){
                                 start = tty->x / FONT_WIDTH;
                                 end = SCREEN_WIDTH / FONT_WIDTH;
                                 for (int i = start; i < end; i++)
-                                    vesa_putc(i * FONT_WIDTH, tty->y, ' ', tty->ansi_fg, tty->ansi_bg);
+                                    tty_screen_set(tty, i * FONT_WIDTH, tty->y, ' ', tty->ansi_fg, tty->ansi_bg);
 
                                 tty->ansi_state = ANSI_NORMAL;
                                 return;
@@ -394,9 +394,9 @@ void termio_putc(struct tty *tty, char c){
 
                                     if (param == 25){
                                         if (c == 'h'){	// show cursor
-                                            enable_cursor();
+                                            tty->ansi_cursor_enabled = true;
                                         } else {	// hide cursor
-                                            hide_cursor();
+                                            tty->ansi_cursor_enabled = false;
                                         }
                                     }
                                     tty->ansi_state = ANSI_NORMAL;
