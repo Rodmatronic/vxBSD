@@ -63,6 +63,7 @@ struct tty {
 	// a software cursor without a buffer for on-screen text, but I am not
 	// that smart
 	uint8_t screen_chars[SCREEN_WIDTH / FONT_WIDTH * SCREEN_HEIGHT / FONT_HEIGHT];
+	//uint8_t screen_colours[SCREEN_WIDTH / FONT_WIDTH * SCREEN_HEIGHT / FONT_HEIGHT];
 };
 
 extern int active_tty;	// active TTY getting all the attention (keyboard)

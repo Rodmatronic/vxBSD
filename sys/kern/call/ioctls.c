@@ -24,16 +24,9 @@ int ioctl_get_winsize(struct winsize *ws) {
     return 0;
 }
 
-int ioctl_get_termios(struct termios *termios){
-    struct tty *tty;
-
+int ioctl_get_termios(struct tty *tty, struct termios *termios){
     if (!termios)
         return -EINVAL;
-
-    if (myproc()->tty < 0)
-        return -ENOTTY;
-
-    tty = &ttys[myproc()->tty];
 
     termios->c_iflag = tty->termios.c_iflag;
     termios->c_oflag = tty->termios.c_oflag;
@@ -49,16 +42,10 @@ int ioctl_get_termios(struct termios *termios){
     return 0;
 }
 
-int ioctl_set_termios(struct termios *termios){
-    struct tty *tty;
+int ioctl_set_termios(struct tty * tty, struct termios *termios){
 
     if (!termios)
         return -EINVAL;
-
-    if (myproc()->tty < 0)
-        return -ENOTTY;
-
-    tty = &ttys[myproc()->tty];
 
     tty->termios.c_iflag = termios->c_iflag;
     tty->termios.c_oflag = termios->c_oflag;

@@ -282,7 +282,27 @@ int sys_open(char * path, mode_t omode, mode_t mode){
 	if (S_ISCHR(ip->mode)){
 		if (MAJOR(ip->dev) == TTY_MAJOR){	// tty
 			if (p->leader && p->tty < 0){
-				p->tty = MINOR(ip->dev) ;
+				p->tty = MINOR(ip->dev);
+
+				// oh boy. If an opened tty is 0, we need to find
+				// what tty this program actually wants. To do so,
+				// we walk through all open fds untill we find a
+				// valid tty.
+				if (p->tty == 0){
+					int target_tty = -1;
+					for (int i = 0; i < NOFILE; i++) {
+						struct file *f = p->ofile[i];
+						if (f && f->type == FD_INODE && f->ip && S_ISCHR(f->ip->mode) && MAJOR(f->ip->dev) == TTY_MAJOR && MINOR(f->ip->dev) != 0){
+							target_tty = MINOR(f->ip->dev);
+							break;
+						}
+					}
+					if (target_tty > 0)
+						p->tty = target_tty;
+					else
+						p->tty = active_tty;  // last resort fallback
+				}
+				debug("open console %d\n", p->tty);
 				ttys[p->tty].pgrp = myproc()->pgrp;
 			}
 		}
@@ -918,25 +938,25 @@ int sys_prof(void){
 /*
  * change the location of the program break (and return the new address)
  */
-int sys_brk(int addr){
-	int old, delta;
+int sys_brk(uint32_t brk){
+	struct proc * p = myproc();
+	uint32_t new_brk, old_brk;
 
-	old = myproc()->sz;
+	if (brk < p->sz)
+		return p->sz;
+	new_brk = PGROUNDUP(brk);
+	old_brk = PGROUNDUP(p->sz);
+	if (old_brk == new_brk)
+		return p->sz = brk;
 
-	if (addr == 0)
-		return old;
-
-	if (addr < 0)
-		return -EINVAL;
-
-	delta = addr - old;
-
-	if (delta != 0) {
-		if (grow_proc(delta) < 0)
-			return -ENOMEM;
+	if (brk <= p->sz){
+		p->sz = brk;
+		do_munmap(new_brk, old_brk-new_brk);
+		return brk;
 	}
 
-	return addr;
+	do_mmap(0, old_brk, new_brk-old_brk, PROT_READ|PROT_WRITE|PROT_EXEC, MAP_FIXED|MAP_PRIVATE, 0);
+	return brk;
 }
 
 int sys_setgid(gid_t gid){
@@ -995,11 +1015,24 @@ int sys_lock(void){
 int sys_ioctl(int fd, int req, void * arg){
 	struct file *file = myproc()->ofile[fd];
 	struct tty *tty;
+	struct proc * p = myproc();
+	int tty_num;
 
 	if (verify_fd(fd))
 		return -EBADF;
 
-	tty = &ttys[myproc()->tty];
+	tty_num = MINOR(file->ip->dev);
+
+	// tty 0 routes to the current tty. We must determine the correct
+	// number to output. First try the process's tty, then the active
+	// tty.
+	if (tty_num == 0) {
+		if (p->tty > 0)
+			tty_num = p->tty;
+		else
+			tty_num = active_tty;
+	}
+	tty = &ttys[tty_num];
 	switch(req){
 		case FBIOGET_FSCREENINFO:
 			return ioctl_fix_screeninfo((struct fb_fix_screeninfo*)arg);
@@ -1010,11 +1043,11 @@ int sys_ioctl(int fd, int req, void * arg){
 		case KDSETMODE:
 			return 0;
 		case TCGETS:
-			return ioctl_get_termios((struct termios*)arg);
+			return ioctl_get_termios(tty, (struct termios*)arg);
 		case TCSETS:
 		case TCSETSW:
 		case TCSETSF:
-			return ioctl_set_termios((struct termios*)arg);
+			return ioctl_set_termios(tty, (struct termios*)arg);
 		case TIOCGWINSZ: // 21523 / 0x5413 winsize
 			return ioctl_get_winsize((struct winsize*)arg);
 		case TIOCGPGRP:
@@ -1345,13 +1378,9 @@ int sys_reboot(int magic, int magic_too, int flag){
 }
 
 int sys_munmap(uint32_t addr, uint32_t size){
-	addr = PGROUNDUP(addr);
-	size = PGROUNDUP(size);
-
-	if (deallocuvm(myproc()->pgdir, addr + size, addr) == 0)
-		return -ENOMEM;
-
-	return 0;
+	if (addr > 0)
+		return do_munmap(addr, size);
+	return -EINVAL;
 }
 
 /*
@@ -1944,71 +1973,16 @@ int sys_vfork(void){
 	return sys_fork();
 }
 
-/*
- * TODO: many things are not added, like flags
- */
 int sys_mmap2(uint32_t addr, uint32_t length, uint32_t prot, uint32_t flags, uint32_t fd, uint32_t pgoffset){
-	struct proc *p = myproc();
-	unsigned long i, start, oldsz;
-	static char zeros[4096];
-
-	debug("addr 0x%x, length 0x%x, prot 0x%x, flags 0x%x, fd 0x%x, pgoffset 0x%x\n", addr, length, prot, flags, fd, pgoffset);
+	struct file * file = 0;
 
 	if (!(flags & MAP_ANONYMOUS)){
-		struct file *file = myproc()->ofile[fd];
-
+		file = myproc()->ofile[fd];
 		if (verify_fd(fd))
 			return -EBADF;
-
-		ilock(file->ip);
-		if (MAJOR(file->ip->dev)!= DISPLAY_MAJOR){
-			iunlock(file->ip);
-			return -EINVAL;
-		}
-		p->sz = PGROUNDUP(p->sz);
-		uint32_t framebuffer = 0xA0000;
-		uint32_t vstart = p->sz;
-		if (mappages(p->pgdir, (void*)p->sz, length, framebuffer, PTE_W | PTE_U | PTE_D)){
-			iunlock(file->ip);
-			return -ENOMEM;
-		}
-
-		p->sz = p->sz + length;
-		return vstart;
 	}
 
-	p->sz = PGROUNDUP(p->sz);
-	start = PGROUNDUP(p->sz);
-	length = PGROUNDUP(length);
-
-	if (addr == 0){
-		oldsz = start;
-		if (grow_proc(length) < 0)
-			return -ENOMEM;
-		for(i = 0; i < length; i += 4096)
-			copyout(p->pgdir, oldsz + i, zeros, 4096);
-
-		debug("extending proc size\n");
-		switchuvm(p);
-		return oldsz;
-	}
-
-	debug("memory mapping addresses\n");
-
-	if (flags & MAP_FIXED){
-		if (addr % 4096 != 0)
-			return -EINVAL;
-		deallocuvm(p->pgdir, addr + length, addr);
-		if (allocuvm(p->pgdir, addr, addr + length) == 0)
-			return -ENOMEM;
-		if (addr + length > p->sz)
-			p->sz = addr + length;
-		for(i = 0; i < length; i += 4096)
-			copyout(p->pgdir, addr + i, zeros, 4096);
-		switchuvm(p);
-		return addr;
-	}
-	return -ENOMEM;
+	return do_mmap(file, addr, length, prot, flags, pgoffset);
 }
 
 int sys_getuid32(void){

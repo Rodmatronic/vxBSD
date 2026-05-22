@@ -182,17 +182,18 @@ int change_tty(int num){
 		return -ENOTTY;
 
 	struct tty *new = &ttys[num];
-	struct tty *old = &ttys[active_tty];
-	new->x = 0;
-	new->y = 0;
-	vesa_clear_screen(0x000000);
-	for (int i = 0; i < old->head; i++){
-		termio_putc(old, old->buffer[i]);
-	}
 
+	vesa_clear_screen(0x000000);
 	active_tty = num;
-	new->x = old->x;
-	new->y = old->y;
+
+	int i = 0;
+	for (int y = 0; y <= SCREEN_HEIGHT; y+=FONT_HEIGHT){
+		for (int x = 0; x <= SCREEN_WIDTH; x+=FONT_WIDTH){
+			vesa_putc(x, y, new->screen_chars[i], 0xaaaaaa, 0x000000);
+			i++;
+		}
+		i--;
+	}
 	return 0;
 }
 
@@ -303,8 +304,10 @@ void tty_putc(struct tty *tty, int c){
 			if (tty->old_y >= FONT_HEIGHT)
 				tty->old_y -= FONT_HEIGHT;
 		}
-		vesa_putc(tty->old_x, tty->old_y, tty_screen_get(tty, tty->old_x, tty->old_y), tty->ansi_fg, tty->ansi_bg);	// clear the previous cursor position
-		vesa_putc(tty->x, tty->y, 0xDB, tty->ansi_fg, tty->ansi_bg);	// cursor graphic (█) at current position
+		if (tty->ansi_cursor_enabled == true){
+			vesa_putc(tty->old_x, tty->old_y, tty_screen_get(tty, tty->old_x, tty->old_y), tty->ansi_fg, tty->ansi_bg);	// clear the previous cursor position
+			vesa_putc(tty->x, tty->y, 0xDB, tty->ansi_fg, tty->ansi_bg);	// cursor graphic (█) at current position
+		}
 		tty->old_x = tty->x;
 		tty->old_y = tty->y;
 	}
