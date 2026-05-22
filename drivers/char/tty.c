@@ -240,8 +240,8 @@ void tty_putc(struct tty *tty, int c){
 		break;
 	case(BACKSPACE):	// backspace if not handled
 		if (on_display(tty)){
+			tty->x-=FONT_WIDTH;
 			tty_screen_set(tty, tty->x, tty->y, ' ', tty->ansi_fg, tty->ansi_bg);
-			//tty->x-=FONT_WIDTH;
 		}
 		tty_add(tty, c);
 		break;
