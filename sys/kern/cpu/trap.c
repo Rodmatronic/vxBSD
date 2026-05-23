@@ -119,6 +119,10 @@ void trap(struct trapframe *tf){
 		kbd_interrupt(0);
 		interrupt_eoi();
 		break;
+	case T_IRQ0 + IRQ_MOUSE:
+		ps2_mouse_interrupt();
+		interrupt_eoi();
+		break;
 	case T_IRQ0 + IRQ_COM2_4:
 		//uart_interrupt_2_4();
 		interrupt_eoi();
@@ -137,7 +141,10 @@ void trap(struct trapframe *tf){
 		if (p == 0 || (tf->cs&3) == 0){
 			// In kernel, it must be our mistake.
 			printf("unexpected hardware trap %d [eip=0x%x][cr2=0x%x]\n", tf->trapno, tf->eip, rcr2());
-			panic("%s", exceptions[tf->trapno]);
+			if (exceptions[tf->trapno]!= 0)
+				panic("%s", exceptions[tf->trapno]);
+			else
+				panic("trap");	// avoid printing (null)
 		}
 		// In user space, assume process misbehaved.
 		debug("%s[%d] %s[%d] ip:0x%x sp:0x%x cr2:0x%x err:0x%x\n", p->name, p->pid, exceptions[p->tf->trapno], p->tf->trapno, tf->eip, p->tf->esp, rcr2(), p->tf->err);

@@ -25,8 +25,6 @@
 #define IDE_CMD_RDMUL	0xc4
 #define IDE_CMD_WRMUL	0xc5
 
-#define min(a, b) ((a) < (b) ? (a) : (b))
-
 // idequeue points to the buf now being read/written to the disk.
 // idequeue->qnext points to the next buf to be processed.
 // You must hold idelock while manipulating queue.

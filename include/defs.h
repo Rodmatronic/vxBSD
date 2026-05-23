@@ -9,6 +9,7 @@
 // common functions, some from early Linux
 #define suser() (myproc()->euid == 0)
 #define NELEM(x) (sizeof(x)/sizeof((x)[0])) // number of elements in fixed-size array
+#define min(a, b) ((a) < (b) ? (a) : (b))
 
 struct buf;
 struct context;
@@ -136,6 +137,13 @@ void		end_op();
 // mmap.c
 int         do_mmap(struct file * file, uint32_t addr, uint32_t length, uint32_t prot, uint32_t flags, uint32_t pgoffset);
 int         do_munmap(uint32_t addr, uint32_t size);
+
+// ps2_mouse.c
+void        ps2_mouse_extra(void);
+int         ps2_mouse_probe(void);
+void        ps2_mouse_interrupt(void);
+int         ps2mouseread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
+
 
 // multiboot.c
 extern char *	cmdline;
