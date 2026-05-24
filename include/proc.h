@@ -1,10 +1,12 @@
 #ifndef _PROC_H
 #define _PROC_H
 
+#include <x86.h>
 #include <param.h>
 #include <signal.h>
 #include <types.h>
 #include <mmu.h>
+#include <time.h>
 
 // Per-CPU state
 struct cpu {
@@ -70,7 +72,12 @@ struct proc {
 	int alarminterval;	// Original alarm interval
 	unsigned int sigmask;	// Signal mask
 	unsigned int sigpending;	// Pending signal
-	unsigned int saved_trapframe_stack[SIGFRAME_STACK_DEPTH];	// Signal trapframes (for returning)
+
+	struct {
+		struct trapframe tf;
+		uint32_t sigmask;
+	} saved_frames[SIGFRAME_STACK_DEPTH];	// Signal trapframes (for returning)
+
 	unsigned int saved_trapframe_top;	// Top of the stackframe stack
 	unsigned int close_on_exec;	// Close-on-exec
 	unsigned short umask;	// Permission mask
@@ -79,6 +86,9 @@ struct proc {
 	int tty;		// Current tty, -1 if not tty
 	int groups[NGROUPS];	// Supplementary group IDs
 	uint32_t tls_base;
+	unsigned long long itimer_interval_us;
+	unsigned long long itimer_value_us;
+	int sigreturn;	// Can't dosignal while in sigreturn
 };
 
 // Process memory is laid out contiguously, low addresses first:

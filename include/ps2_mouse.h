@@ -15,4 +15,7 @@
 #define PS2_CMD_PORT    0x64    // read/write PS/2 command register
 #define MOUSE_DATA_PORT 0x60    // PS/2 data port register see https://wiki.osdev.org/%228042%22_PS/2_Controller
 
+#define MOUSE_ID_STANDARD   0x00
+#define MOUSE_ID_INTELLIMOUSE 0x03
+
 #endif

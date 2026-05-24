@@ -90,6 +90,7 @@ extern int sys_munmap(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t
 extern int sys_fchmod(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_fchown(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_socketcall(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern int sys_setitimer(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_iopl(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_vhangup(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_idle(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);

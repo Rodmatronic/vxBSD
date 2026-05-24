@@ -126,6 +126,7 @@ static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint3
 	[SYS_fchmod]	= sys_fchmod,
 	[SYS_fchown]	= sys_fchown,
 	[SYS_socketcall]	= sys_socketcall,
+	[SYS_setitimer]	= sys_setitimer,
 	[SYS_iopl]	= sys_iopl,
 	[SYS_vhangup]	= sys_vhangup,
 	[SYS_idle]	= sys_idle,

@@ -108,6 +108,7 @@
 // 101 is obsolete in BSD, send
 #define SYS_socketcall	102  // obsolete in BSD, recv
 // #define SYS_sigreturn    103
+#define SYS_setitimer   104
 // #define SYS_bind 104
 // #define SYS_setsockopt   105
 // #define SYS_listen   106

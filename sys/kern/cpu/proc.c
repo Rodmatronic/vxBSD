@@ -95,6 +95,9 @@ found:
 	p->tty = -1;
 	p->close_on_exec = 0;
 	p->termsig = 0;
+	p->itimer_value_us = 0;
+	p->itimer_interval_us = 0;
+	p->sigreturn = 0;
 
 	for (int i = 0; i < NGROUPS; i++)
 		p->groups[i] = 0;
@@ -204,9 +207,7 @@ int fork(void){
 	np->pgrp = curproc->pgrp;
 	np->sigpending = 0;
 	np->sigmask = 0;
-	for (int i = 0; i < SIGFRAME_STACK_DEPTH; i++){
-		np->saved_trapframe_stack[i] = 0;
-	}
+	memset(np->saved_frames, 0, sizeof(np->saved_frames));
 	np->saved_trapframe_top = 0;
 	np->session = curproc->session;
 	np->leader = 0;	// Child is never a session leader
@@ -584,6 +585,44 @@ int kill(int pid, int status){
 	return 0;
 }
 
+// Kill, but if parent process is holding ptable
+int kill_holding(int pid, int status){
+	struct proc *p;
+	struct proc *curproc = myproc();
+	int found = 0;
+
+	for (p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+		if (p->pid == pid){
+			found = 1;
+
+			// Permission check:
+			// - Root (UID 0) can kill any process
+			if (curproc != 0) {
+				// - Users can only kill their own processes
+				if (curproc->uid != 0 && p->uid != curproc->uid) {
+					return 1;
+				}
+			}
+
+			// Proceed with kill operation
+			if (p->state != ZOMBIE) {
+				p->exitstatus = status;
+			}
+
+			// Wake process if sleeping
+			if (p->state == SLEEPING)
+				p->state = RUNNABLE;
+
+			p->sigpending |= (1 << status);
+			break;
+		}
+	}
+
+	if (!found)
+		return -ESRCH;
+	return 0;
+}
+
 /*
  * find process from PID
  */
@@ -688,4 +727,24 @@ int sys_setpgid(pid_t pid, gid_t pgid){
 	ttys[p->tty].pgrp = pgid;
 	release(&ptable.lock);
 	return 0;
+}
+
+void update_itimers(void){
+	acquire(&ptable.lock);
+	for (struct proc *p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+		if (p->state == UNUSED)
+			continue;
+		if (p->itimer_value_us <= 0)
+			continue;
+
+		p->itimer_value_us -= (1000);
+		if (p->itimer_value_us <= 0){
+			kill_holding(p->pid, SIGALRM);
+			if (p->itimer_interval_us > 0)
+				p->itimer_value_us = p->itimer_interval_us;
+			else
+				p->itimer_value_us = 0;  // disarm, don't reload
+		}
+	}
+	release(&ptable.lock);
 }

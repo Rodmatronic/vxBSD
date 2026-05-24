@@ -194,8 +194,9 @@ void		scheduler(void) __attribute__((noreturn));
 void		sched(void);
 void		setproc(struct proc*);
 void		sleep(void*, struct spinlock*);
+void        update_itimers(void);
 void		user_init(void);
-int		waitpid(int pid, int *status, int options);
+int         waitpid(int pid, int *status, int options);
 void		wakeup(void*);
 void		yield(void);
 

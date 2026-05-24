@@ -8,6 +8,7 @@
 #include <x86.h>
 #include <traps.h>
 #include <spinlock.h>
+#include <syscall.h>
 
 // Interrupt descriptor table (shared by all CPUs).
 struct gatedesc idt[256];
@@ -75,6 +76,7 @@ void trap(struct trapframe *tf){
 		if (p->killed)
 			exit(0);
 		p->tf = tf;
+		p->sigreturn = 0;
 #ifdef DIAGNOSTIC
 		cli();
 #endif
@@ -84,7 +86,8 @@ void trap(struct trapframe *tf){
 #endif
 		if (p->killed)
 			exit(0);
-		dosignal();
+		if (!p->sigreturn)
+			dosignal();
 		return;
 	}
 
@@ -96,14 +99,14 @@ void trap(struct trapframe *tf){
 		wakeup(&ticks);
 		release(&tickslock);
 		interrupt_eoi();
+		update_itimers();
 		if (p && (tf->cs&3) == DPL_USER){
-
 			if (p->alarmticks > 0){
 				p->alarmticks--;
 
 				if (p->alarmticks == 0){
 					if ((p->sigpending = 0))
-						p->sigpending |= SIGALRM;
+						kill(p->pid, SIGALRM);
 				}
 			}
 		}

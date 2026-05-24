@@ -12,8 +12,9 @@
 
 struct spinlock ps2_mouse_lock;
 int ps2_data_ready = 0;
-uint8_t ps2_packet[3];
+uint8_t ps2_packet[4];
 int sigio_rec = 0;
+int mouse_packet_size = 2;
 
 void mouse_wait(int type) {
     uint32_t time_out = 100000;
@@ -48,37 +49,21 @@ uint8_t mouse_read() {
     return inb(MOUSE_DATA_PORT);
 }
 
-void ps2_mouse_interrupt(void) {
+void ps2_mouse_interrupt(void){
     static uint8_t mouse_cycle = 0;
-    uint8_t old_ps2_packet[3];
-    old_ps2_packet[0] = ps2_packet[0];
-    old_ps2_packet[1] = ps2_packet[1];
-    old_ps2_packet[2] = ps2_packet[2];
-    //old_ps2_packet[3] = ps2_packet[3];
+    uint8_t data = mouse_read();
 
+    if (mouse_cycle == 0 && !(data & 0x08)) // check sync bit
+        return;
 
-    switch (mouse_cycle) {
-        case 0:
-            ps2_packet[0] = mouse_read();
-            mouse_cycle++;
-            break;
-        case 1:
-            ps2_packet[1] = mouse_read();
-            mouse_cycle++;
-            break;
-        case 2:
-            ps2_packet[2] = mouse_read();
-            mouse_cycle = 0;
-            ps2_data_ready = 1;
-            wakeup(&ps2_data_ready);
-            break;
-    }
-
-    if (old_ps2_packet[0] != ps2_packet[0] || old_ps2_packet[1] != ps2_packet[1] || old_ps2_packet[2] != ps2_packet[2]){
+    ps2_packet[mouse_cycle++] = data;
+    if (mouse_cycle == mouse_packet_size){
+        mouse_cycle = 0;
         ps2_data_ready = 1;
         wakeup(&ps2_data_ready);
-        if (sigio_rec > 0)
+        if (sigio_rec > 0){
             kill(sigio_rec, SIGIO);
+        }
     }
 }
 
@@ -106,16 +91,34 @@ int ps2_mouse_probe(void){
     mouse_wait(1);
     outb(PS2_CMD_PORT, 0xA8);  // Enable mouse device
     outb(PS2_CMD_PORT, 0x20);  // Read controller config
+
     uint8_t status = inb(MOUSE_DATA_PORT);
     status |= 0x02;            // Enable IRQ12 (mouse)
     status |= 0x01;            // Enable IRQ1 (keyboard) - CRITICAL!
     status &= ~0x20;           // Disable mouse clock disable
+
     mouse_wait(1);
     outb(PS2_CMD_PORT, 0x60);  // Write controller config
     mouse_wait(1);
     outb(MOUSE_DATA_PORT, status);
+
     mouse_write(MOUSE_CMD_SET_DEFAULTS);
     mouse_read();  // ACK
+
+    // we are intellimouse babyy
+    set_mouse_rate(200);
+    set_mouse_rate(100);
+    set_mouse_rate(80);
+    mouse_write(0xF2);  // device ID
+    mouse_read();   // ACK
+    uint8_t id = mouse_read();
+
+    if (id == MOUSE_ID_INTELLIMOUSE) {
+        mouse_packet_size = 4;
+    } else {
+        mouse_packet_size = 3;
+    }
+
     mouse_write(MOUSE_CMD_ENABLE_PACKET_STREAMING);
     mouse_read();  // ACK
     pic_enable(IRQ_MOUSE);
@@ -132,8 +135,7 @@ int ps2mouseread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
             acquire(&ps2_mouse_lock);
             while (!ps2_data_ready)
                 sleep(&ps2_data_ready, &ps2_mouse_lock);    // block until IRQ fires
-
-            int copy_n = min(n, 3);
+            int copy_n = min(n, mouse_packet_size);
             memmove(dst, (void*)ps2_packet, copy_n);
             ps2_data_ready = 0;
             release(&ps2_mouse_lock);

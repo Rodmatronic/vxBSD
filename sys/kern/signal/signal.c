@@ -14,7 +14,9 @@
 void dosignal(void){
 	struct proc *p = myproc();
 	struct trapframe *tf = p->tf;
-	uint32_t sp, handler, saved_tf_addr, restorer;
+	uint32_t sp, handler, restorer;
+	if (p->sigpending)
+		debug("dosignal entry: pid=%d pending=%x mask=%x top=%d\n", p->pid, p->sigpending, p->sigmask, p->saved_trapframe_top);
 
 	for (int signo = 1; signo < NSIG; signo++){
 		if (!(p->sigpending & (1 << signo)))
@@ -42,7 +44,6 @@ void dosignal(void){
 
 		if (handler == (uint32_t)SIG_IGN)
 			continue;
-
 		restorer = p->sigrestorers[signo];
 		if (restorer == 0){
 			// Would return to garbage. Kill cleanly instead.
@@ -51,15 +52,13 @@ void dosignal(void){
 			return;
 		}
 
-		p->sigmask |= (1 << signo);
 		sp = tf->esp;
+		debug("dosignal: delivering signo=%d top=%d eip=%x esp=%x\n",signo, p->saved_trapframe_top, tf->eip, tf->esp);
 
 		// Save trapframe so rt_sigreturn can restore it
-		sp -= sizeof(struct trapframe);
-		if(copyout(p->pgdir, sp, (char*)tf, sizeof(struct trapframe)) < 0)
-			goto deliver_failed;
-
-		saved_tf_addr = sp;
+		p->saved_frames[p->saved_trapframe_top].tf = *tf;
+		p->saved_frames[p->saved_trapframe_top].sigmask = p->sigmask;
+		p->saved_trapframe_top++;
 
 		// sigrestorer
 		sp -= 4;
@@ -76,12 +75,7 @@ void dosignal(void){
 		if(copyout(p->pgdir, sp, (char*)&p->sigrestorers[signo], 4) < 0)
 			goto deliver_failed;
 
-		// the saved sigframes are a stack. Given the edgecase where two
-		// sigreturns are ran back-to-back on the same process with
-		// the same signal, the saved trapframe would be 0 (and die
-		// horribly).
-		p->saved_trapframe_stack[p->saved_trapframe_top++] = saved_tf_addr;
-
+		p->sigmask |= (1 << signo);
 		tf->esp = sp;
 		tf->eip = handler;
 		return;

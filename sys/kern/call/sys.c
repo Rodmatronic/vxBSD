@@ -1509,6 +1509,22 @@ int sys_socketcall(int call, unsigned long * args){
 	return -EINVAL;
 }
 
+int sys_setitimer(int which, const struct itimerval * restrict new_value, struct itimerval * old_value){
+	struct proc *p = myproc();
+
+	debug("\n\n\n\n\n\n\n\n%s gave %ld, %ld\n\n\n\n\n\n\n\n\n", p->name, new_value->it_value.tv_usec, new_value->it_interval.tv_usec);
+	if (old_value){
+		old_value->it_interval.tv_usec = p->itimer_interval_us;
+		old_value->it_value.tv_usec = p->itimer_value_us;
+	}
+
+	if (new_value){
+		p->itimer_interval_us = new_value->it_interval.tv_usec;
+		p->itimer_value_us = new_value->it_value.tv_usec;
+	}
+	return 0;
+}
+
 int sys_iopl(int level){
 	struct trapframe *tf = myproc()->tf;
 
@@ -1857,11 +1873,12 @@ void sys_rt_sigreturn(void){
 	struct proc *p = myproc();
 
 	// Restore the trapframe at the top of the trapframe stack, saved by dosignal
+	p->sigreturn = 1;
 	if (p->saved_trapframe_top > 0){
-		struct trapframe *saved = (struct trapframe*)p->saved_trapframe_stack[--p->saved_trapframe_top];
-		uint32_t oldmask = p->sigmask;
-		*p->tf = *saved;
-		p->sigmask = oldmask;
+		debug("saved eip=%x esp=%x\n", p->saved_frames[0].tf.eip, p->saved_frames[0].tf.esp);
+		p->saved_trapframe_top--;
+		*p->tf = p->saved_frames[p->saved_trapframe_top].tf;
+		p->sigmask = p->saved_frames[p->saved_trapframe_top].sigmask;
 	}
 }
 
