@@ -30,7 +30,7 @@
 #define SIGPROF   27
 #define SIGWINCH  28
 #define SIGIO     29
-#define SIGPOLL   29
+#define SIGPOLL   SIGIO
 #define SIGPWR    30
 #define SIGSYS    31
 #define SIGUNUSED SIGSYS

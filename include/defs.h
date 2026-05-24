@@ -139,10 +139,12 @@ int         do_mmap(struct file * file, uint32_t addr, uint32_t length, uint32_t
 int         do_munmap(uint32_t addr, uint32_t size);
 
 // ps2_mouse.c
+extern int  sigio_rec;
 void        ps2_mouse_extra(void);
 int         ps2_mouse_probe(void);
 void        ps2_mouse_interrupt(void);
 int         ps2mouseread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
+int         ps2mousewrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
 
 
 // multiboot.c

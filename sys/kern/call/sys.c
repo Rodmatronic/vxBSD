@@ -333,6 +333,7 @@ int sys_open(char * path, mode_t omode, mode_t mode){
 	f->ip = ip;
 	f->readable = !(omode & O_WRONLY);
 	f->writable = (omode & O_WRONLY) || (omode & O_RDWR);
+	f->flags = omode;
 	return fd;
 }
 
@@ -983,9 +984,6 @@ int sys_signal(int signum, uint32_t handler, uint32_t restorer){
 		default: return -1;
 	}
 
-	if (signum < 1 || signum >= NSIG || signum == SIGKILL)
-		return -EPERM;  // Can't catch SIGKILL
-
 	uint32_t old = p->sighandlers[signum];
 	p->sighandlers[signum] = handler;
 
@@ -1049,6 +1047,8 @@ int sys_ioctl(int fd, int req, void * arg){
 		case TCSETSF:
 			return ioctl_set_termios(tty, (struct termios*)arg);
 		case TIOCGWINSZ: // 21523 / 0x5413 winsize
+			if (MAJOR(file->ip->dev) != TTY_MAJOR)
+				return -ENOTTY;
 			return ioctl_get_winsize((struct winsize*)arg);
 		case TIOCGPGRP:
 			if (MAJOR(file->ip->dev) != TTY_MAJOR)
@@ -1105,10 +1105,10 @@ int sys_fcntl(int fd, int cmd, int arg){
 		case F_GETFL:
 			return file->flags;
 		case F_SETFL:
-			// only allow changing O_APPEND for now
-			if (arg & ~O_APPEND)
-				return -EPERM;
-			file->flags = (file->flags & ~O_APPEND) | (arg & O_APPEND);
+			//if (arg & ~O_APPEND)
+			//	return -EPERM;
+			file->flags &= ~(O_APPEND |O_NONBLOCK);
+			file->flags |= arg & (O_APPEND |O_NONBLOCK);
 			return 0;
 		case F_GETFD:
 			if (curproc->close_on_exec & (1 << fd))
@@ -1120,6 +1120,14 @@ int sys_fcntl(int fd, int cmd, int arg){
 			else
 				curproc->close_on_exec &= ~(1<<fd);
 			return 0;
+			/* socket stuff */
+			// i hate fcntl so much
+		case F_SETOWN:
+			sigio_rec = arg;
+			return 0;
+		case F_GETOWN:
+			return -EPERM;
+			/* end of socket stuff */
 		default:
 			return -EPERM;
 	}

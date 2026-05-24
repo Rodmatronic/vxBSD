@@ -556,10 +556,12 @@ int kill(int pid, int status){
 
 			// Permission check:
 			// - Root (UID 0) can kill any process
-			// - Users can only kill their own processes
-			if (curproc->uid != 0 && p->uid != curproc->uid) {
-				release(&ptable.lock);
-				return 1;
+			if (curproc != 0) {
+				// - Users can only kill their own processes
+				if (curproc->uid != 0 && p->uid != curproc->uid) {
+					release(&ptable.lock);
+					return 1;
+				}
 			}
 
 			// Proceed with kill operation
