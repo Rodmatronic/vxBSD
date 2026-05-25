@@ -133,8 +133,13 @@ int ps2mouseread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
     switch (minor){
         case 0:
             acquire(&ps2_mouse_lock);
-            while (!ps2_data_ready)
+            while (!ps2_data_ready) {
+                if (myproc()->sigpending) {
+                    release(&ps2_mouse_lock);
+                    return -EINTR;
+                }
                 sleep(&ps2_data_ready, &ps2_mouse_lock);    // block until IRQ fires
+            }
             int copy_n = min(n, mouse_packet_size);
             memmove(dst, (void*)ps2_packet, copy_n);
             ps2_data_ready = 0;

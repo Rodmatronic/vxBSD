@@ -5,7 +5,7 @@
 #define _FS_H
 
 #define ROOTINO 1  // root i-number
-#define BSIZE 3072  // block size
+#define BSIZE 6144  // block size
 
 #define MAJOR(a) (int)((unsigned short)(a) >> 8)
 #define MINOR(a) (int)((unsigned short)(a) & 0xFF)

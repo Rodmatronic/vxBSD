@@ -100,11 +100,12 @@ static int ide_start(struct buf *b){
 	int write_cmd = (sector_per_block == 1) ? IDE_CMD_WRITE : IDE_CMD_WRMUL;
 	int drive = MINOR(b->dev);
 
+/* this doesn't seem to be necessary
 	if (sector_per_block > 7){
 		printf("IDE: incorrect sector-per-block amount (%d) [OPERATION CANCELLED]\n", sector_per_block);
 		return -EINVAL;
 	}
-
+*/
 	outb(0x1f6, 0xe0 | (drive << 4));	// select the drive before waiting
 	idewait(0);
 
