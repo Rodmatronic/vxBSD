@@ -353,8 +353,8 @@ ialloc(u_short type)
 	din.nlink = xshort(1);
 	din.size = xint(0);
 	time_t now = time(NULL);
-	din.ctime = xint((unsigned int)now);
-	din.lmtime = xint((unsigned int)now);
+	din.atime = xint((unsigned int)now);
+	din.mtime = xint((unsigned int)now);
 	winode(inum, &din);
 	return inum;
 }

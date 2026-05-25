@@ -51,9 +51,9 @@
 #define	ACCESSPERMS	(S_IRWXU|S_IRWXG|S_IRWXO)
 
 struct stat {
-	unsigned int st_mode;     // File type and permissions
-	unsigned int st_ctime;    // creation time
-	unsigned int st_lmtime;	 // modification time
+	unsigned int st_mode;	// File type and permissions
+	unsigned int st_atime;	// last access time
+	unsigned int st_mtime;	// modification time
 	int st_dev;       // File system's disk device
 	unsigned int st_ino;      // Inode number
 	short st_nlink;   // Number of links to file

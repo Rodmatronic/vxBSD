@@ -28,8 +28,8 @@ struct inode {
 	struct sleeplock lock;	// protects everything below here
 	int valid;		// inode has been read from disk?
 	short mode;		// Inode's UNIX mode
-	unsigned int lmtime;
-	unsigned int ctime;
+	unsigned int atime;	// last access time
+	unsigned int mtime;	// last modification time
 	short dev;	// Device's Major/Minor (if we are a device)
 	short nlink;		// Number of links to inode
 	unsigned int size;	// Size of the inode in bytes

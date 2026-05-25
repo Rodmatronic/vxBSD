@@ -170,7 +170,7 @@ struct inode* ialloc(uint32_t dev, short type){
 		if (dip->mode == 0){	// a free inode
 			memset(dip, 0, sizeof(*dip));
 			dip->mode = type;
-			dip->ctime = epoch_mktime();
+			dip->atime = epoch_mktime();
 			log_write(bp);	 // mark it allocated on the disk
 			buffer_release(bp);
 			return iget(dev, inum);
@@ -194,7 +194,7 @@ void iupdate(struct inode *ip){
 	bp = buffer_read(ip->mount, IBLOCK(ip->inum, sb));
 	dip = (struct dinode*)bp->data + ip->inum%IPB;
 	dip->mode = ip->mode;
-	dip->lmtime = ip->lmtime;
+	dip->mtime = ip->mtime;
 	dip->dev = ip->dev;
 	dip->nlink = ip->nlink;
 	dip->size = ip->size;
@@ -266,8 +266,8 @@ void ilock(struct inode *ip){
 		bp = buffer_read(ip->mount, IBLOCK(ip->inum, sb));
 		dip = (struct dinode*)bp->data + ip->inum%IPB;
 		ip->mode = dip->mode;
-		ip->lmtime = dip->lmtime;
-		ip->ctime = dip->ctime;
+		ip->mtime = dip->mtime;
+		ip->atime = dip->atime;
 		ip->dev = dip->dev;
 		ip->nlink = dip->nlink;
 		ip->size = dip->size;
@@ -400,8 +400,8 @@ void stati(struct inode *ip, struct stat *st){
 	st->st_dev = ip->mount;
 	st->st_ino = ip->inum;
 	st->st_mode = ip->mode;
-	st->st_lmtime = ip->lmtime;
-	st->st_ctime = ip->ctime;
+	st->st_mtime = ip->mtime;
+	st->st_atime = ip->atime;
 	st->st_nlink = ip->nlink;
 	st->st_size = ip->size;
 	st->st_uid = ip->uid;
@@ -464,8 +464,8 @@ int writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 		ip->size = off;
 
 		if (!S_ISCHR(ip->mode)){
-			ip->ctime = epoch_mktime();
-			ip->lmtime = epoch_mktime();
+			ip->atime = epoch_mktime();
+			ip->mtime = epoch_mktime();
 			iupdate(ip);
 		}
 	}

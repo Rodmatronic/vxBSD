@@ -176,8 +176,8 @@ static struct inode* create(char *path, short type, unsigned int dev){
 	ip->dev = dev;
 	ip->mode = type;
 	ip->nlink = 1;
-	ip->ctime = epoch_mktime();
-	ip->lmtime = epoch_mktime();
+	ip->atime = epoch_mktime();
+	ip->mtime = epoch_mktime();
 	ip->uid = myproc()->uid;
 	ip->gid = myproc()->gid;
 	iupdate(ip);
@@ -313,7 +313,7 @@ int sys_open(char * path, mode_t omode, mode_t mode){
 
 	if ((f = file_alloc()) == 0 || (fd = fdalloc(f)) < 0){
 		if (f){
-			ip->lmtime = epoch_mktime();
+			ip->mtime = epoch_mktime();
 			file_close(f);
 		}
 		iunlockput(ip);
@@ -368,7 +368,7 @@ int sys_creat(char * path, int mode){
 
 	if ((f=file_alloc())==0 || (fd=fdalloc(f))<0){
 		if (f){
-			ip->lmtime=epoch_mktime();
+			ip->mtime=epoch_mktime();
 			file_close(f);
 		}
 		iunlockput(ip);
@@ -739,8 +739,8 @@ int sys_utime(char * path){
 
 	ilock(ip);
 	now = epoch_mktime();
-	ip->ctime = now;
-	ip->lmtime = now;
+	ip->atime = now;
+	ip->mtime = now;
 	iupdate(ip);
 	iunlockput(ip);
 	end_op();
@@ -2434,13 +2434,13 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	stxbuf.stx_ino = st.st_ino;
 	stxbuf.stx_size = st.st_size;
 	stxbuf.stx_blocks = (st.st_size + BSIZE -1) / BSIZE;
-	stxbuf.stx_ctime.tv_sec = st.st_ctime;
+	stxbuf.stx_ctime.tv_sec = st.st_atime;
 	stxbuf.stx_ctime.tv_nsec = 0;
-	stxbuf.stx_mtime.tv_sec = st.st_lmtime;
+	stxbuf.stx_mtime.tv_sec = st.st_mtime;
 	stxbuf.stx_mtime.tv_nsec = 0;
-	stxbuf.stx_btime.tv_sec = st.st_ctime;
+	stxbuf.stx_btime.tv_sec = st.st_atime;
 	stxbuf.stx_btime.tv_nsec = 0;
-	stxbuf.stx_atime.tv_sec = st.st_lmtime;
+	stxbuf.stx_atime.tv_sec = st.st_mtime;
 	stxbuf.stx_atime.tv_nsec = 0;
 	stxbuf.stx_dev_major = MAJOR(ip->dev);
 	stxbuf.stx_dev_minor = MINOR(ip->dev);
