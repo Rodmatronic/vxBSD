@@ -70,16 +70,17 @@ void ps2_mouse_interrupt(void){
 /**
  * available rates 10, 20, 40, 60, 80, 100, 200
  */
+// TODO: fix me
 void set_mouse_rate(uint8_t rate) {
     uint8_t status;
 
-    outb(MOUSE_DATA_PORT, MOUSE_CMD_SAMPLE_RATE);
+    mouse_write(MOUSE_CMD_SAMPLE_RATE);
     status = mouse_read();
     if(status != MOUSE_ACKNOWLEDGE) {
         printf("error: failed to send mouse sample rate command\n");
         return;
     }
-    outb(MOUSE_DATA_PORT, rate);
+    mouse_write(rate);
     status = mouse_read();
     if(status != MOUSE_ACKNOWLEDGE) {
         printf("error: failed to send mouse sample rate data\n");
@@ -105,19 +106,14 @@ int ps2_mouse_probe(void){
     mouse_write(MOUSE_CMD_SET_DEFAULTS);
     mouse_read();  // ACK
 
-    // we are intellimouse babyy
-    set_mouse_rate(200);
-    set_mouse_rate(100);
-    set_mouse_rate(80);
+    // would support intellimouse, but breaks the rate right now.
+    //set_mouse_rate(200);
+    //set_mouse_rate(100);
+    //set_mouse_rate(80);
     mouse_write(0xF2);  // device ID
     mouse_read();   // ACK
-    uint8_t id = mouse_read();
-
-    if (id == MOUSE_ID_INTELLIMOUSE) {
-        mouse_packet_size = 4;
-    } else {
-        mouse_packet_size = 3;
-    }
+    mouse_read();
+    mouse_packet_size = 3;
 
     mouse_write(MOUSE_CMD_ENABLE_PACKET_STREAMING);
     mouse_read();  // ACK
