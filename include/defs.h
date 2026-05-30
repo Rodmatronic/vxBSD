@@ -236,6 +236,7 @@ char*           strncpy(char*, const char*, int);
 
 // sys.c
 void		ctrl_alt_del(void);
+int         verify_fd(int);
 
 // syscall.c
 int		argint(int, int*);

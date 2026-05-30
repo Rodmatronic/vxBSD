@@ -43,7 +43,7 @@ extern int bootdev;
 
 // On-disk inode structure
 struct dinode {
-	short mode;		// File type
+	unsigned int mode;	// File type
 	unsigned int atime;	// last access time
 	unsigned int mtime;	// last modification time
 	short dev;		// Device's MAJOR/MINOR'

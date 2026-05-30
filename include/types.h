@@ -4,7 +4,7 @@
 #define _Int64 long long
 #define true 1
 #define false 0
-
+#define NULL ((void *)0)
 #define	UINTPTR_MAX		0xffffffffUL
 
 #ifndef	SIZE_MAX

@@ -4,6 +4,7 @@
 #include <sleeplock.h>
 #include <spinlock.h>
 #include <fs.h>
+#include <socket.h>
 
 struct file {
 	enum { FD_NONE, FD_PIPE, FD_INODE } type;
@@ -26,8 +27,9 @@ struct inode {
 	unsigned int inum;	// Inode number
 	int ref;		// Reference count
 	struct sleeplock lock;	// protects everything below here
+	struct socket * socket;	// socket (if we are socket)
 	int valid;		// inode has been read from disk?
-	short mode;		// Inode's UNIX mode
+	unsigned int mode;	// Inode's UNIX mode
 	unsigned int atime;	// last access time
 	unsigned int mtime;	// last modification time
 	short dev;	// Device's Major/Minor (if we are a device)

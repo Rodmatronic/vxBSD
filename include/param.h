@@ -14,3 +14,5 @@
 #define NGROUPS		32
 #define NOGROUP		(-1)
 #define NMOUNT		64
+#define NSOCKETS	128
+#define NPROTO      16

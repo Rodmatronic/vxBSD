@@ -23,6 +23,7 @@
 #include <major.h>
 #include <memlayout.h>
 #include <poll.h>
+#include <socket.h>
 
 char KERN_NODENAME[65] = "localhost";
 char KERN_DOMAIN[65] = "domainname";
@@ -1440,24 +1441,25 @@ int sys_fchown(int fd, uid_t owner, gid_t group){
 	return 0;
 }
 
+int sys_socket(int, int, int);
+
 int sys_socketcall(int call, unsigned long * args){
-	return 0;
 	switch(call){
 		case 0:
 			printf("sys_socket\n");
-			break;
+			return sys_socket(args[0], args[1], args[2]);
 		case 1:
 			printf("sys_bind\n");
 			break;
 		case 2:
 			printf("sys_connect\n");
-			break;
+			return socket_connect((int)(args[0]), (struct sockaddr *)(args[1]), (int)(args[2]));
 		case 3:
 			printf("sys_listen\n");
 			break;
 		case 4:
 			printf("sys_accept\n");
-			break;
+			return socket_accept((int)(args[0]), (struct sockaddr *)(args[1]), (int *)(args[2]));
 		case 5:
 			printf("sys_getsockname\n");
 			break;
@@ -2390,8 +2392,25 @@ int sys_pipe2(int * fd){
 	return sys_pipe(fd);
 }
 
-int sys_socket(void){
-	return -ENOSYS;
+int sys_socket(int domain, int type, int protocol){
+	int fd;
+	struct socket * sock;
+	struct file * file;
+
+	if ((file = file_alloc()) == 0 || (fd = fdalloc(file)) < 0){
+		if (file)
+			file_close(file);
+		return -EBADF;
+	}
+	if (!(sock = sock_alloc(1))){
+		printf("socket: no more sockets\n");
+		file_close(file);
+		return -EAGAIN;
+	}
+	printf("%s wants a socket, given %d\n", myproc()->name, fd);
+	file->readable = 1;
+	file->writable = 1;
+	return fd;
 }
 
 int sys_getsockopt(void){
