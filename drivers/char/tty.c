@@ -4,6 +4,7 @@
 
 #include <types.h>
 #include <defs.h>
+#include <file.h>
 #include <fs.h>
 #include <memlayout.h>
 #include <proc.h>
@@ -13,6 +14,7 @@
 #include <errno.h>
 #include <term8x16.h>
 #include <screen.h>
+#include <fcntl.h>
 
 int active_tty = 1;	// default tty of 1
 struct tty ttys[NTTYS];
@@ -370,6 +372,10 @@ int ttyread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 				debug("TTY read interrupted with %d\n", p->sigpending);
 				release(&tty->lock);
 				return -EINTR;
+			}
+			if (ip->flags & O_NONBLOCK){
+				release(&tty->lock);
+				return -EAGAIN;
 			}
 			sleep(&tty->input_r, &tty->lock);
 		}

@@ -334,7 +334,7 @@ int sys_open(char * path, mode_t omode, mode_t mode){
 	f->ip = ip;
 	f->readable = !(omode & O_WRONLY);
 	f->writable = (omode & O_WRONLY) || (omode & O_RDWR);
-	f->flags = omode;
+	f->ip->flags = omode;
 	return fd;
 }
 
@@ -1104,12 +1104,12 @@ int sys_fcntl(int fd, int cmd, int arg){
 			return -EMFILE;
 
 		case F_GETFL:
-			return file->flags;
+			return file->ip->flags;
 		case F_SETFL:
 			//if (arg & ~O_APPEND)
 			//	return -EPERM;
-			file->flags &= ~(O_APPEND |O_NONBLOCK);
-			file->flags |= arg & (O_APPEND |O_NONBLOCK);
+			file->ip->flags &= ~(O_APPEND |O_NONBLOCK);
+			file->ip->flags |= arg & (O_APPEND |O_NONBLOCK);
 			return 0;
 		case F_GETFD:
 			if (curproc->close_on_exec & (1 << fd))

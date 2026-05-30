@@ -339,6 +339,9 @@ struct vt_setactivate {
 #define         KD_TEXT1        0x03    /* obsolete */
 #define KDGETMODE       0x4B3B  /* get current mode */
 
+#define KDGKBMODE	0x4B44	/* gets current keyboard mode */
+#define KDSKBMODE	0x4B45	/* sets current keyboard mode */
+
 extern int ioctl_get_winsize(struct winsize *ws);
 extern int ioctl_get_termios(struct tty *tty, struct termios *termios);
 extern int ioctl_set_termios(struct tty *tty, struct termios *termios);

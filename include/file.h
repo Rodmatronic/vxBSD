@@ -14,7 +14,6 @@ struct file {
 	struct pipe *pipe;
 	struct inode *ip;
 	unsigned int off;
-	unsigned int flags;
 };
 
 /*
@@ -28,6 +27,7 @@ struct inode {
 	int ref;		// Reference count
 	struct sleeplock lock;	// protects everything below here
 	struct socket * socket;	// socket (if we are socket)
+	unsigned int flags;	// file flags
 	int valid;		// inode has been read from disk?
 	unsigned int mode;	// Inode's UNIX mode
 	unsigned int atime;	// last access time
