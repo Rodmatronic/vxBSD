@@ -101,7 +101,9 @@ struct proto_ops {
 };
 
 int socket_accept(int fd, struct sockaddr * upeer_sockaddr, int * upeer_addrlen);
+int socket_bind(int fd, struct sockaddr *umyaddr, int addrlen);
 int socket_connect(int fd, struct sockaddr * addr, int len);
-struct socket * sock_alloc(int wait);
 
+struct socket * sock_alloc(int wait);
+int socket_read(struct file *f, char *addr, int n);
 #endif

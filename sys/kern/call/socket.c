@@ -30,16 +30,16 @@ struct socket * sock_alloc(int wait){
                 sock->data = NULL;
                 sock->conn = NULL;
                 sock->iconn = NULL;
-
+                sock->flags = SO_ACCEPTCON;
                 if (!(f = file_alloc())){
-                    if (f)
-                        file_close(f);
                     printf("sock_alloc: no more files\n");
                     sock->state = SS_FREE;
                     return NULL;
                 }
+                f->ip = NULL;
                 f->readable = 1;
                 f->writable = 1;
+                f->type = FD_SOCKET;
                 SOCK_INODE(sock) = f->ip;
                 SOCK_INODE(sock)->mode = S_IFSOCK;
                 SOCK_INODE(sock)->uid = myproc()->euid;
@@ -63,7 +63,7 @@ struct socket * sockfd_lookup(int fd){
 int socket_connect(int fd, struct sockaddr * addr, int len){
     struct socket * sock;
 
-    printf("[%d] net: connecting socket %d\n", myproc()->pid ,fd);
+    printf("[%d] net: connecting socket %d\n", myproc()->pid, fd);
 
     if (!(sock = sockfd_lookup(fd)))
         return -ENOTSOCK;
@@ -81,20 +81,46 @@ int socket_connect(int fd, struct sockaddr * addr, int len){
     return 0;
 }
 
-int socket_accept(int fd, struct sockaddr * upeer_sockaddr, int * upeer_addrlen){
-   // struct file *file = myproc()->ofile[fd];
+int socket_bind(int fd, struct sockaddr *umyaddr, int addrlen){
+    struct socket * sock;
+   // int i;
 
-    //if (verify_fd(fd))
-        //return -EBADF;
+    printf ("socket_bind: fd %d\n", fd);
+
+    if (verify_fd(fd))
+        return -EBADF;
+
+    if (!(sock = sockfd_lookup(fd)))
+        return -ENOTSOCK;
+    return 0;
+}
+
+int socket_accept(int fd, struct sockaddr * upeer_sockaddr, int * upeer_addrlen){
+    struct socket *sock, *newsock;
 
     printf("[%d] net: accepting socket %d\n", myproc()->pid, fd);
-    //if (file->sock->state != SS_UNCONNECTED){
-    //    return -EINVAL;
-    //}
-    /*if (!(file->sock->flags & SO_ACCEPTCON)){
+
+    if (!(sock = sockfd_lookup(fd)))
+        return -ENOTSOCK;
+
+    if (sock->state != SS_UNCONNECTED){
         return -EINVAL;
-    }*/
+    }
+    if (!(newsock = sock_alloc(0))) {
+        printf("NET: sock_accept: no more sockets\n");
+        return(-EAGAIN);
+    }
+    newsock->type = sock->type;
+    newsock->ops = sock->ops;
+    if (!(sock->flags & SO_ACCEPTCON)){
+        printf("sock_accept: socket is not accepting connections\n");
+        return -EINVAL;
+    }
     return fd;
+}
+
+int socket_read(struct file *f, char *addr, int n){
+    return n;
 }
 
 void socket_init(void){

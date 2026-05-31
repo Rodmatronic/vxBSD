@@ -127,6 +127,8 @@ int file_read(struct file *f, char *addr, int n){
 		return -EACCES;
 	if (f->type == FD_PIPE)
 		return piperead(f->pipe, addr, n);
+	if (f->type == FD_SOCKET)
+		return socket_read(f, addr, n);
 	if (f->type == FD_INODE){
 		ilock(f->ip);
 		if (S_ISDIR(f->ip->mode)){

@@ -1445,65 +1445,67 @@ int sys_socket(int, int, int);
 
 int sys_socketcall(int call, unsigned long * args){
 	switch(call){
-		case 0:
-			printf("sys_socket\n");
-			return sys_socket(args[0], args[1], args[2]);
 		case 1:
-			printf("sys_bind\n");
-			break;
+			debug("sys_socket\n");
+			return sys_socket(args[0], args[1], args[2]);
 		case 2:
-			printf("sys_connect\n");
-			return socket_connect((int)(args[0]), (struct sockaddr *)(args[1]), (int)(args[2]));
+			debug("sys_bind\n");
+			return socket_bind((int)(args[0]), (struct sockaddr *)(args[1]), (int)(args[2]));
 		case 3:
-			printf("sys_listen\n");
-			break;
+			debug("sys_connect\n");
+			return socket_connect((int)(args[0]), (struct sockaddr *)(args[1]), (int)(args[2]));
 		case 4:
-			printf("sys_accept\n");
-			return socket_accept((int)(args[0]), (struct sockaddr *)(args[1]), (int *)(args[2]));
-		case 5:
-			printf("sys_getsockname\n");
+			debug("sys_listen\n");
 			break;
+		case 5:
+			debug("sys_accept\n");
+			return socket_accept((int)(args[0]), (struct sockaddr *)(args[1]), (int *)(args[2]));
 		case 6:
-			printf("sys_getpeername\n");
+			debug("sys_getsockname\n");
 			break;
 		case 7:
-			printf("sys_socketpair\n");
+			debug("sys_getpeername\n");
 			break;
 		case 8:
-			printf("sys_send\n");
+			debug("sys_socketpair\n");
 			break;
 		case 9:
-			printf("sys_recv\n");
+			debug("sys_send\n");
 			break;
 		case 10:
-			printf("sys_sendto\n");
+			debug("sys_recv\n");
 			break;
 		case 11:
-			printf("sys_recvfrom\n");
+			debug("sys_sendto\n");
 			break;
 		case 12:
-			printf("sys_shutdown\n");
+			debug("sys_recvfrom\n");
 			break;
 		case 13:
-			printf("sys_setsockopt\n");
+			debug("sys_shutdown\n");
 			break;
 		case 14:
-			printf("sys_getsockopt\n");
+			debug("sys_setsockopt\n");
+			return 0;
 			break;
 		case 15:
-			printf("sys_sendmsg\n");
+			debug("sys_getsockopt\n");
+			return 0;
 			break;
 		case 16:
-			printf("sys_recvmsg\n");
+			debug("sys_sendmsg\n");
 			break;
 		case 17:
-			printf("sys_accept4\n");
+			debug("sys_recvmsg\n");
 			break;
 		case 18:
-			printf("sys_recvmmsg\n");
+			debug("sys_accept4\n");
 			break;
 		case 19:
-			printf("sys_sendmmsg\n");
+			debug("sys_recvmmsg\n");
+			break;
+		case 20:
+			debug("sys_sendmmsg\n");
 			break;
 		default:
 			return -EINVAL;
@@ -2393,23 +2395,21 @@ int sys_pipe2(int * fd){
 }
 
 int sys_socket(int domain, int type, int protocol){
-	int fd;
 	struct socket * sock;
 	struct file * file;
+	int fd;
 
-	if ((file = file_alloc()) == 0 || (fd = fdalloc(file)) < 0){
-		if (file)
-			file_close(file);
-		return -EBADF;
-	}
 	if (!(sock = sock_alloc(1))){
 		printf("socket: no more sockets\n");
-		file_close(file);
 		return -EAGAIN;
 	}
+	file = SOCK_INODE(sock)->file;
+	if ((fd = fdalloc(file)) < 0){
+		sock->state = SS_FREE;
+		file_close(file);
+		return -EBADF;
+	}
 	printf("%s wants a socket, given %d\n", myproc()->name, fd);
-	file->readable = 1;
-	file->writable = 1;
 	return fd;
 }
 

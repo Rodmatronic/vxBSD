@@ -7,7 +7,7 @@
 #include <socket.h>
 
 struct file {
-	enum { FD_NONE, FD_PIPE, FD_INODE } type;
+	enum { FD_NONE, FD_PIPE, FD_INODE, FD_SOCKET } type;
 	int ref; // reference count
 	char readable;
 	char writable;
@@ -27,6 +27,7 @@ struct inode {
 	int ref;		// Reference count
 	struct sleeplock lock;	// protects everything below here
 	struct socket * socket;	// socket (if we are socket)
+	struct file * file;	// used for sockets
 	unsigned int flags;	// file flags
 	int valid;		// inode has been read from disk?
 	unsigned int mode;	// Inode's UNIX mode
