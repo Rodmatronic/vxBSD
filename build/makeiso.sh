@@ -10,10 +10,9 @@ cat > "${iso_dir}/boot/grub/grub.cfg" <<EOF
 set timeout=0
 
 menuentry "${kernel} at ${makeiso_kernel}" {
-    multiboot2 ${makeiso_kernel}
-    clear
+    multiboot2 ${makeiso_kernel} root=hd0
     boot
-    echo 'Failed to boot ${makeiso_kernel}.'
+    echo "Failed to boot ${makeiso_kernel}."
 }
 EOF
 

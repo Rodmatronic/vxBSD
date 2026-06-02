@@ -148,7 +148,7 @@ int         ps2mousewrite(int minor, struct inode *ip, char *src, int n, uint32_
 
 
 // multiboot.c
-extern char *	cmdline;
+extern char	cmdline[256];
 void		multiboot_init(unsigned long);
 void		set_memlimit(void);
 struct multiboot_tag_framebuffer * get_framebuffer(void);

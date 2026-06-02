@@ -6,7 +6,7 @@
 
 unsigned int mbi_addr;
 unsigned int mbi_size;
-char * cmdline;
+char cmdline[256];
 uint32_t total_mem;
 
 void * modget(int type){
@@ -103,6 +103,7 @@ void multiboot_init(unsigned long addr){
 	debug("framebuffer bpp: %d\n", framebuffer_tag->common.framebuffer_bpp);
 	debug("framebuffer type: %d\n", framebuffer_tag->common.framebuffer_type);
 	mbi_size = *(unsigned int *)mbi_addr;
+
 	multiboot_cmdline = (struct multiboot_tag_string *)modget(MULTIBOOT_TAG_TYPE_CMDLINE);
-	cmdline = (char*)multiboot_cmdline->string;
+	memmove(cmdline, multiboot_cmdline->string, strlen(multiboot_cmdline->string));
 }
