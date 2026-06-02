@@ -16,8 +16,8 @@ struct module modules[] = {
     {"isa", ARCH_I386, pic_probe, pic_extra, "pic"},
     {"isa", ARCH_I386, ide_probe, ide_extra, "hd"},
     {"isa", ARCH_I386, uart_probe, uart_extra, "com"},
-    {"isa", ARCH_I386, kbd_probe, kbd_extra, "kbd"},
-    {"isa", ARCH_I386, ps2_mouse_probe, ps2_mouse_extra, "psaux"},
+    {"isa", ARCH_I386, kbd_probe, kbd_extra, "ps2kbd"},
+    {"isa", ARCH_I386, ps2_mouse_probe, ps2_mouse_extra, "ps2mouse"},
     {0, 0, 0, 0, 0}
 };
 

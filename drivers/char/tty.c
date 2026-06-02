@@ -317,7 +317,7 @@ void tty_putc(struct tty *tty, int c){
 	// TODO: If this is a PTY, write to master side
 }
 
-int ttywrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
+int tty_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	struct tty *tty;
 	struct proc * p = myproc();
 	int target;
@@ -342,7 +342,7 @@ int ttywrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	return n;
 }
 
-int ttyread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+int tty_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	struct tty *tty;
 	struct proc * p = myproc();
 	int target;

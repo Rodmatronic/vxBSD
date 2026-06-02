@@ -11,6 +11,7 @@
 #include <errno.h>
 #include <buf.h>
 #include <major.h>
+#include <devices.h>
 
 struct {
 	struct spinlock lock;
@@ -21,38 +22,23 @@ void file_init(void){
 	initlock(&ftable.lock, "ftable");
 }
 
-int badwrite(int minor, struct inode *ip, char *buf, int nm, uint32_t off) { return -1; }
-int badread(int minor, struct inode *ip, char *buf, int n, uint32_t off) { return -1; }
-
-extern int memread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
-extern int memwrite(int minor, struct inode *ip, char *dst, int n, uint32_t off);
-extern int ide0read(int minor, struct inode *ip, char *dst, int n, uint32_t off);
-extern int ide0write(int minor, struct inode *ip, char *src, int n, uint32_t off);
-extern int ttyread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
-extern int ttywrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
-extern int ttyauxread(int minor, struct inode *ip, char *src, int n, uint32_t off);
-extern int ttyauxwrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
-extern int randomread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
-extern int randomwrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
-extern int serialread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
-extern int serialwrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
-extern int screenread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
-extern int screenwrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
+int bad_write(int minor, struct inode *ip, char *buf, int nm, uint32_t off) { return -1; }
+int bad_read(int minor, struct inode *ip, char *buf, int n, uint32_t off) { return -1; }
 
 struct device_inode_table device_inode_table[NDEV] = {
-	[HD_MAJOR] = {ide0read, ide0write},
-	[FLOPPY_MAJOR] = {badread, badwrite},
-	[PCI_MAJOR] = {badread, badwrite},
-	[MEM_MAJOR] = {memread, memwrite},
-	[TTY_MAJOR] = {ttyread, ttywrite},
-	[PTTY_MAJOR] = {badread, badwrite},
-	[KLOG_MAJOR] = {badread, badwrite},
-	[DISPLAY_MAJOR] = {screenread, screenwrite},
-	[SERIAL_MAJOR] = {serialread, serialwrite},
-	[MOUSE_MAJOR] = {ps2mouseread, ps2mousewrite},
-	[NVRAM_MAJOR] = {badread, badwrite},
-	[RANDOM_MAJOR] = {randomread, randomwrite},
-	[USB_MAJOR] = {badread, badwrite},
+	[HD_MAJOR] = {ide_read, ide_write},
+	[FLOPPY_MAJOR] = {bad_read, bad_write},
+	[PCI_MAJOR] = {bad_read, bad_write},
+	[MEM_MAJOR] = {mem_read, mem_write},
+	[TTY_MAJOR] = {tty_read, tty_write},
+	[PTTY_MAJOR] = {bad_read, bad_write},
+	[KLOG_MAJOR] = {bad_read, bad_write},
+	[DISPLAY_MAJOR] = {screen_read, screen_write},
+	[SERIAL_MAJOR] = {serial_read, serial_write},
+	[MOUSE_MAJOR] = {ps2_mouse_read, ps2_mouse_write},
+	[NVRAM_MAJOR] = {bad_read, bad_write},
+	[RANDOM_MAJOR] = {entropy_read, entropy_write},
+	[USB_MAJOR] = {bad_read, bad_write},
 };
 
 // Allocate a file structure.

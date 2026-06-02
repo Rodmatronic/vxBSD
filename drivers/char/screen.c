@@ -11,14 +11,14 @@
 #include <memlayout.h>
 #include <screen.h>
 
-int screenread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+int screen_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
     switch (minor){
         default:
             return -ENXIO;
     }
 }
 
-int screenwrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
+int screen_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
     uint32_t addr;
     switch (minor){
         case 0: // Framebuffer display 0

@@ -8,14 +8,14 @@
 #include <uart.h>
 
 // TODO
-int serialread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+int serial_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
     switch (minor){
         default:
             return -ENXIO;
     }
 }
 
-int serialwrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
+int serial_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
     struct proc * p = myproc();
     int com = num_to_uart(minor);
     for (int i = 0; i < n; i++){

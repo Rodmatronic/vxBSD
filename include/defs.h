@@ -143,8 +143,8 @@ extern int  sigio_rec;
 void        ps2_mouse_extra(void);
 int         ps2_mouse_probe(void);
 void        ps2_mouse_interrupt(void);
-int         ps2mouseread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
-int         ps2mousewrite(int minor, struct inode *ip, char *src, int n, uint32_t off);
+int         ps2_mouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off);
+int         ps2_mouse_write(int minor, struct inode *ip, char *src, int n, uint32_t off);
 
 
 // multiboot.c

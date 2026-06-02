@@ -198,7 +198,7 @@ int ide_block_read(int minor, struct buf *b){
 	return ide_block_write(minor, b);
 }
 
-int ide0read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+int ide_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	struct buf *bp;
 	int bytes_read = 0;
 
@@ -219,7 +219,7 @@ int ide0read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	return bytes_read;
 }
 
-int ide0write(int minor, struct inode *ip, char *src, int n, uint32_t off){
+int ide_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	struct buf *bp;
 	int tot = 0;
 

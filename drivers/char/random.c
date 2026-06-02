@@ -45,7 +45,7 @@ int entropy(char *dst, int n){
 	return n;
 }
 
-int randomread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+int entropy_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	switch (minor){
 		case 0: // random/urandom
 			return entropy(dst, n);
@@ -54,7 +54,7 @@ int randomread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	}
 }
 
-int randomwrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
+int entropy_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	switch (minor){
 		case 0: // random/urandom
 			return n;	// the number should be added to the entropy pool, but whatever

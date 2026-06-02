@@ -10,7 +10,7 @@
 #include <errno.h>
 #include <memlayout.h>
 
-int memread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+int mem_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	switch (minor){
 		case 0: // mem
 			if (off + n > PHYSTOP)
@@ -37,7 +37,7 @@ int memread(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	}
 }
 
-int memwrite(int minor, struct inode *ip, char *src, int n, uint32_t off){
+int mem_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	switch (minor){
 		case 0: // mem
 			if (!suser())
