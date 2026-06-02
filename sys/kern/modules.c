@@ -4,6 +4,7 @@
 #include <config.h>
 #include <modconfig.h>
 #include <isa_driver.h>
+#include <icons.h>
 
 /*
  * Module Communications
@@ -29,7 +30,9 @@ void module_scan_init(void){
         if (modules[i].arch == ARCH || modules[i].arch == ARCH_GENERIC){
             number = modules[i].probe();
             if (number > -1){
-                printf("%s%d at %s", modules[i].name, number, modules[i].parent);
+                printf("    %s%d at %s", modules[i].name, number,
+                modules[i].parent);
+                blit_to_screen(icon_module_add, 8, -1, ICON_WIDTH, ICON_HEIGHT);
                 if (modules[i].extra != 0)
                     modules[i].extra();
                 printf("\n");

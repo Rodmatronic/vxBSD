@@ -26,13 +26,13 @@ int main(uint32_t addr){
 	fb = get_framebuffer();
 	screen_init(fb);
 	kinit1(end, P2V(4*1024*1024));	// phys page allocator
+	trap_init();	// Trap vectors
 	kvm_alloc();	// Kernel page table
 	printf(banner);
 	printf("kernel command-line: %s\n", cmdline);
 	printf("real mem = %d (%dM)\n", total_mem, total_mem / 1048576 + 2);
 	time_init();	// Set up unix date&time
 	segment_init();	// Segment descriptors
-	trap_init();	// Trap vectors
 
 	printf("checking devices and configuration...\n");
 	module_scan_init();

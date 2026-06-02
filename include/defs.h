@@ -154,6 +154,7 @@ void		set_memlimit(void);
 struct multiboot_tag_framebuffer * get_framebuffer(void);
 // misc.c
 void        arch_to_name(int, char *);
+void        blit_to_screen(int image[], int x, int y, uint32_t width, uint32_t height);
 
 // mp.c
 extern int      ismp;

@@ -98,7 +98,6 @@ void trap(struct trapframe *tf){
 		ticks++;
 		wakeup(&ticks);
 		release(&tickslock);
-		interrupt_eoi();
 		update_itimers();
 		if (p && (tf->cs&3) == DPL_USER){
 			if (p->alarmticks > 0){
@@ -113,31 +112,25 @@ void trap(struct trapframe *tf){
 		break;
 	case T_IRQ0 + IRQ_IDE:
 		ide_interrupt();
-		interrupt_eoi();
 		break;
 	case T_IRQ0 + IRQ_IDE+1:
 		// Bochs generates spurious IDE1 interrupts.
 		break;
 	case T_IRQ0 + IRQ_KBD:
 		kbd_interrupt(0);
-		interrupt_eoi();
 		break;
 	case T_IRQ0 + IRQ_MOUSE:
 		ps2_mouse_interrupt();
-		interrupt_eoi();
 		break;
 	case T_IRQ0 + IRQ_COM2_4:
 		//uart_interrupt_2_4();
-		interrupt_eoi();
 		break;
 	case T_IRQ0 + IRQ_COM1_3:
 		//uart_interrupt_1_3();
-		interrupt_eoi();
 		break;
 	case T_IRQ0 + 7:
 	case T_IRQ0 + IRQ_SPURIOUS:
 		printf("warning: spurious interrupt at 0x%x:0x%x\n", tf->cs, tf->eip);
-		interrupt_eoi();
 		break;
 
 	default:
@@ -154,6 +147,7 @@ void trap(struct trapframe *tf){
 		p->sigpending |= (1 << SIGSEGV);
 		dosignal();
 	}
+	interrupt_eoi();
 
 	// Force process exit if it has been killed and is in user space.
 	// (If it is still executing in the kernel, let it keep running
