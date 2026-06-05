@@ -28,22 +28,25 @@ int do_mmap(struct file * file, uint32_t addr, uint32_t length, uint32_t prot, u
 
     if (file != 0 && !(flags & MAP_ANONYMOUS)){
         ilock(file->ip);
-        if (MAJOR(file->ip->dev)!= DISPLAY_MAJOR){
+
+        // fbdev requires special memory access
+        if (MAJOR(file->ip->dev) == DISPLAY_MAJOR){
+            p->sz = PGROUNDUP(p->sz);
+            uint32_t framebuffer = real_framebuffer_address;
+            uint32_t vstart = p->sz;
+            if (mappages(p->pgdir, (void*)p->sz, length, framebuffer, PTE_W | PTE_U | PTE_D)){
+                iunlock(file->ip);
+                return -ENOMEM;
+            }
+
+            p->sz = p->sz + length;
+            switchuvm(p);
+            iunlock(file->ip);
+            return vstart;
+        } else {
             iunlock(file->ip);
             return -EINVAL;
         }
-        p->sz = PGROUNDUP(p->sz);
-        uint32_t framebuffer = real_framebuffer_address;
-        uint32_t vstart = p->sz;
-        if (mappages(p->pgdir, (void*)p->sz, length, framebuffer, PTE_W | PTE_U | PTE_D)){
-            iunlock(file->ip);
-            return -ENOMEM;
-        }
-
-        p->sz = p->sz + length;
-        switchuvm(p);
-        iunlock(file->ip);
-        return vstart;
     }
 
     p->sz = PGROUNDUP(p->sz);
