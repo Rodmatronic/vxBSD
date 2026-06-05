@@ -1456,7 +1456,7 @@ int sys_socketcall(int call, unsigned long * args){
 			return socket_connect((int)(args[0]), (struct sockaddr *)(args[1]), (int)(args[2]));
 		case 4:
 			debug("sys_listen\n");
-			break;
+			return 0;
 		case 5:
 			debug("sys_accept\n");
 			return socket_accept((int)(args[0]), (struct sockaddr *)(args[1]), (int *)(args[2]));
