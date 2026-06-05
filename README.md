@@ -1,2 +1,2 @@
 # vxBSD
-forkof my kernel with bsd modules
+Personal fork of Trinix with module BSDOS/386BSD-like module system
