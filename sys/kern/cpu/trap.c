@@ -67,6 +67,7 @@ void idt_init(void){
 
 void interrupt_eoi(void){
 	outb(0x20, 0x20);	// End-Of-Interrupt command
+	outb(0xA0, 0x20);	// End-Of-Interrupt to slave
 }
 
 void trap(struct trapframe *tf){
