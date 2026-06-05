@@ -36,7 +36,6 @@ struct socket * sock_alloc(int wait){
                     sock->state = SS_FREE;
                     return NULL;
                 }
-                f->ip = NULL;
                 f->readable = 1;
                 f->writable = 1;
                 f->type = FD_SOCKET;
