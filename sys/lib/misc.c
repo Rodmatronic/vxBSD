@@ -19,7 +19,7 @@ void arch_to_name(int arch, char * string){
     }
 }
 
-void blit_to_screen(int image[], int x, int y, uint32_t width, uint32_t height){
+void image_blit(int image[], int x, int y, uint32_t width, uint32_t height){
     int i = 0;
 
     if (y == -1){

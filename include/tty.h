@@ -35,8 +35,6 @@ struct tty {
 	int attached_console;	// VGA or PTY (unused for now)
 	struct termios termios;	// TTY specific termios struct
 	struct spinlock lock;	// TTY lock
-	char buffer[0x3FFF];	// Buffer for text
-	int head;	// Where in the buffer are we?
 
 	enum {
 		ANSI_NORMAL,

@@ -32,7 +32,6 @@ struct device_inode_table device_inode_table[NDEV] = {
 	[MEM_MAJOR] = {mem_read, mem_write},
 	[TTY_MAJOR] = {tty_read, tty_write},
 	[PTTY_MAJOR] = {bad_read, bad_write},
-	[KLOG_MAJOR] = {bad_read, bad_write},
 	[DISPLAY_MAJOR] = {screen_read, screen_write},
 	[SERIAL_MAJOR] = {serial_read, serial_write},
 	[MOUSE_MAJOR] = {ps2_mouse_read, ps2_mouse_write},
