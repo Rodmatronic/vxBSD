@@ -14,6 +14,7 @@ struct file {
 	struct pipe *pipe;
 	struct inode *ip;
 	unsigned int off;
+	char path[64];	// HACK: should be DIRSIZ.
 };
 
 /*

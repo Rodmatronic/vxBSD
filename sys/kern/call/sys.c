@@ -33,29 +33,16 @@ char KERN_DOMAIN[65] = "domainname";
  */
 static int C_A_D = 1;
 
-int permission(struct inode * inode,int mask){
-	int mode = inode->mode;
-	struct proc * p = myproc();
-
-	if (p->euid == inode->uid)
-		mode >>= 6;
-	else if (p->egid == inode->gid)
-		mode >>= 3;
-	if (((mode & mask & 0007) == mask) || suser())
-		return 1;
-	return 0;
-}
-
 // Is the file descriptor valid?
-int verify_fd(int fd){
-	if (fd > NOFILE || fd < 0)
-		return -1;
-	return 0;
+bool verify_fd(int fd){
+	if (fd > NOFILE - 1 || fd < 0)
+		return false;
+	return true;
 }
 
 // Allocate a file descriptor for the given file.
 // Takes over file reference from caller on success.
-static int fdalloc(struct file *f){
+int fdalloc(struct file *f){
 	int fd;
 	struct proc *curproc = myproc();
 
@@ -136,21 +123,7 @@ int setregid(int rgid, int egid){
 	return 0;
 }
 
-// Is the directory dp empty except for "." and ".." ?
-static int isdirempty(struct inode *dp){
-	int off;
-	static struct dirent de;
-
-	for (off=2*sizeof(de); off<dp->size; off+=sizeof(de)){
-		if (readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
-			panic("isdirempty: readi");
-		if (de.d_ino != 0)
-			return 0;
-	}
-	return 1;
-}
-
-static struct inode* create(char *path, short type, unsigned int dev){
+struct inode* create(char *path, short type, unsigned int dev){
 
 	struct inode *ip, *dp;
 	char name[DIRSIZ];
@@ -240,107 +213,25 @@ int sys_fork(void){
 
 int sys_read(int fd, void * buf, size_t count){
 	struct file *file = myproc()->ofile[fd];
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 	return file_read(file, buf, count);
 }
 
 int sys_write(int fd, void * buf, size_t count){
 	struct file *file = myproc()->ofile[fd];
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 	return file_write(file, buf, count);
 }
 
 int sys_open(char * path, mode_t omode, mode_t mode){
-	struct file *f;
-	struct inode *ip;
-	struct proc *p = myproc();
-	int fd;
-
-	begin_op();
-
-	if (omode & O_CREAT){
-		ip = create(path, (S_IFREG | mode) & ~myproc()->umask, 0);
-		if (ip == 0){
-			end_op();
-			return -ENOENT;
-		}
-	} else {
-		if ((ip = namei(path)) == 0){
-			end_op();
-			return -ENOENT;
-		}
-		ilock(ip);
-	}
-
-	if (S_ISDIR(ip->mode) && (omode & O_WRONLY)){
-		iunlockput(ip);
-		end_op();
-		return -EISDIR;
-	}
-
-	if (S_ISCHR(ip->mode)){
-		if (MAJOR(ip->dev) == TTY_MAJOR){	// tty
-			if (p->leader && p->tty < 0){
-				p->tty = MINOR(ip->dev);
-
-				// oh boy. If an opened tty is 0, we need to find
-				// what tty this program actually wants. To do so,
-				// we walk through all open fds untill we find a
-				// valid tty.
-				if (p->tty == 0){
-					int target_tty = -1;
-					for (int i = 0; i < NOFILE; i++) {
-						struct file *f = p->ofile[i];
-						if (f && f->type == FD_INODE && f->ip && S_ISCHR(f->ip->mode) && MAJOR(f->ip->dev) == TTY_MAJOR && MINOR(f->ip->dev) != 0){
-							target_tty = MINOR(f->ip->dev);
-							break;
-						}
-					}
-					if (target_tty > 0)
-						p->tty = target_tty;
-					else
-						p->tty = active_tty;  // last resort fallback
-				}
-				debug("open console %d\n", p->tty);
-				ttys[p->tty].pgrp = myproc()->pgrp;
-			}
-		}
-	}
-
-	if (omode & O_TRUNC)
-		itrunc(ip);
-
-	if ((f = file_alloc()) == 0 || (fd = fdalloc(f)) < 0){
-		if (f){
-			ip->mtime = epoch_mktime();
-			file_close(f);
-		}
-		iunlockput(ip);
-		end_op();
-		return -1;
-	}
-
-	iunlock(ip);
-	if (omode & O_APPEND) {
-		f->off = ip->size;
-	} else {
-		f->off = 0;
-	}
-
-	end_op();
-	f->type = FD_INODE;
-	f->ip = ip;
-	f->readable = !(omode & O_WRONLY);
-	f->writable = (omode & O_WRONLY) || (omode & O_RDWR);
-	f->ip->flags = omode;
-	return fd;
+	return do_open(path, omode, mode);
 }
 
 int sys_close(int fd){
 	struct file *file = myproc()->ofile[fd];
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 	myproc()->ofile[fd] = 0;
 	file_close(file);
@@ -429,60 +320,7 @@ bad:
 }
 
 int sys_unlink(char * path){
-	struct inode *ip, *dp;
-	static struct dirent de;
-	char name[DIRSIZ];
-	uint32_t off;
-
-	begin_op();
-	if ((dp = nameiparent(path, name)) == 0){
-		end_op();
-		return -ENOENT;
-	}
-
-	ilock(dp);
-	if (!permission(dp, MAY_WRITE | MAY_EXEC)){
-		iunlockput(dp);
-		end_op();
-		return -EACCES;
-	}
-
-	// unlink cannot remove directories, even .. or .
-	if (namecmp(name, ".") == 0 || namecmp(name, "..") == 0){
-		iunlockput(dp);
-		end_op();
-		return -EISDIR;
-	}
-
-	if ((ip = dirlookup(dp, name, &off)) == 0){
-		iunlockput(dp);
-		end_op();
-		return -ENOENT;
-	}
-
-	ilock(ip);
-	if (ip->nlink < 1)
-		panic("unlink: nlink < 1");
-
-	if ((ip->mode & S_IFMT) == S_IFDIR){
-		iunlockput(ip);
-		iunlockput(dp);
-		end_op();
-		return -EISDIR;
-	}
-
-	memset(&de, 0, sizeof(de));
-	if (writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
-		panic("unlink: writei");
-
-	ip->nlink--;
-	iupdate(ip);
-	iupdate(dp);
-	iunlockput(ip);
-	iunlockput(dp);
-	end_op();
-
-	return 0;
+	return do_unlink(path);
 }
 
 int sys_execve(char * path, uint32_t uargv, uint32_t uenvp){
@@ -571,52 +409,11 @@ int sys_mknod(char * path, int mode, int dev){
 }
 
 int sys_chmod(char * path, mode_t mode){
-	struct inode *ip;
-
-	begin_op();
-	if ((ip = namei(path)) == 0) {
-		end_op();
-		return -ENOENT;
-	}
-
-	ilock(ip);
-	if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
-		iunlockput(ip);
-		end_op();
-		return -EACCES;
-	}
-	ip->mode = (ip->mode & ~0777) | (mode & 0777);
-	iupdate(ip);
-	iunlockput(ip);
-	end_op();
-
-	return 0;
+	return do_chmod(path, mode);
 }
 
 int sys_chown(char * path, uid_t owner, gid_t group){
-	struct inode *ip;
-
-	begin_op();
-	if ((ip = namei(path)) == 0) {
-		end_op();
-		return -ENOENT;
-	}
-
-	ilock(ip);
-	if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
-		iunlockput(ip);
-		end_op();
-		return -EACCES;
-	}
-
-	ip->uid = owner;
-	ip->gid = group;
-
-	iupdate(ip);
-	iunlockput(ip);
-	end_op();
-
-	return 0;
+	return do_chown(path, owner, group);
 }
 
 int sys_break(void){
@@ -630,7 +427,7 @@ int sys_stat(void){
 int sys_lseek(int fd, off_t offset, int whence){
 	struct file *file = myproc()->ofile[fd];
 
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 
 	if (file->type == FD_PIPE)
@@ -708,7 +505,7 @@ int sys_alarm(uint32_t ticks){
 int sys_fstat(int fd, struct stat * statbuf){
 	struct file *file = myproc()->ofile[fd];
 
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 
 	// Use memset to ensure padding is zeroed
@@ -757,37 +554,7 @@ int sys_gtty(void){
 }
 
 int sys_access(char * path, mode_t mode){
-	struct inode *ip;
-	int perm;
-	int uid = myproc()->uid;
-	int gid = myproc()->gid;
-
-	begin_op();
-
-	mode &= 0007;
-	ip = namei(path);
-	if (!ip) {
-		end_op();
-		return -EBADF;
-	}
-
-	ilock(ip);
-
-	perm = ip->mode & 0777;
-	if (uid == ip->uid)
-		perm >>= 6;
-	else if (gid == ip->gid)
-		perm >>= 3;
-
-	if ((perm & mode) == mode) {
-		iunlockput(ip);
-		end_op();
-		return 0;
-	}
-
-	iunlockput(ip);
-	end_op();
-	return -EACCES;
+	return do_access(path, mode);
 }
 
 int sys_nice(void){
@@ -899,7 +666,7 @@ int sys_rmdir(char * path){
 int sys_dup(int fd){
 	struct file *file = myproc()->ofile[fd];
 
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 
 	if ((fd=fdalloc(file)) < 0)
@@ -1017,7 +784,7 @@ int sys_ioctl(int fd, int req, void * arg){
 	struct proc * p = myproc();
 	int tty_num;
 
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 
 	tty_num = MINOR(file->ip->dev);
@@ -1084,7 +851,7 @@ int sys_fcntl(int fd, int cmd, int arg){
 	struct file *file = myproc()->ofile[fd];
 	struct proc *curproc = myproc();
 
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 
 	switch(cmd){
@@ -1164,7 +931,7 @@ int sys_dup2(int oldfd, int newfd){
 	struct file *f;
 	struct proc *p = myproc();
 
-	if (verify_fd(oldfd) || verify_fd(newfd))
+	if (verify_fd(oldfd) == false || verify_fd(newfd) == false)
 		return -EBADF;
 
 	if (oldfd < 0 || oldfd >= NOFILE || newfd < 0 || newfd >= NOFILE)
@@ -1398,47 +1165,19 @@ int sys_munmap(uint32_t addr, uint32_t size){
 int sys_fchmod(int fd, mode_t mode){
 	struct file *file = myproc()->ofile[fd];
 
-	begin_op();
-
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 
-	ilock(file->ip);
-	if (myproc()->uid != 0 && myproc()->uid != file->ip->uid) {
-		iunlock(file->ip);
-		end_op();
-		return -EACCES;
-	}
-	file->ip->mode = (file->ip->mode & ~0777) | (mode & 0777);
-	iupdate(file->ip);
-	iunlock(file->ip);
-	end_op();
-
-	return 0;
+	return do_chmod(file->path, mode);
 }
 
 int sys_fchown(int fd, uid_t owner, gid_t group){
 	struct file *file = myproc()->ofile[fd];
 
-	begin_op();
-
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 
-	ilock(file->ip);
-	if (myproc()->uid != 0 && myproc()->uid != file->ip->uid) {
-		iunlock(file->ip);
-		end_op();
-		return -EACCES;
-	}
-
-	file->ip->uid = owner;
-	file->ip->gid = group;
-
-	iupdate(file->ip);
-	iunlock(file->ip);
-	end_op();
-	return 0;
+	return do_chown(file->path, owner, group);
 }
 
 int sys_socket(int, int, int);
@@ -1447,19 +1186,19 @@ int sys_socketcall(int call, unsigned long * args){
 	switch(call){
 		case 1:
 			debug("sys_socket\n");
-			return sys_socket(args[0], args[1], args[2]);
+			return 0;
 		case 2:
 			debug("sys_bind\n");
-			return socket_bind((int)(args[0]), (struct sockaddr *)(args[1]), (int)(args[2]));
+			return 0;
 		case 3:
 			debug("sys_connect\n");
-			return socket_connect((int)(args[0]), (struct sockaddr *)(args[1]), (int)(args[2]));
+			return 0;
 		case 4:
 			debug("sys_listen\n");
-			break;
+			return 0;
 		case 5:
 			debug("sys_accept\n");
-			return socket_accept((int)(args[0]), (struct sockaddr *)(args[1]), (int *)(args[2]));
+			return 0;
 		case 6:
 			debug("sys_getsockname\n");
 			break;
@@ -1601,7 +1340,7 @@ int sys_fchdir(int fd){
 	struct file *file = myproc()->ofile[fd];
 	struct proc *curproc = myproc();
 
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 
 	ilock(file->ip);
@@ -1622,7 +1361,7 @@ int sys__llseek(int fd, unsigned long offset_high, unsigned long offset_low, uin
 	uint64_t offset;
 	uint64_t new_offset;
 
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 
 	if (file->type == FD_PIPE)
@@ -1659,7 +1398,7 @@ int sys_getdents(int fd, struct dirent *dp, size_t count){
 	int n = 0;
 	static struct dirent de;
 
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 
 	if (fd < 0 || fd >= NOFILE)
@@ -1712,7 +1451,7 @@ int sys_readv(int fd, uint32_t *vec, size_t count){
 	int i;
 	int total;
 
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 
 	total = 0;
@@ -1738,7 +1477,7 @@ int sys_writev(int fd, uint32_t * vec, size_t count){
 	int i;
 	int total;
 
-	if (verify_fd(fd))
+	if (verify_fd(fd) == false)
 		return -EBADF;
 
 	total = 0;
@@ -2007,7 +1746,7 @@ int sys_mmap2(uint32_t addr, uint32_t length, uint32_t prot, uint32_t flags, uin
 
 	if (!(flags & MAP_ANONYMOUS)){
 		file = myproc()->ofile[fd];
-		if (verify_fd(fd))
+		if (verify_fd(fd) == false)
 			return -EBADF;
 	}
 
@@ -2151,113 +1890,30 @@ int sys_clock_gettime(int clkid, struct timespec64 *utp){
 	return 0;
 }
 
+int sys_openat(int dirfd, char *path, int flags, mode_t mode){
+	char decoded_path[DIRSIZ];
+
+	if (at_decode_path(dirfd, path, decoded_path) == NULL)
+		return -EBADF;
+	return do_open(decoded_path, flags, mode);
+}
+
 int sys_fchownat(int dirfd, char * path, uid_t owner, gid_t group, int flags){
-	struct inode *ip;
-	struct file *f;
+	char decoded_path[DIRSIZ];
 
-	begin_op();
+	if (at_decode_path(dirfd, path, decoded_path) == NULL)
+		return -EBADF;
 
-	if (path[0] == '\0'){
-		if (verify_fd(dirfd))
-			return -EBADF;
-		f = myproc()->ofile[dirfd];
-		if (f == 0) {
-			return -EBADF;
-		}
-		ip = f->ip;
-		ip->ref++;
-	} else {
-		if ((ip = namei(path)) == 0){
-			return -ENOENT;
-		}
-	}
-
-	ilock(ip);
-	if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
-		iunlockput(ip);
-		end_op();
-		return -EACCES;
-	}
-
-	ip->uid = owner;
-	ip->gid = group;
-
-	iupdate(ip);
-	iunlockput(ip);
-	end_op();
-	return 0;
+	return do_chown(decoded_path, owner, group);
 }
 
 int sys_unlinkat(int dirfd, char * path, int flags){
-	struct inode *ip, *dp;
-	static struct dirent de;
-	char name[DIRSIZ];
-	uint32_t off;
-	struct file *f;
+	char decoded_path[DIRSIZ];
 
-	begin_op();
+	if (at_decode_path(dirfd, path, decoded_path) == NULL)
+		return -EBADF;
 
-	if (path[0] == '\0'){
-		if (verify_fd(dirfd))
-			return -EBADF;
-		f = myproc()->ofile[dirfd];
-		if (f == 0) {
-			return -EBADF;
-		}
-		ip = f->ip;
-		ip->ref++;
-	} else {
-		if ((ip = namei(path)) == 0){
-			return -ENOENT;
-		}
-	}
-
-	if ((dp = nameiparent(path, name)) == 0){
-		end_op();
-		return -ENOENT;
-	}
-
-	ilock(dp);
-	if (!permission(dp, MAY_EXEC | MAY_WRITE)){
-		iunlockput(dp);
-		end_op();
-		return -EACCES;
-	}
-
-	// Cannot unlink "." or "..".
-	if (namecmp(name, ".") == 0 || namecmp(name, "..") == 0){
-		iunlockput(dp);
-		end_op();
-		return -EISDIR;
-	}
-
-	if ((ip = dirlookup(dp, name, &off)) == 0){
-		iunlockput(dp);
-		end_op();
-		return -ENOENT;
-	}
-
-	ilock(ip);
-	if (ip->nlink < 1)
-		panic("unlink: nlink < 1");
-	if (((ip->mode & S_IFMT) == S_IFDIR)){
-		iunlockput(ip);
-		iunlockput(dp);
-		end_op();
-		return -EISDIR;
-	}
-
-	memset(&de, 0, sizeof(de));
-	if (writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
-		panic("unlink: writei");
-
-	ip->nlink--;
-	iupdate(ip);
-	iunlockput(ip);
-	iunlockput(dp);
-	end_op();
-
-	return 0;
+	return do_unlink(decoded_path);
 }
 
 /*
@@ -2312,78 +1968,19 @@ bad:
 }
 
 int sys_fchmodat(int dirfd, char * path, mode_t mode, int flags){
-	struct inode *ip;
-	struct file *f;
+	char decoded_path[DIRSIZ];
 
-	begin_op();
-
-	if (path[0] == '\0'){
-		if (verify_fd(dirfd))
-			return -EBADF;
-		f = myproc()->ofile[dirfd];
-		if (f == 0) {
-			return -EBADF;
-		}
-		ip = f->ip;
-		ip->ref++;
-	} else {
-		if ((ip = namei(path)) == 0){
-			return -ENOENT;
-		}
-	}
-
-	ilock(ip);
-	if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
-		iunlockput(ip);
-		end_op();
-		return -EACCES;
-	}
-	ip->mode = (ip->mode & ~0777) | (mode & 0777);
-	iupdate(ip);
-	iunlockput(ip);
-	end_op();
-	return 0;
+	if (at_decode_path(dirfd, path, decoded_path) == NULL)
+		return -EBADF;
+	return do_chmod(decoded_path, mode);
 }
 
 int sys_faccessat(int dirfd, char * path, mode_t mode){
-	struct inode *ip;
-	struct file *f;
-	int uid = myproc()->uid, gid = myproc()->gid, perm;
+	char decoded_path[DIRSIZ];
 
-	begin_op();
-
-	if (path[0] == '\0'){
-		if (verify_fd(dirfd))
-			return -EBADF;
-		f = myproc()->ofile[dirfd];
-		if (f == 0) {
-			return -EBADF;
-		}
-		ip = f->ip;
-		ip->ref++;
-	} else {
-		if ((ip = namei(path)) == 0){
-			return -ENOENT;
-		}
-	}
-
-	mode &= 0007;
-	ilock(ip);
-	perm = ip->mode & 0777;
-	if (uid == ip->uid)
-		perm >>= 6;
-	else if (gid == ip->gid)
-		perm >>= 3;
-
-	if ((perm & mode) == mode) {
-		iunlockput(ip);
-		end_op();
-		return 0;
-	}
-
-	iunlockput(ip);
-	end_op();
-	return -EACCES;
+	if (at_decode_path(dirfd, path, decoded_path) == NULL)
+		return -EBADF;
+	return do_access(decoded_path, mode);
 }
 
 int sys_pselect6(int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, struct timespec64 *timeout){
@@ -2395,22 +1992,7 @@ int sys_pipe2(int * fd){
 }
 
 int sys_socket(int domain, int type, int protocol){
-	struct socket * sock;
-	struct file * file;
-	int fd;
-
-	if (!(sock = sock_alloc(1))){
-		printf("socket: no more sockets\n");
-		return -EAGAIN;
-	}
-	file = SOCK_INODE(sock)->file;
-	if ((fd = fdalloc(file)) < 0){
-		sock->state = SS_FREE;
-		file_close(file);
-		return -EBADF;
-	}
-	printf("%s wants a socket, given %d\n", myproc()->name, fd);
-	return fd;
+	return 0;
 }
 
 int sys_getsockopt(void){
@@ -2418,25 +2000,27 @@ int sys_getsockopt(void){
 }
 
 int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct statx * user_statxbuf){
-	struct file * f;
 	struct statx stxbuf;
 	struct inode *ip;
 	struct stat st;
+	char decoded_path[DIRSIZ];
 
-	if (flags & AT_EMPTY_PATH || pathname[0] == '\0'){	// no pathname? use fd
-		if (verify_fd(dirfd))
+	if (pathname == NULL || pathname[0] == '\0'){
+		struct file *file = myproc()->ofile[dirfd];
+		if (file == NULL)
 			return -EBADF;
-		if (dirfd < 0 || dirfd >= NFILE)
-			return -EBADF;
-		f = myproc()->ofile[dirfd];
-		if (f == 0 || f->ip == 0)
-			return -ENOENT;
-		ip = f->ip;
-		ip->ref++;
+		strncpy(decoded_path, file->path, DIRSIZ - 1);
+		decoded_path[DIRSIZ - 1] = '\0';
+	} else if (dirfd == AT_FDCWD){
+		strncpy(decoded_path, pathname, DIRSIZ - 1);
+		decoded_path[DIRSIZ - 1] = '\0';
 	} else {
-		if ((ip = namei(pathname)) == 0)
-			return -ENOENT;
+		if (at_decode_path(dirfd, pathname, decoded_path) == NULL)
+			return -EBADF;
 	}
+
+	if ((ip = namei(decoded_path)) == 0)
+		return -ENOENT;
 
 	ilock(ip);	// why is ilock hanging here ??
 

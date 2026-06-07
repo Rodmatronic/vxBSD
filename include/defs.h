@@ -232,12 +232,25 @@ void*           memmove(void*, const void*, uint32_t);
 void*           memset(void*, int, uint32_t);
 char*           safestrcpy(char*, const char*, int);
 int		strlen(const char*);
+char*   strncat(char *, char *, int);
 int		strncmp(const char*, const char*, uint32_t);
 char*           strncpy(char*, const char*, int);
 
 // sys.c
+struct inode* create(char *path, short type, unsigned int dev);
 void		ctrl_alt_del(void);
-int         verify_fd(int);
+int         fdalloc(struct file *f);
+bool        verify_fd(int);
+
+// sys_ops.c
+char*   at_decode_path(int dirfd, char * path, char * new);
+int     do_access(char * path, mode_t mode);
+int     do_chmod(char * path, mode_t mode);
+int     do_chown(char * path, uid_t owner, gid_t group);
+int     do_open(char * path, mode_t omode, mode_t mode);
+int     do_unlink(char * path);
+int     isdirempty(struct inode *dp);
+int     permission(struct inode * inode,int mask);
 
 // syscall.c
 int		argint(int, int*);

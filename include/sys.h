@@ -138,6 +138,7 @@ extern int sys_exit_group(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint
 extern int sys_set_tid_address(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_clock_settime32(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_clock_gettime(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern int sys_openat(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_fchownat(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_unlinkat(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_linkat(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);

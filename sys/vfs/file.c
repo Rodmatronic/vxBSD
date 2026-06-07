@@ -32,7 +32,6 @@ struct device_inode_table device_inode_table[NDEV] = {
 	[MEM_MAJOR] = {mem_read, mem_write},
 	[TTY_MAJOR] = {tty_read, tty_write},
 	[PTTY_MAJOR] = {bad_read, bad_write},
-	[KLOG_MAJOR] = {bad_read, bad_write},
 	[DISPLAY_MAJOR] = {screen_read, screen_write},
 	[SERIAL_MAJOR] = {serial_read, serial_write},
 	[MOUSE_MAJOR] = {ps2_mouse_read, ps2_mouse_write},
@@ -113,8 +112,8 @@ int file_read(struct file *f, char *addr, int n){
 		return -EACCES;
 	if (f->type == FD_PIPE)
 		return piperead(f->pipe, addr, n);
-	if (f->type == FD_SOCKET)
-		return socket_read(f, addr, n);
+	//if (f->type == FD_SOCKET)
+//		return socket_read(f, addr, n);
 	if (f->type == FD_INODE){
 		ilock(f->ip);
 		if (S_ISDIR(f->ip->mode)){

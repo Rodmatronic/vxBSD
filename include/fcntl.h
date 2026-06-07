@@ -57,4 +57,9 @@
 #define F_DUPFD_CLOEXEC 1030
 #define FD_CLOEXEC 1
 
+/* Reserved kernel ranges [-100], [-10000, -40000]. */
+#define AT_FDCWD                -100    /* Special value for dirfd used to
+                                           indicate openat should use the
+                                            current working directory. */
+
 #endif
