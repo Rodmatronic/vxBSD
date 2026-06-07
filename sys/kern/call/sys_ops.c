@@ -35,7 +35,7 @@ char * at_decode_path(int dirfd, char * path, char * new){
     if (len > 0 && new[len-1] != '/')
         new[len++] = '/';
     strncat(new, path, DIRSIZ);
-    printf("at_decode_path: decoded %s\n", new);
+    debug("at_decode_path: decoded %s\n", new);
     return new;
 }
 
