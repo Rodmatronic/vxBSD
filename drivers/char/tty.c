@@ -16,6 +16,9 @@
 #include <screen.h>
 #include <fcntl.h>
 
+char klog_buffer[0x3FFF];
+int head = 0;
+
 int active_tty = 1;	// default tty of 1
 struct tty ttys[NTTYS];
 
@@ -211,17 +214,6 @@ void tty_screen_set(struct tty *tty, uint32_t x, uint32_t y, uint8_t c, uint32_t
 		vesa_putc(x, y, c, tty->ansi_fg, tty->ansi_bg);
 }
 
-// add to the TTY log
-void tty_add(struct tty *tty, int c){
-	if (tty->head <= 0x3FFF){
-		tty->buffer[tty->head] = c;
-		tty->head++;
-	} else {
-		memset(tty->buffer, 0, sizeof(tty->buffer));
-		tty->head = 0;
-	}
-}
-
 /*
  * Output to the TTY or VGA console if available.
  */
@@ -232,20 +224,17 @@ void tty_putc(struct tty *tty, int c){
 			tty->x = 0;
 			tty->y += FONT_HEIGHT;
 		}
-		tty_add(tty, c);
 		break;
 	case('\r'):	// carriage return
 		if (on_display(tty)){
 			tty->x = 0;
 		}
-		tty_add(tty, c);
 		break;
 	case(BACKSPACE):	// backspace if not handled
 		if (on_display(tty)){
 			tty->x-=FONT_WIDTH;
 			tty_screen_set(tty, tty->x, tty->y, ' ', tty->ansi_fg, tty->ansi_bg);
 		}
-		tty_add(tty, c);
 		break;
 	case 0x08:	// ^H
 	case 0x7f:	// DEL
@@ -253,11 +242,9 @@ void tty_putc(struct tty *tty, int c){
 			if (tty->x != 0)
 				tty->x-=FONT_WIDTH;
 		}
-		tty_add(tty, c);
 		break;
 	case 0x0F:	// ^O
 	case 0x07:	// ^G BEL
-		tty_add(tty, c);
 		break;
 	default:
 		// UTF-8
@@ -271,8 +258,6 @@ void tty_putc(struct tty *tty, int c){
 		if ((c == 0x00))
 			break;
 		if ((c & 0xff) < 0x20){	// special characters
-			tty_add(tty, '^');
-			tty_add(tty, ((c & 0xff) + '@'));
 			if (tty->attached_console && tty->num == active_tty){
 				tty_screen_set(tty, tty->x, tty->y, '^', tty->ansi_fg, tty->ansi_bg);
 				tty->x+=FONT_WIDTH;
@@ -280,7 +265,6 @@ void tty_putc(struct tty *tty, int c){
 				tty->x+=FONT_WIDTH;
 			}
 		} else {	// normal characters
-			tty_add(tty, c);
 			if (on_display(tty)){
 				if ((tty->x > SCREEN_WIDTH)){
 					tty->x = 0;
@@ -406,7 +390,6 @@ void tty_init(void){
 		ttys[i].pgrp = 0;
 		ttys[i].input_r = ttys[i].input_w = ttys[i].input_e = 0;
 		ttys[i].attached_console = 1;
-		ttys[i].head = 0;
 		ttys[i].vc_mode = 0;
 		ttys[i].winsize.ws_row = SCREEN_HEIGHT / FONT_HEIGHT;
 		ttys[i].winsize.ws_col = SCREEN_WIDTH / FONT_WIDTH;

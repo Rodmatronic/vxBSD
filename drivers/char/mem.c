@@ -32,6 +32,8 @@ int mem_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 		case 4: // zero
 			memset(dst, 0, n);
 			return n;
+		case 5:	// klog
+			return n;
 		default:
 			return -ENXIO;
 	}

@@ -8,7 +8,7 @@
 #define MEM_MAJOR       3   // MEMory devices (mem, kmem, null, zero, full)
 #define TTY_MAJOR       4   // emulated TeleTYpe devices (tty, tty0, tty1...)
 #define PTTY_MAJOR      5   // Pseudo emulated TeleTYpe devices (ptty0, ptty1...)
-#define KLOG_MAJOR      6   // raw Kernel LOG
+//#define UNUSED      6
 #define DISPLAY_MAJOR   7   // DISPLAY devices (vga, fb, ...)
 #define SERIAL_MAJOR    8   // generic SERIAL devices (uart0, ...)
 #define MOUSE_MAJOR     9   // generic psaux MOUSE emulator (psaux, busmouse)
