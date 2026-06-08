@@ -72,7 +72,7 @@ tags: $(OBJS) ${kerndir}/boot/entryother.S ${kerndir}/_init
 ${kerndir}/pl/vectors.S: ${kerndir}/pl/vectors.pl
 	${kerndir}/pl/vectors.pl > ${kerndir}/pl/vectors.S
 
-${tooldir}/mkfs: ${tooldir}/mkfs.c ${kerndir}/../include/fs.h
+${tooldir}/mkfs: ${tooldir}/mkfs.c ${kerndir}/
 	echo -e "\n\n\n\n\n\n\n\nteast\n\n\n\n"
 	build/version.sh
 	$(CPP) -o ${tooldir}/mkfs ${tooldir}/mkfs.c
