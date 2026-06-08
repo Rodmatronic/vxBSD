@@ -244,6 +244,7 @@ bool        verify_fd(int);
 
 // sys_ops.c
 char*   at_decode_path(int dirfd, char * path, char * new);
+struct inode* create(char *path, short type, unsigned int dev);
 int     do_access(char * path, mode_t mode);
 int     do_chmod(char * path, mode_t mode);
 int     do_chown(char * path, uid_t owner, gid_t group);

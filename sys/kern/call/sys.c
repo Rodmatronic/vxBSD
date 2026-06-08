@@ -24,6 +24,7 @@
 #include <memlayout.h>
 #include <poll.h>
 #include <socket.h>
+#include <err.h>
 
 char KERN_NODENAME[65] = "localhost";
 char KERN_DOMAIN[65] = "domainname";
@@ -123,58 +124,6 @@ int setregid(int rgid, int egid){
 	return 0;
 }
 
-struct inode* create(char *path, short type, unsigned int dev){
-
-	struct inode *ip, *dp;
-	char name[DIRSIZ];
-
-	if ((dp = nameiparent(path, name)) == 0)
-		return 0;
-
-	ilock(dp);
-
-	if ((ip = dirlookup(dp, name, 0)) != 0) {
-		iunlockput(dp);
-		ilock(ip);
-		if ((type & S_IFMT) == S_IFREG) {
-				return ip;
-		}
-		iunlockput(ip);
-		return 0;
-	}
-
-	if ((ip = ialloc(dp->mount, type)) == 0)
-		panic("create: ialloc");
-
-	ilock(ip);
-	ip->dev = dev;
-	ip->mode = type;
-	ip->nlink = 1;
-	ip->atime = epoch_mktime();
-	ip->mtime = epoch_mktime();
-	ip->uid = myproc()->uid;
-	ip->gid = myproc()->gid;
-	iupdate(ip);
-
-	if ((ip->mode & S_IFMT) == S_IFDIR){	// Create . and .. entries.
-		dp->nlink++;	// for ".."
-		iupdate(dp);
-		// No ip->nlink++ for ".": avoid cyclic ref count.
-		if (dirlink(ip, ".", ip->inum) < 0 || dirlink(ip, "..", dp->inum) < 0)
-			panic("create dots");
-	}
-
-	if (dirlink(dp, name, ip->inum) < 0){
-		printf("!!WARNING!!: could not create directory \"%s\"\n", path);
-		iunlockput(ip);
-		return 0;
-	}
-
-	iunlockput(dp);
-
-	return ip;
-}
-
 void ctrl_alt_del(void){
 	if (C_A_D) {
 		printf("console abort: reboot (y/n)? ");
@@ -250,7 +199,11 @@ int sys_creat(char * path, int mode){
 	begin_op();
 
 	/* forced create+truncate */
-	ip=create(path,(S_IFREG|mode) & ~myproc()->umask,0);
+	ip = create(path,(S_IFREG|mode) & ~myproc()->umask,0);
+	if (IS_ERR(ip)){
+		end_op();
+		return PTR_ERR(ip);
+	}
 	if (ip==0){
 		end_op();
 		return -ENOENT;
@@ -395,9 +348,10 @@ int sys_mknod(char * path, int mode, int dev){
 
 	begin_op();
 
-	if ((ip = create(path, mode, dev)) == 0){
+	ip = create(path, mode, dev);
+	if (IS_ERR(ip)){
 		end_op();
-		return -EEXIST;
+		return PTR_ERR(ip);
 	}
 
 	if ((mode & S_IFMT) == S_IFBLK)
@@ -590,9 +544,10 @@ int sys_mkdir(char * path, mode_t mode){
 	struct inode *ip;
 
 	begin_op();
-	if ((ip = create(path, (S_IFDIR | S_IRUSR | S_IXUSR | S_IWUSR | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) & ~myproc()->umask, 0)) == 0){
+	ip = create(path, (S_IFDIR | S_IRUSR | S_IXUSR | S_IWUSR | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) & ~myproc()->umask, 0);
+	if (IS_ERR(ip)){
 		end_op();
-		return -EEXIST;
+		return PTR_ERR(ip);
 	}
 	iunlockput(ip);
 	end_op();

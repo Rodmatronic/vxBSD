@@ -1,12 +1,12 @@
+/*
+ * for syscalls that have multiple versions (eg. open, openat)
+ */
+
 #include <types.h>
 #include <defs.h>
 #include <sys.h>
 #include <proc.h>
 #include <file.h>
-/*
- * for syscalls that have multiple versions (eg. open, openat)
- */
-
 #include <fs.h>
 #include <fcntl.h>
 #include <stat.h>
@@ -14,6 +14,7 @@
 #include <tty.h>
 #include <errno.h>
 #include <dirent.h>
+#include <err.h>
 
 char * at_decode_path(int dirfd, char * path, char * new){
     struct file *file;
@@ -34,7 +35,7 @@ char * at_decode_path(int dirfd, char * path, char * new){
     len = strlen(new);
     if (len > 0 && new[len-1] != '/')
         new[len++] = '/';
-    strncat(new, path, DIRSIZ);
+    strncat(new, path, DIRSIZ - strlen(new) - 1);
     debug("at_decode_path: decoded %s\n", new);
     return new;
 }
@@ -42,7 +43,7 @@ char * at_decode_path(int dirfd, char * path, char * new){
 // Is the directory dp empty except for "." and ".." ?
 int isdirempty(struct inode *dp){
     int off;
-    static struct dirent de;
+    struct dirent de;
 
     for (off=2*sizeof(de); off<dp->size; off+=sizeof(de)){
         if (readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
@@ -66,6 +67,57 @@ int permission(struct inode * inode,int mask){
     return 0;
 }
 
+struct inode* create(char *path, short type, unsigned int dev){
+    struct inode *ip, *dp;
+    char name[DIRSIZ];
+
+    if ((dp = nameiparent(path, name)) == 0)
+        return ERR_PTR(-ENOENT);
+
+    ilock(dp);
+    if ((ip = dirlookup(dp, name, 0)) != 0){
+        iunlockput(dp);
+        ilock(ip);
+        if ((type & S_IFMT) == S_IFREG)
+            return ip;
+        iunlockput(ip);
+        return ERR_PTR(-EEXIST);
+    }
+
+    if ((ip = ialloc(dp->mount, type)) == 0)
+        panic("create: ialloc");
+
+    ilock(ip);
+    ip->dev = dev;
+    ip->mode = type;
+    ip->nlink = 1;
+    ip->atime = epoch_mktime();
+    ip->mtime = epoch_mktime();
+    ip->uid = myproc()->uid;
+    ip->gid = myproc()->gid;
+    iupdate(ip);
+
+    if ((ip->mode & S_IFMT) == S_IFDIR){	// Create . and .. entries.
+        dp->nlink++;	// for ".."
+        iupdate(dp);
+        // No ip->nlink++ for ".": avoid cyclic ref count.
+        if (dirlink(ip, ".", ip->inum) < 0 || dirlink(ip, "..", dp->inum) < 0){
+            iunlockput(ip);
+            iunlockput(dp);
+            return ERR_PTR(-EIO);
+        }
+    }
+
+    if (dirlink(dp, name, ip->inum) < 0){
+        iunlockput(ip);
+        iunlockput(dp);
+        return ERR_PTR(-EIO);
+    }
+
+    iunlockput(dp);
+    return ip;
+}
+
 // allocate a file and return fd
 int do_open(char * path, mode_t omode, mode_t mode){
     struct file *f;
@@ -76,10 +128,10 @@ int do_open(char * path, mode_t omode, mode_t mode){
     begin_op();
 
     if (omode & O_CREAT){
-        ip = create(path, (S_IFREG | mode) & ~myproc()->umask, 0);
-        if (ip == 0){
+        ip = create(path, S_IFREG | (mode & ~S_IFMT & ~myproc()->umask), 0);
+        if (IS_ERR(ip)){
             end_op();
-            return -ENOENT;
+            return PTR_ERR(ip);
         }
     } else {
         if ((ip = namei(path)) == 0){
@@ -128,15 +180,14 @@ int do_open(char * path, mode_t omode, mode_t mode){
         itrunc(ip);
 
     if ((f = file_alloc()) == 0 || (fd = fdalloc(f)) < 0){
-        if (f){
-            ip->mtime = epoch_mktime();
+        if (f)
             file_close(f);
-        }
         iunlockput(ip);
         end_op();
-        return -1;
+        return -EBADF;
     }
 
+    ip->mtime = epoch_mktime();
     iunlock(ip);
     if (omode & O_APPEND) {
         f->off = ip->size;
@@ -157,7 +208,7 @@ int do_open(char * path, mode_t omode, mode_t mode){
 // remove a file
 int do_unlink(char * path){
     struct inode *ip, *dp;
-    static struct dirent de;
+    struct dirent de;
     char name[DIRSIZ];
     uint32_t off;
 
@@ -196,7 +247,7 @@ int do_unlink(char * path){
             iunlockput(ip);
             iunlockput(dp);
             end_op();
-            return -EISDIR;
+            return -ENOTEMPTY;
         }
     }
 
