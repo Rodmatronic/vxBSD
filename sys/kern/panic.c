@@ -1,8 +1,8 @@
-#include <types.h>
-#include <defs.h>
-#include <x86.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/x86.h>
 #include <stdarg.h>
-#include <tty.h>
+#include <kernel/tty.h>
 
 int panicked = 0;
 

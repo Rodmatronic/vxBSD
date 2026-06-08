@@ -1,7 +1,7 @@
-#include <pci.h>
-#include <x86.h>
-#include <defs.h>
-#include <pciregisters.h>
+#include <driver/pci.h>
+#include <kernel/x86.h>
+#include <kernel/kernel.h>
+#include <driver/pciregisters.h>
 
 int totaldev = 0;
 static const char *pci_class[] = {"Unclassified device", "Mass storage controller", "Network controller", "Display controller", "Multimedia device", "Memory controller", "Bridge device"};

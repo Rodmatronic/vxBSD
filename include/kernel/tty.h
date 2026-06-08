@@ -1,12 +1,12 @@
 #ifndef _TTY_H
 #define _TTY_H
 
-#include <spinlock.h>
-#include <termios.h>
-#include <param.h>
-#include <types.h>
-#include <screen.h>
-#include <term8x16.h>
+#include <kernel/spinlock.h>
+#include <kernel/termios.h>
+#include <kernel/param.h>
+#include <kernel/types.h>
+#include <driver/screen.h>
+#include <fonts/term8x16.h>
 
 #define INPUT_BUF 128
 #define C(x)	((x)-'@')	// Control-x

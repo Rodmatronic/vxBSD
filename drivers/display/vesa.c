@@ -4,13 +4,13 @@
 // multiboot_tag_framebuffer multiboot2 tag, with the
 // framebuffer address mapped within DEVSPACE memory.
 
-#include <multiboot.h>
-#include <defs.h>
-#include <types.h>
-#include <x86.h>
-#include <memlayout.h>
-#include <term8x16.h>
-#include <screen.h>
+#include <kernel/multiboot.h>
+#include <kernel/kernel.h>
+#include <kernel/types.h>
+#include <kernel/x86.h>
+#include <kernel/memlayout.h>
+#include <fonts/term8x16.h>
+#include <driver/screen.h>
 
 static struct fb_rgb fb_rgb = { 0 };
 static struct multiboot_tag_framebuffer_common fb_common = { 0 };

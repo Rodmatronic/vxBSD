@@ -2,11 +2,11 @@
 // Only used on uniprocessors;
 // SMP machines use the local APIC timer.
 
-#include <types.h>
-#include <defs.h>
-#include <traps.h>
-#include <x86.h>
-#include <time.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/traps.h>
+#include <kernel/x86.h>
+#include <kernel/time.h>
 
 #define IO_TIMER1       0x040           // 8253 Timer #1
 

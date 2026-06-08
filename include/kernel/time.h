@@ -1,7 +1,7 @@
 #ifndef _TIME_H
 #define _TIME_H
 
-#include <types.h>
+#include <kernel/types.h>
 
 struct tm {
 	int tm_sec;

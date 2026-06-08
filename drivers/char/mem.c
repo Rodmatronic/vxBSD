@@ -2,13 +2,13 @@
  * Handle MEM_MAJOR read/write
  */
 
-#include <types.h>
-#include <defs.h>
-#include <proc.h>
-#include <fs.h>
-#include <file.h>
-#include <errno.h>
-#include <memlayout.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/proc.h>
+#include <kernel/fs.h>
+#include <kernel/file.h>
+#include <kernel/errno.h>
+#include <kernel/memlayout.h>
 
 int mem_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	switch (minor){

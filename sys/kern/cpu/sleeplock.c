@@ -1,10 +1,10 @@
 // Sleeping locks
 
-#include <types.h>
-#include <defs.h>
-#include <memlayout.h>
-#include <proc.h>
-#include <sleeplock.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/memlayout.h>
+#include <kernel/proc.h>
+#include <kernel/sleeplock.h>
 
 void
 initsleeplock(struct sleeplock *lk, char *name)

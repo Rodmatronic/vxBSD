@@ -1,7 +1,7 @@
-#include <types.h>
-#include <defs.h>
-#include <tty.h>
-#include <config.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/tty.h>
+#include <config/config.h>
 
 #define TO_CONSOLE 0
 

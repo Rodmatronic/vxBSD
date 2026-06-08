@@ -1,12 +1,12 @@
 // Intel 8250 serial port (UART).
 
-#include <types.h>
-#include <defs.h>
-#include <traps.h>
-#include <proc.h>
-#include <x86.h>
-#include <uart.h>
-#include <errno.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/traps.h>
+#include <kernel/proc.h>
+#include <kernel/x86.h>
+#include <driver/uart.h>
+#include <kernel/errno.h>
 
 int uart_debug = 0;
 int highest_uart = 0;

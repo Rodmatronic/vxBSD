@@ -1,10 +1,9 @@
-#ifndef _DEFS_H
-#define _DEFS_H
+#ifndef __KERNEL_H
+#define __KERNEL_H
 
 #include <stdarg.h>
-#include <param.h>
-#include <modconfig.h>
-#include <types.h>
+#include <kernel/param.h>
+#include <kernel/types.h>
 
 // common functions, some from early Linux
 #define suser() (myproc()->euid == 0)

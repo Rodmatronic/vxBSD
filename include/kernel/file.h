@@ -1,10 +1,10 @@
 #ifndef _FILE_H
 #define _FILE_H
 
-#include <sleeplock.h>
-#include <spinlock.h>
-#include <fs.h>
-#include <socket.h>
+#include <kernel/sleeplock.h>
+#include <kernel/spinlock.h>
+#include <kernel/fs.h>
+#include <net/socket.h>
 
 struct file {
 	enum { FD_NONE, FD_PIPE, FD_INODE, FD_SOCKET } type;

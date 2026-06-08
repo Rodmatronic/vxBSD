@@ -1,6 +1,6 @@
-#include <types.h>
-#include <defs.h>
-#include <traps.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/traps.h>
 
 int cpu_probe(void){
     return 0;

@@ -1,8 +1,8 @@
-#include <types.h>
-#include <defs.h>
-#include <config.h>
-#include <fs.h>
-#include <major.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <config/config.h>
+#include <kernel/fs.h>
+#include <kernel/major.h>
 
 // Figure out where we are booted from, or otherwise
 // try and find a root

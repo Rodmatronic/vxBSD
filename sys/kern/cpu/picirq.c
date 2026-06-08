@@ -1,9 +1,9 @@
 // Intel 8259A programmable interrupt controllers.
 
-#include <types.h>
-#include <x86.h>
-#include <traps.h>
-#include <defs.h>
+#include <kernel/types.h>
+#include <kernel/x86.h>
+#include <kernel/traps.h>
+#include <kernel/kernel.h>
 
 // I/O Addresses of the two programmable interrupt controllers
 #define IO_PIC1		0x20	// Master (IRQs 0-7)

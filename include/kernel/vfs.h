@@ -1,7 +1,7 @@
 #ifndef _VFS_H
 #define _VFS_H
 
-#include <fs.h>
+#include <kernel/fs.h>
 
 // Structure for a mounted filesystem
 struct mount {

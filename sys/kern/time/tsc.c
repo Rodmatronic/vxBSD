@@ -2,9 +2,9 @@
  * Granular timekeeping using the TSC
  */
 
-#include <types.h>
-#include <defs.h>
-#include <x86.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/x86.h>
 
 uint64_t tsc_freq_hz = 0;
 uint64_t tsc_offset = 0;

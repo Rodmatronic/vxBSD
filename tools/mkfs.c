@@ -13,9 +13,9 @@
 #define dirent xv6_dirent
 
 #define stat xv6_stat	// avoid clash with host struct stat
-#include "../include/fs.h"
-#include "../include/dirent.h"
-#include "../include/param.h"
+#include "../include/kernel/fs.h"
+#include "../include/kernel/dirent.h"
+#include "../include/kernel/param.h"
 #undef stat
 #undef dirent
 

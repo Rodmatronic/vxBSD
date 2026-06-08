@@ -2,13 +2,13 @@
  * Kernel traps
  */
 
-#include <types.h>
-#include <defs.h>
-#include <proc.h>
-#include <x86.h>
-#include <traps.h>
-#include <spinlock.h>
-#include <syscall.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/proc.h>
+#include <kernel/x86.h>
+#include <kernel/traps.h>
+#include <kernel/spinlock.h>
+#include <kernel/syscall.h>
 
 // Interrupt descriptor table (shared by all CPUs).
 struct gatedesc idt[256];

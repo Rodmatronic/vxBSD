@@ -1,13 +1,13 @@
-#include <types.h>
-#include <defs.h>
-#include <proc.h>
-#include <ioctls.h>
-#include <errno.h>
-#include <tty.h>
-#include <x86.h>
-#include <screen.h>
-#include <file.h>
-#include <major.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/proc.h>
+#include <kernel/ioctls.h>
+#include <kernel/errno.h>
+#include <kernel/tty.h>
+#include <kernel/x86.h>
+#include <driver/screen.h>
+#include <kernel/file.h>
+#include <kernel/major.h>
 
 int do_munmap(uint32_t addr, uint32_t size){
     addr = PGROUNDUP(addr);

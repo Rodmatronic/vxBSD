@@ -2,8 +2,8 @@
  * This is the first userland process. Its job is to set up console and run /sbin/init.
  */
 
-#include <syscall.h>
-#include <traps.h>
+#include <kernel/syscall.h>
+#include <kernel/traps.h>
 
 # this seems like something I should rewrite, but it works fine...
 .globl start

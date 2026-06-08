@@ -8,7 +8,7 @@
  *
  */
 
-#include "types.h"
+#include <kernel/types.h>
 
 // Since PCI bus addresses have 8-bit for PCI bus,
 // 5-bit for device , and 3-bit for function numbers for the device

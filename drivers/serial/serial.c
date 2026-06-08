@@ -1,11 +1,11 @@
 // Intel 8250 serial port (UART).
 
-#include <types.h>
-#include <defs.h>
-#include <config.h>
-#include <errno.h>
-#include <proc.h>
-#include <uart.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <config/config.h>
+#include <kernel/errno.h>
+#include <kernel/proc.h>
+#include <driver/uart.h>
 
 // TODO
 int serial_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){

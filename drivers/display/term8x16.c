@@ -1,5 +1,5 @@
-#include <defs.h>
-#include <term8x16.h>
+#include <kernel/kernel.h>
+#include <fonts/term8x16.h>
 
 uint8_t fontdata_term8x16[] = {
     /* 0 0x00 '^@' */

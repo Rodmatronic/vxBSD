@@ -2,19 +2,19 @@
  * for syscalls that have multiple versions (eg. open, openat)
  */
 
-#include <types.h>
-#include <defs.h>
-#include <sys.h>
-#include <proc.h>
-#include <file.h>
-#include <fs.h>
-#include <fcntl.h>
-#include <stat.h>
-#include <major.h>
-#include <tty.h>
-#include <errno.h>
-#include <dirent.h>
-#include <err.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/sys.h>
+#include <kernel/proc.h>
+#include <kernel/file.h>
+#include <kernel/fs.h>
+#include <kernel/fcntl.h>
+#include <kernel/stat.h>
+#include <kernel/major.h>
+#include <kernel/tty.h>
+#include <kernel/errno.h>
+#include <kernel/dirent.h>
+#include <kernel/err.h>
 
 char * at_decode_path(int dirfd, char * path, char * new){
     struct file *file;

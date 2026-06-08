@@ -3,7 +3,7 @@
 #ifndef _SOCKET_H
 #define _SOCKET_H
 
-#include <wait.h>
+#include <kernel/wait.h>
 
 #define SYS_SOCKET      1               /* sys_socket(2)                */
 #define SYS_BIND        2               /* sys_bind(2)                  */

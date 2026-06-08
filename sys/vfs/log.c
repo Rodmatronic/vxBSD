@@ -21,11 +21,11 @@
 //	 ...
 // Log appends are synchronous.
 
-#include <types.h>
-#include <defs.h>
-#include <sleeplock.h>
-#include <fs.h>
-#include <buf.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/sleeplock.h>
+#include <kernel/fs.h>
+#include <kernel/buffer.h>
 
 // Contents of the header block, used for both the on-disk header block
 // and to keep track in memory of logged block# before commit.

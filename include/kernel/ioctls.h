@@ -5,8 +5,8 @@
 #ifndef _IOCTLS_H
 #define _IOCTLS_H
 
-#include <termios.h>
-#include <tty.h>
+#include <kernel/termios.h>
+#include <kernel/tty.h>
 
 #define _IOC(a,b,c,d) ( ((a)<<30) | ((b)<<8) | (c) | ((d)<<16) )
 #define _IOC_NONE  0U

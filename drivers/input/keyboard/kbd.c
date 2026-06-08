@@ -1,10 +1,10 @@
-#include <types.h>
-#include <x86.h>
-#include <defs.h>
-#include <kbd.h>
-#include <traps.h>
-#include <tty.h>
-#include <isa_driver.h>
+#include <kernel/types.h>
+#include <kernel/x86.h>
+#include <kernel/kernel.h>
+#include <driver/kbd.h>
+#include <kernel/traps.h>
+#include <kernel/tty.h>
+#include <driver/driver.h>
 
 int kbd_probe(void);
 void kbd_interrupt(int dev);

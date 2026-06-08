@@ -1,12 +1,12 @@
-#include <types.h>
-#include <defs.h>
-#include <proc.h>
-#include <fs.h>
-#include <file.h>
-#include <socket.h>
-#include <errno.h>
-#include <param.h>
-#include <stat.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/proc.h>
+#include <kernel/fs.h>
+#include <kernel/file.h>
+#include <net/socket.h>
+#include <kernel/errno.h>
+#include <kernel/param.h>
+#include <kernel/stat.h>
 
 struct socket sockets[NSOCKETS];
 struct proto_ops *pops[NPROTO];

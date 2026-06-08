@@ -1,5 +1,5 @@
-#include <types.h>
-#include <defs.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
 
 // TODO: Add me!
 void

@@ -1,3 +1,6 @@
+#ifndef __SIGNAL_H
+#define __SIGNAL_H
+
 // from musl
 
 #define SIGHUP    1
@@ -43,3 +46,5 @@
 
 #define SIG_DFL	((void(*)(int))0)
 #define SIG_IGN	((void(*)(int))1)
+
+#endif

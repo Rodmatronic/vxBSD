@@ -1,9 +1,8 @@
-#include <types.h>
-#include <defs.h>
-#include <proc.h>
-#include <config.h>
-#include <modconfig.h>
-#include <isa_driver.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/proc.h>
+#include <config/config.h>
+#include <driver/driver.h>
 
 /*
  * Module Communications

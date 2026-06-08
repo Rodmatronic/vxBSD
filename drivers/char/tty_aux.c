@@ -2,10 +2,10 @@
  * Alternative TTY devices
  */
 
-#include <types.h>
-#include <defs.h>
-#include <param.h>
-#include <errno.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/param.h>
+#include <kernel/errno.h>
 
 extern int consoleread(int minor, struct inode *ip, char *dst, int n, uint32_t off);
 extern int consolewrite(int minor, struct inode *ip, char *dst, int n, uint32_t off);

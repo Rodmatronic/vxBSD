@@ -1,4 +1,4 @@
-#include <mmu.h>
+#include <kernel/mmu.h>
 
   # vectors.S sends all traps here.
 .globl alltraps

@@ -1,7 +1,7 @@
 #ifndef _SYS_H
 #define _SYS_H
 
-#include <defs.h>
+#include <kernel/kernel.h>
 
 /*
  * external definitions for sys.c

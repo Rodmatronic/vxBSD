@@ -2,11 +2,11 @@
  * Virtual memory
  */
 
-#include <types.h>
-#include <defs.h>
-#include <x86.h>
-#include <memlayout.h>
-#include <proc.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/x86.h>
+#include <kernel/memlayout.h>
+#include <kernel/proc.h>
 
 extern char data[];	// defined by kernel.ld
 pde_t *kpgdir;	// for use in scheduler()

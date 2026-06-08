@@ -2,11 +2,11 @@
  * signal.c - signal handling code.
  */
 
-#include <types.h>
-#include <defs.h>
-#include <proc.h>
-#include <x86.h>
-#include <tty.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/proc.h>
+#include <kernel/x86.h>
+#include <kernel/tty.h>
 
 /*
  * preform any pending signals

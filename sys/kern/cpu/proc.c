@@ -2,15 +2,15 @@
  * Processes
  */
 
-#include <types.h>
-#include <defs.h>
-#include <x86.h>
-#include <proc.h>
-#include <errno.h>
-#include <stat.h>
-#include <fs.h>
-#include <tty.h>
-#include <time.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/x86.h>
+#include <kernel/proc.h>
+#include <kernel/errno.h>
+#include <kernel/stat.h>
+#include <kernel/fs.h>
+#include <kernel/tty.h>
+#include <kernel/time.h>
 
 struct {
 	struct spinlock lock;

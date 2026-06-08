@@ -3,7 +3,7 @@
 #ifndef __ERR_H
 #define __ERR_H
 
-#include <types.h>
+#include <kernel/types.h>
 
 /*
  * Kernel pointers have redundant information, so we can use a

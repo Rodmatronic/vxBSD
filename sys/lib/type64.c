@@ -1,5 +1,5 @@
-#include <types.h>
-#include <defs.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
 
 // GCC 32/64-bit integer arithmetic support for 32-bit systems that can't link
 // to libgcc.

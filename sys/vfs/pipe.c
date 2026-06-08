@@ -1,8 +1,8 @@
-#include <types.h>
-#include <defs.h>
-#include <proc.h>
-#include <fs.h>
-#include <file.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/proc.h>
+#include <kernel/fs.h>
+#include <kernel/file.h>
 
 #define PIPESIZE 512
 

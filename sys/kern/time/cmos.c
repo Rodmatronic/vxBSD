@@ -3,10 +3,10 @@
  * Portions of this file are copied from Linux 0.01.
  */
 
-#include <types.h>
-#include <time.h>
-#include <defs.h>
-#include <x86.h>
+#include <kernel/types.h>
+#include <kernel/time.h>
+#include <kernel/kernel.h>
+#include <kernel/x86.h>
 
 #define BCD_TO_BIN(val) ((val)=((val)&15) + ((val)>>4)*10)
 #define MINUTE	60

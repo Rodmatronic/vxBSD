@@ -1,7 +1,7 @@
 #ifndef _KBD_H
 #define _KBD_H
 
-#include <tty.h>
+#include <kernel/tty.h>
 
 // PC keyboard interface constants
 

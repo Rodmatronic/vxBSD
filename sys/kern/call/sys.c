@@ -2,29 +2,29 @@
  * sys.c - i386 system calls. System calls are in the order defined in syscall.h.
  */
 
-#include <types.h>
-#include <defs.h>
-#include <stat.h>
-#include <proc.h>
-#include <fs.h>
-#include <file.h>
-#include <fcntl.h>
-#include <x86.h>
-#include <tty.h>
-#include <utsname.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/stat.h>
+#include <kernel/proc.h>
+#include <kernel/fs.h>
+#include <kernel/file.h>
+#include <kernel/fcntl.h>
+#include <kernel/x86.h>
+#include <kernel/tty.h>
+#include <kernel/utsname.h>
 #include <version.h>
-#include <errno.h>
-#include <time.h>
-#include <ioctls.h>
-#include <termios.h>
-#include <select.h>
-#include <dirent.h>
-#include <reboot.h>
-#include <major.h>
-#include <memlayout.h>
-#include <poll.h>
-#include <socket.h>
-#include <err.h>
+#include <kernel/errno.h>
+#include <kernel/time.h>
+#include <kernel/ioctls.h>
+#include <kernel/termios.h>
+#include <kernel/select.h>
+#include <kernel/dirent.h>
+#include <kernel/reboot.h>
+#include <kernel/major.h>
+#include <kernel/memlayout.h>
+#include <kernel/poll.h>
+#include <net/socket.h>
+#include <kernel/err.h>
 
 char KERN_NODENAME[65] = "localhost";
 char KERN_DOMAIN[65] = "domainname";

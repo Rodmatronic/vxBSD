@@ -1,5 +1,5 @@
-#include <types.h>
-#include <mp.h>
-#include <proc.h>
+#include <kernel/types.h>
+#include <kernel/mp.h>
+#include <kernel/proc.h>
 
 struct cpu cpus[NCPU];

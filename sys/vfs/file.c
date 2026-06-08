@@ -2,16 +2,16 @@
  * File descriptors
  */
 
-#include <types.h>
-#include <defs.h>
-#include <fs.h>
-#include <file.h>
-#include <proc.h>
-#include <stat.h>
-#include <errno.h>
-#include <buf.h>
-#include <major.h>
-#include <devices.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/fs.h>
+#include <kernel/file.h>
+#include <kernel/proc.h>
+#include <kernel/stat.h>
+#include <kernel/errno.h>
+#include <kernel/buffer.h>
+#include <kernel/major.h>
+#include <driver/devices.h>
 
 struct {
 	struct spinlock lock;

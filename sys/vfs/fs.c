@@ -9,17 +9,17 @@
 // routines.	The (higher-level) system call implementations
 // are in sysfile.c.
 
-#include <types.h>
-#include <defs.h>
-#include <stat.h>
-#include <proc.h>
-#include <sleeplock.h>
-#include <fs.h>
-#include <buf.h>
-#include <file.h>
-#include <errno.h>
-#include <dirent.h>
-#include <major.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/stat.h>
+#include <kernel/proc.h>
+#include <kernel/sleeplock.h>
+#include <kernel/fs.h>
+#include <kernel/buffer.h>
+#include <kernel/file.h>
+#include <kernel/errno.h>
+#include <kernel/dirent.h>
+#include <kernel/major.h>
 
 #define min(a, b) ((a) < (b) ? (a) : (b))
 

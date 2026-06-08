@@ -2,14 +2,14 @@
  * Kernel C entrypoint
  */
 
-#include <types.h>
-#include <defs.h>
-#include <memlayout.h>
-#include <proc.h>
-#include <config.h>
-#include <time.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/memlayout.h>
+#include <kernel/proc.h>
+#include <config/config.h>
+#include <kernel/time.h>
 #include <version.h>
-#include <multiboot.h>
+#include <kernel/multiboot.h>
 
 extern char end[]; // first address after kernel loaded from ELF file
 char banner[] = KERN_VERSION "\n";

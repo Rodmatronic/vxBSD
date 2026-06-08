@@ -1,18 +1,13 @@
-/*
- * exec.c - execute function. 'exec' can run either ELF binaries or scripts with a SHEBANG. 'exec'
- * only runs files with the executable bit set.
- */
-
-#include <types.h>
-#include <memlayout.h>
-#include <proc.h>
-#include <defs.h>
-#include <x86.h>
-#include <elf.h>
-#include <errno.h>
-#include <stat.h>
-#include <fs.h>
-#include <file.h>
+#include <kernel/types.h>
+#include <kernel/memlayout.h>
+#include <kernel/proc.h>
+#include <kernel/kernel.h>
+#include <kernel/x86.h>
+#include <kernel/elf.h>
+#include <kernel/errno.h>
+#include <kernel/stat.h>
+#include <kernel/fs.h>
+#include <kernel/file.h>
 
 int execve_die(int errno, struct inode *ip){
 	if (ip)
@@ -78,8 +73,10 @@ int execve(char *path, char **argv, char **envp){
 	// Load program into memory.
 	sz = 0;
 	for(i=0, off=elf.phoff; i<elf.phnum; i++, off+=sizeof(ph)){
+		debug("readi\n");
 		if (readi(ip, (char*)&ph, off, sizeof(ph)) != sizeof(ph))
 			return execve_die(-ENOEXEC, ip);
+		debug("done\n");
 		debug("\n2\n\n");
 		if (ph.type != ELF_PROG_LOAD)
 			continue;

@@ -1,11 +1,11 @@
 // Mutual exclusion spin locks.
 
-#include <types.h>
-#include <defs.h>
-#include <x86.h>
-#include <memlayout.h>
-#include <proc.h>
-#include <spinlock.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/x86.h>
+#include <kernel/memlayout.h>
+#include <kernel/proc.h>
+#include <kernel/spinlock.h>
 
 void
 initlock(struct spinlock *lk, char *name)

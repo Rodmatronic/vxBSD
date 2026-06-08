@@ -2,9 +2,9 @@
  * Simple entropy
  */
 
-#include <types.h>
-#include <defs.h>
-#include <errno.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/errno.h>
 
 uint32_t rng_state;
 

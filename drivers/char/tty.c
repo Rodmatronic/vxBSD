@@ -2,19 +2,19 @@
  * TTY devices
  */
 
-#include <types.h>
-#include <defs.h>
-#include <file.h>
-#include <fs.h>
-#include <memlayout.h>
-#include <proc.h>
-#include <x86.h>
-#include <tty.h>
-#include <config.h>
-#include <errno.h>
-#include <term8x16.h>
-#include <screen.h>
-#include <fcntl.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/file.h>
+#include <kernel/fs.h>
+#include <kernel/memlayout.h>
+#include <kernel/proc.h>
+#include <kernel/x86.h>
+#include <kernel/tty.h>
+#include <config/config.h>
+#include <kernel/errno.h>
+#include <fonts/term8x16.h>
+#include <driver/screen.h>
+#include <kernel/fcntl.h>
 
 char klog_buffer[0x3FFF];
 int head = 0;

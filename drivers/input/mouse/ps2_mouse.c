@@ -1,14 +1,14 @@
-#include <types.h>
-#include <x86.h>
-#include <defs.h>
-#include <traps.h>
-#include <tty.h>
-#include <isa_driver.h>
-#include <errno.h>
-#include <screen.h>
-#include <signal.h>
-#include <proc.h>
-#include <ps2_mouse.h>
+#include <kernel/types.h>
+#include <kernel/x86.h>
+#include <kernel/kernel.h>
+#include <kernel/traps.h>
+#include <kernel/tty.h>
+#include <driver/driver.h>
+#include <kernel/errno.h>
+#include <driver/screen.h>
+#include <kernel/signal.h>
+#include <kernel/proc.h>
+#include <driver/ps2_mouse.h>
 
 struct spinlock ps2_mouse_lock;
 int ps2_data_ready = 0;

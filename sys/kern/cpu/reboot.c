@@ -1,8 +1,8 @@
-#include <param.h>
-#include <types.h>
-#include <defs.h>
-#include <x86.h>
-#include <reboot.h>
+#include <kernel/param.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/x86.h>
+#include <kernel/reboot.h>
 
 /*
  * (This routine is effectively copied from Linux circa 1.0. Most

@@ -1,9 +1,9 @@
-#include <types.h>
-#include <defs.h>
-#include <config.h>
-#include <utsname.h>
-#include <tty.h>
-#include <screen.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <config/config.h>
+#include <kernel/utsname.h>
+#include <kernel/tty.h>
+#include <driver/screen.h>
 
 void arch_to_name(int arch, char * string){
     switch (arch){

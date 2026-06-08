@@ -1,9 +1,9 @@
-#include <defs.h>
-#include <types.h>
-#include <x86.h>
-#include <tty.h>
-#include <term8x16.h>
-#include <screen.h>
+#include <kernel/kernel.h>
+#include <kernel/types.h>
+#include <kernel/x86.h>
+#include <kernel/tty.h>
+#include <fonts/term8x16.h>
+#include <driver/screen.h>
 
 struct {
     char buf[INPUT_BUF];

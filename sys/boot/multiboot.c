@@ -1,8 +1,8 @@
-#include <multiboot.h>
-#include <types.h>
-#include <defs.h>
-#include <memlayout.h>
-#include <mmu.h>
+#include <kernel/multiboot.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/memlayout.h>
+#include <kernel/mmu.h>
 
 unsigned int mbi_addr;
 unsigned int mbi_size;

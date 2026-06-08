@@ -1,6 +1,6 @@
-#include <types.h>
-#include <x86.h>
-#include <defs.h>
+#include <kernel/types.h>
+#include <kernel/x86.h>
+#include <kernel/kernel.h>
 
 /* Convert the integer D to a string and save the string in BUF. If
  * BASE is equal to ’d’, interpret that D is decimal, and if BASE is

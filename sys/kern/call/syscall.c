@@ -1,12 +1,12 @@
-#include <types.h>
-#include <defs.h>
-#include <proc.h>
-#include <x86.h>
-#include <syscall.h>
-#include <config.h>
-#include <debug.h>
-#include <sys.h>
-#include <errno.h>
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/proc.h>
+#include <kernel/x86.h>
+#include <kernel/syscall.h>
+#include <config/config.h>
+#include <kernel/debug.h>
+#include <kernel/sys.h>
+#include <kernel/errno.h>
 
 /*
  * User code makes a system call with INT T_SYSCALL.
