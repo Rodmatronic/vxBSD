@@ -23,7 +23,7 @@ void image_blit(int image[], int x, int y, uint32_t width, uint32_t height){
     int i = 0;
 
     if (y == -1){
-        struct tty * tty = &ttys[active_tty];
+        struct tty * tty = &ttys[config.active_tty];
         y = tty->y;
     }
     for (int imgy = 0; imgy < height; imgy++){

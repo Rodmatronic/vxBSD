@@ -4,6 +4,7 @@
 #include <kernel/tty.h>
 #include <fonts/term8x16.h>
 #include <driver/screen.h>
+#include <config/config.h>
 
 struct {
     char buf[INPUT_BUF];
@@ -17,7 +18,7 @@ int wrap_pending = 0;
 
 // is the VGA screen visible?
 int on_display(struct tty* tty){
-    if (tty->attached_console && tty->num == active_tty)
+    if (tty->attached_console && tty->num == config.active_tty)
         return 1;
     else
         return 0;

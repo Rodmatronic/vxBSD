@@ -10,7 +10,7 @@ int where_char = 0;
 void lib_putchar(int c){
         struct tty * tty;
         unsigned int old_bg, old_fg;
-        tty = &ttys[active_tty];
+        tty = &ttys[config.active_tty];
         if(where_char > 0){
                 uart_putc(where_char, c);
         } else {
@@ -92,25 +92,26 @@ void kprintf(const char *format, va_list args){
 
 // text to debug uart
 void debug(const char * fmt, ...){
-#ifdef DIAGNOSTIC
-        va_list args;
+        if (config.diagnostic == true){
+                va_list args;
 
-        where_char = DEBUG_PORT;
-        va_start(args, fmt);
-        kprintf(fmt, args);
-        va_end(args);
-#endif
+                where_char = config.debug_port;
+                va_start(args, fmt);
+                kprintf(fmt, args);
+                va_end(args);
+        }
 }
 
 void printf(const char *fmt, ...){
         va_list args;
+        int tty_num = config.active_tty;
 
-        acquire(&ttys[active_tty].lock);
+        acquire(&ttys[tty_num].lock);
 
         where_char = TO_CONSOLE;
         va_start(args, fmt);
         kprintf(fmt, args); // print the message
         va_end(args);
 
-        release(&ttys[active_tty].lock);
+        release(&ttys[tty_num].lock);
 }

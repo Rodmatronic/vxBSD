@@ -29,7 +29,7 @@ int main(uint32_t addr){
 	trap_init();	// Trap vectors
 	kvm_alloc();	// Kernel page table
 	printf(banner);
-	printf("kernel command-line: %s\n", cmdline);
+	printf("kernel command-line: %s\n", config.cmdline);
 	printf("real mem = %d (%dM)\n", total_mem, total_mem / 1048576 + 2);
 	time_init();	// Set up unix date&time
 	segment_init();	// Segment descriptors

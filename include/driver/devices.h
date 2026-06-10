@@ -1,7 +1,6 @@
 #ifndef __DEVICES_H
 #define __DEVICES_H
 
-
 int mem_read(int minor, struct inode *ip, char *dst, int n, uint32_t off);
 int mem_write(int minor, struct inode *ip, char *dst, int n, uint32_t off);
 int ide_read(int minor, struct inode *ip, char *dst, int n, uint32_t off);

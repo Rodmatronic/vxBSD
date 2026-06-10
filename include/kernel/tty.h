@@ -64,7 +64,6 @@ struct tty {
 	//uint8_t screen_colours[SCREEN_WIDTH / FONT_WIDTH * SCREEN_HEIGHT / FONT_HEIGHT];
 };
 
-extern int active_tty;	// active TTY getting all the attention (keyboard)
 extern struct tty ttys[NTTYS];	// TTY index
 
 #endif

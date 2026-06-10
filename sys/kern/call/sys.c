@@ -25,14 +25,7 @@
 #include <kernel/poll.h>
 #include <net/socket.h>
 #include <kernel/err.h>
-
-char KERN_NODENAME[65] = "localhost";
-char KERN_DOMAIN[65] = "domainname";
-
-/*
- * this indicates wether you can reboot with ctrl-alt-del: the default is yes
- */
-static int C_A_D = 1;
+#include <config/config.h>
 
 // Is the file descriptor valid?
 bool verify_fd(int fd){
@@ -125,7 +118,7 @@ int setregid(int rgid, int egid){
 }
 
 void ctrl_alt_del(void){
-	if (C_A_D) {
+	if (config.ctrlaltdel){
 		printf("console abort: reboot (y/n)? ");
 prompt:
 		switch(getchar()){
@@ -751,7 +744,7 @@ int sys_ioctl(int fd, int req, void * arg){
 		if (p->tty > 0)
 			tty_num = p->tty;
 		else
-			tty_num = active_tty;
+			tty_num = config.active_tty;
 	}
 	tty = &ttys[tty_num];
 	switch(req){
@@ -953,8 +946,9 @@ int sys_setregid(gid_t rgid, gid_t egid){
 int sys_sethostname(char * hostname, size_t len){
 	if (!suser())
 		return -EPERM;
-	strncpy(KERN_NODENAME, hostname, len);
-	KERN_NODENAME[len] = '\0';
+
+	strncpy(config.nodename, hostname, len);
+	config.nodename[len] = '\0';
 	return 0;
 }
 
@@ -1100,9 +1094,9 @@ int sys_reboot(int magic, int magic_too, int flag){
 	if (flag == 0x01234567)
 		reboot(0);
 	else if (flag == 0x89ABCDEF)
-		C_A_D = 1;
+		config.ctrlaltdel = 1;
 	else if (!flag)
-		C_A_D = 0;
+		config.ctrlaltdel = 0;
 	else
 		return -EINVAL;
 	return 0;
@@ -1270,20 +1264,21 @@ int sys_setdomainname(char * domainname, size_t len){
 	if (!suser())
 		return -EPERM;
 
-	strncpy(KERN_DOMAIN, domainname, len);
-	KERN_DOMAIN[len] = '\0';
+	strncpy(config.domainname, domainname, len);
+	config.domainname[len] = '\0';
 	return 0;
 }
 
 int sys_uname(struct utsname *u){
 	char machine[UTSNAME_SIZE];
-	arch_to_name(ARCH, machine);
+
+	arch_to_name(config.arch, machine);
 	safestrcpy(u->sysname, KERN_OSTYPE, sizeof(u->sysname));
-	safestrcpy(u->nodename, KERN_NODENAME, sizeof(u->nodename));
+	safestrcpy(u->nodename, config.nodename, sizeof(u->nodename));
 	safestrcpy(u->release, KERN_OSRELEASE, sizeof(u->release));
 	safestrcpy(u->version, KERN_VERSION, sizeof(u->version));
 	safestrcpy(u->machine, machine, sizeof(u->machine));
-	safestrcpy(u->domainname, KERN_DOMAIN, sizeof(u->domainname));
+	safestrcpy(u->domainname, config.domainname, sizeof(u->domainname));
 	return 0;
 }
 

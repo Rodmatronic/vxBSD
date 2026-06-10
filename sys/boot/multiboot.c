@@ -3,10 +3,10 @@
 #include <kernel/kernel.h>
 #include <kernel/memlayout.h>
 #include <kernel/mmu.h>
+#include <config/config.h>
 
 unsigned int mbi_addr;
 unsigned int mbi_size;
-char cmdline[256];
 uint32_t total_mem;
 
 void * modget(int type){
@@ -83,6 +83,7 @@ void set_memlimit(void){ // Set the memory amount based on Multiboot2 Memory map
 }
 
 void multiboot_init(unsigned long addr){
+	char cmdline[CONFIG_STRING_LEN];
 	mbi_addr = (unsigned int)P2V(addr);
 	struct multiboot_tag_string * multiboot_cmdline;
 	struct multiboot_tag_framebuffer *framebuffer_tag = (struct multiboot_tag_framebuffer *)modget(MULTIBOOT_TAG_TYPE_FRAMEBUFFER);
@@ -106,4 +107,6 @@ void multiboot_init(unsigned long addr){
 
 	multiboot_cmdline = (struct multiboot_tag_string *)modget(MULTIBOOT_TAG_TYPE_CMDLINE);
 	memmove(cmdline, multiboot_cmdline->string, strlen(multiboot_cmdline->string));
+	strncpy(config.cmdline, cmdline, sizeof(cmdline));
+	config.cmdline[sizeof(config.cmdline) - 1] = '\0';
 }

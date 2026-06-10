@@ -18,8 +18,6 @@
 
 char klog_buffer[0x3FFF];
 int head = 0;
-
-int active_tty = 1;	// default tty of 1
 struct tty ttys[NTTYS];
 
 struct termios default_termios = {
@@ -56,7 +54,7 @@ struct termios default_termios = {
 void tty_interrupt(int (*getc)(void)){
 	int c;
 	struct tty *tty;
-	int ttynum = active_tty;
+	int ttynum = config.active_tty;
 
 	if (ttynum < 0 || ttynum >= NTTYS)
 		return;
@@ -189,7 +187,7 @@ int change_tty(int num){
 	struct tty *new = &ttys[num];
 
 	vesa_clear_screen(0x000000);
-	active_tty = num;
+	config.active_tty = num;
 
 	int i = 0;
 	for (int y = 0; y <= SCREEN_HEIGHT; y+=FONT_HEIGHT){
@@ -258,7 +256,7 @@ void tty_putc(struct tty *tty, int c){
 		if ((c == 0x00))
 			break;
 		if ((c & 0xff) < 0x20){	// special characters
-			if (tty->attached_console && tty->num == active_tty){
+			if (tty->attached_console && tty->num == config.active_tty){
 				tty_screen_set(tty, tty->x, tty->y, '^', tty->ansi_fg, tty->ansi_bg);
 				tty->x+=FONT_WIDTH;
 				tty_screen_set(tty, tty->x, tty->y, ((c & 0xff) + '@'), tty->ansi_fg, tty->ansi_bg);

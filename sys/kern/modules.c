@@ -25,7 +25,7 @@ void module_scan_init(void){
     int i, number = 0;
 
     for (i = 0; modules[i].name != 0; i++){
-        if (modules[i].arch == ARCH || modules[i].arch == ARCH_GENERIC){
+        if (modules[i].arch == config.arch || modules[i].arch == ARCH_GENERIC){
             number = modules[i].probe();
             if (number > -1){
                 printf("%s%d at %s", modules[i].name, number,

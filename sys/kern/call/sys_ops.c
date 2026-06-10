@@ -15,6 +15,7 @@
 #include <kernel/errno.h>
 #include <kernel/dirent.h>
 #include <kernel/err.h>
+#include <config/config.h>
 
 char * at_decode_path(int dirfd, char * path, char * new){
     struct file *file;
@@ -168,7 +169,7 @@ int do_open(char * path, mode_t omode, mode_t mode){
                     if (target_tty > 0)
                         p->tty = target_tty;
                     else
-                        p->tty = active_tty;  // last resort fallback
+                        p->tty = config.active_tty; // last resort fallback
                 }
                 debug("open console %d\n", p->tty);
                 ttys[p->tty].pgrp = myproc()->pgrp;

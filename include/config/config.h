@@ -1,9 +1,23 @@
+#ifndef __CONFIG_H
+#define __CONFIG_H
+
+#include <kernel/utsname.h>
 #include <config/defs_config.h>
 
-/*
- * kernel configuration
- */
+#define CONFIG_STRING_LEN 128
 
-//#define DIAGNOSTIC // slows system for extra debugging help (don't use with gdb!)
-#define DEBUG_PORT 0x3f8 // serial port to export diagnostic information to
-#define ARCH ARCH_I386 // target platform
+struct kernel_config {
+    int     active_tty;
+    int     arch;
+    char    cmdline[CONFIG_STRING_LEN];
+    char    cpu[CONFIG_STRING_LEN];
+    int     ctrlaltdel;
+    int     debug_port;
+    bool    diagnostic;
+    char    domainname[UTSNAME_SIZE];
+    char    nodename[UTSNAME_SIZE];
+    int     rootdev;
+};
+
+extern struct kernel_config config;
+#endif
