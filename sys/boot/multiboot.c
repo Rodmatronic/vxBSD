@@ -7,7 +7,6 @@
 
 unsigned int mbi_addr;
 unsigned int mbi_size;
-uint32_t total_mem;
 
 void * modget(int type){
 	for(struct multiboot_header_tag * tag = (struct multiboot_header_tag *)(mbi_addr + 8); tag->type != MULTIBOOT_TAG_TYPE_END; tag = (struct multiboot_header_tag *)((u_char *)tag + ((tag->size + 7) & ~7))){
@@ -79,7 +78,7 @@ void set_memlimit(void){ // Set the memory amount based on Multiboot2 Memory map
 	PHYSTOP = (uint32_t)(max_top & ~(PGSIZE - 1));
 	uint32_t pa_end = V2P(end);
 	uint32_t pa_end_aligned = PGROUNDUP(pa_end);
-	total_mem = PHYSTOP - pa_end_aligned;
+	config.total_mem = PHYSTOP - pa_end_aligned;
 }
 
 void multiboot_init(unsigned long addr){

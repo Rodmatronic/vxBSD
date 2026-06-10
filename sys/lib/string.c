@@ -1,6 +1,7 @@
 #include <kernel/types.h>
 #include <kernel/x86.h>
 #include <kernel/kernel.h>
+#include <config/config.h>
 
 /* Convert the integer D to a string and save the string in BUF. If
  * BASE is equal to ’d’, interpret that D is decimal, and if BASE is
@@ -66,19 +67,29 @@ int memcmp(const void *v1, const void *v2, unsigned int n){
 }
 
 void* memmove(void *dst, const void *src, unsigned int n){
-	const char *s;
-	char *d;
+	const char *s = src;
+	char *d = dst;
 
-	s = src;
-	d = dst;
+	// for efficiency, movsb is used for forward memory moves. Unfortnately
+	// not possible backwards
 	if (s < d && s + n > d){
 		s += n;
 		d += n;
 		while (n-- > 0)
 			*--d = *--s;
-	} else
-		while (n-- > 0)
-			*d++ = *s++;
+	} else {
+		if (config.arch == ARCH_I386){
+			__asm__ volatile (
+				"rep movsb"
+				: "+D"(d), "+S"(s), "+c"(n)
+				:
+				: "memory"
+			);
+		} else {
+			while (n-- > 0)
+				*d++ = *s++;
+		}
+	}
 
 	return dst;
 }

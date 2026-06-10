@@ -115,6 +115,11 @@ int file_read(struct file *f, char *addr, int n){
 	//if (f->type == FD_SOCKET)
 //		return socket_read(f, addr, n);
 	if (f->type == FD_INODE){
+		if ((f->ip->mode & S_IFMT) == S_IFCHR || (f->ip->mode & S_IFMT) == S_IFBLK){ // don't lock on character/block devices
+			if ((r = readi(f->ip, addr, f->off, n)) > 0)
+				f->off += r;
+			return r;
+		}
 		ilock(f->ip);
 		if (S_ISDIR(f->ip->mode)){
 			iunlock(f->ip);
