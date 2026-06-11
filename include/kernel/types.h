@@ -35,6 +35,7 @@ typedef long long int64_t;
 typedef int64_t time_t;
 typedef _Int64 suseconds_t;
 typedef unsigned _Int64 ino_t;
+typedef unsigned long uintptr_t;
 typedef _Int64 off_t;
 typedef unsigned int __u16;
 typedef unsigned long __u32;

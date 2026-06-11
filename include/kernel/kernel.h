@@ -226,14 +226,18 @@ void		initsleeplock(struct sleeplock*, char*);
 
 // string.c
 void		itoa(char *, int, long long);
-int		memcmp(const void*, const void*, uint32_t);
-void*           memmove(void*, const void*, uint32_t);
-void*           memset(void*, int, uint32_t);
-char*           safestrcpy(char*, const char*, int);
-int		strlen(const char*);
-char*   strncat(char *, char *, int);
-int		strncmp(const char*, const char*, uint32_t);
-char*           strncpy(char*, const char*, int);
+int         memcmp(const void*, const void*, uint32_t);
+void*       memmove(void*, const void*, uint32_t);
+void*       memset(void*, int, uint32_t);
+char*       safestrcpy(char*, const char*, int);
+size_t      strcspn(const char *s, const char *c);
+int         strlen(const char*);
+char*       strncat(char *, char *, int);
+int         strncmp(const char*, const char*, uint32_t);
+char*       strncpy(char*, const char*, int);
+size_t      strspn(const char *s, const char *c);
+char*       strtok(char *restrict s, const char *restrict sep);
+char*       strtok_r(char *restrict s, const char *restrict sep, char **restrict p);
 
 // sys.c
 struct inode* create(char *path, short type, unsigned int dev);
@@ -242,23 +246,23 @@ int         fdalloc(struct file *f);
 bool        verify_fd(int);
 
 // sys_ops.c
-char*   at_decode_path(int dirfd, char * path, char * new);
+char*       at_decode_path(int dirfd, char * path, char * new);
 struct inode* create(char *path, short type, unsigned int dev);
-int     do_access(char * path, mode_t mode);
-int     do_chmod(char * path, mode_t mode);
-int     do_chown(char * path, uid_t owner, gid_t group);
-int     do_open(char * path, mode_t omode, mode_t mode);
-int     do_unlink(char * path);
-int     isdirempty(struct inode *dp);
-int     permission(struct inode * inode,int mask);
+int         do_access(char * path, mode_t mode);
+int         do_chmod(char * path, mode_t mode);
+int         do_chown(char * path, uid_t owner, gid_t group);
+int         do_open(char * path, mode_t omode, mode_t mode);
+int         do_unlink(char * path);
+int         isdirempty(struct inode *dp);
+int         permission(struct inode * inode,int mask);
 
 // syscall.c
-int		argint(int, int*);
-int		argptr(int, char**, int);
-int		argstr(int, char**);
-int		fetchint(uint32_t, int*);
-int		fetchstr(uint32_t, char**);
-void		syscall(void);
+int         argint(int, int*);
+int         argptr(int, char**, int);
+int         argstr(int, char**);
+int         fetchint(uint32_t, int*);
+int         fetchstr(uint32_t, char**);
+void        syscall(void);
 
 // time.c
 uint8_t		cmos_read(uint8_t);
