@@ -3,6 +3,7 @@
 
 // File type and permission masks
 #define S_IFMT  0170000  // Mask for file type
+#define S_IFSOCK 0140000 // Socket device
 #define S_IFREG 0100000  // Regular file
 #define S_IFDIR 0040000  // Directory
 #define S_IFCHR 0020000  // Character device

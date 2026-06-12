@@ -173,10 +173,11 @@ int         pic_probe(void);
 void        pic_extra(void);
 
 // pipe.c
-int		pipealloc(struct file**, struct file**);
-void		pipeclose(struct pipe*, int);
-int		piperead(struct pipe*, char*, int);
-int		pipewrite(struct pipe*, char*, int);
+int         pipe_alloc(struct file**, struct file**);
+struct pipe *pipe_alloc_raw(void);
+void        pipe_close(struct pipe*, int);
+int         pipe_read(struct pipe*, char*, int);
+int         pipe_write(struct pipe*, char*, int);
 
 // proc.c
 int		cpunum(void);
@@ -240,14 +241,13 @@ char*       strtok(char *restrict s, const char *restrict sep);
 char*       strtok_r(char *restrict s, const char *restrict sep, char **restrict p);
 
 // sys.c
-struct inode* create(char *path, short type, unsigned int dev);
 void		ctrl_alt_del(void);
 int         fdalloc(struct file *f);
 bool        verify_fd(int);
 
 // sys_ops.c
 char*       at_decode_path(int dirfd, char * path, char * new);
-struct inode* create(char *path, short type, unsigned int dev);
+struct inode* create(char *path, mode_t type, unsigned int dev);
 int         do_access(char * path, mode_t mode);
 int         do_chmod(char * path, mode_t mode);
 int         do_chown(char * path, uid_t owner, gid_t group);

@@ -13,6 +13,7 @@ struct file {
 	char writable;
 	struct pipe *pipe;
 	struct inode *ip;
+	struct socket *sock;
 	unsigned int off;
 	char path[64];	// HACK: should be DIRSIZ.
 };

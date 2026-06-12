@@ -26,6 +26,7 @@
 #include <net/socket.h>
 #include <kernel/err.h>
 #include <config/config.h>
+#include <kernel/pipe.h>
 
 // Is the file descriptor valid?
 bool verify_fd(int fd){
@@ -628,7 +629,7 @@ int sys_pipe(int * fd){
 	struct file *rf, *wf;
 	int fd0, fd1;
 
-	if (pipealloc(&rf, &wf) < 0)
+	if (pipe_alloc(&rf, &wf) < 0)
 		return -ENOMEM;
 
 	fd0 = -1;
@@ -1135,19 +1136,19 @@ int sys_socketcall(int call, unsigned long * args){
 	switch(call){
 		case 1:
 			debug("sys_socket\n");
-			return 0;
+			return sys_socket(args[0], args[1], args[2]);
 		case 2:
 			debug("sys_bind\n");
-			return 0;
+			return sock_bind(args[0], (struct sockaddr *)args[1], args[2]);
 		case 3:
 			debug("sys_connect\n");
-			return 0;
+			return sock_connect(args[0], (struct sockaddr *)args[1], args[2]);
 		case 4:
 			debug("sys_listen\n");
-			return 0;
+			return sock_listen(args[0], args[1]);
 		case 5:
 			debug("sys_accept\n");
-			return 0;
+			return sock_accept(args[0], (struct sockaddr *)args[1], args[2]);
 		case 6:
 			debug("sys_getsockname\n");
 			break;
@@ -1162,13 +1163,13 @@ int sys_socketcall(int call, unsigned long * args){
 			break;
 		case 10:
 			debug("sys_recv\n");
-			break;
+			return sock_recv(args[0], (void *)args[1], args[2], args[3], (struct sockaddr *)args[4], args[5]);
 		case 11:
 			debug("sys_sendto\n");
-			break;
+			return sock_sendto(args[0], (void *)args[1], args[2], args[3], (struct sockaddr *)args[4], args[5]);
 		case 12:
 			debug("sys_recvfrom\n");
-			break;
+			return sock_recv(args[0], (void *)args[1], args[2], args[3], (struct sockaddr *)args[4], args[5]);
 		case 13:
 			debug("sys_shutdown\n");
 			break;
@@ -1182,10 +1183,10 @@ int sys_socketcall(int call, unsigned long * args){
 			break;
 		case 16:
 			debug("sys_sendmsg\n");
-			break;
+			return sock_sendmsg(args[0], (struct msghdr *)args[1], args[2]);
 		case 17:
 			debug("sys_recvmsg\n");
-			break;
+			return sock_recvmsg(args[0], (struct msghdr *)args[1], args[2]);
 		case 18:
 			debug("sys_accept4\n");
 			break;
@@ -1198,6 +1199,7 @@ int sys_socketcall(int call, unsigned long * args){
 		default:
 			return -EINVAL;
 	}
+
 	return -EINVAL;
 }
 
@@ -1500,27 +1502,113 @@ int sys_getresuid(uid_t *ruid, uid_t *euid, uid_t *suid){
 }
 
 // TODO: complete me!
+// HACK: doesn't work right and is big and fat. Probably the cause for the
+// deadlock in sockets. I hate you poll. i'm going to bed
 int sys_poll(struct pollfd *fds, nfds_t nfds, int timeout){
-	struct tty *tty;
+	int ready = 0;
 
-	if (fds->fd == -1){
-		tty = &ttys[myproc()->tty];
-		acquire(&tty->lock);
-		while (tty->input_w == tty->input_r){
-			// should properly check for signals while not ruining excecution, hrrph
-			sleep(&tty->input_r, &tty->lock);
+	debug("poll enter nfds=%d\n", nfds);
+	// first pass: check if anything is already ready
+	for (nfds_t i = 0; i < nfds; i++){
+		fds[i].revents = 0;
+		if (fds[i].fd < 0)
+			continue;
+
+		struct file *f;
+		if (!verify_fd(fds[i].fd) || (f = myproc()->ofile[fds[i].fd]) == 0){
+			fds[i].revents = POLLNVAL;
+			ready++;
+			continue;
 		}
-		release(&tty->lock);
-		for (nfds_t i = 0; i < nfds; i++){
-			fds[i].revents = 0;
-			if (fds[i].fd < 0) continue;  // spec requires this
-			if (fds[i].events & POLLIN){
-				fds[i].revents = POLLIN;
+
+		if (fds[i].events & POLLIN){
+			if (f->type == FD_PIPE && f->readable){
+				struct pipe *p = f->pipe;
+				acquire(&p->lock);
+				if (p->nread != p->nwrite){
+					fds[i].revents |= POLLIN;
+					ready++;
+				}
+				release(&p->lock);
+			} else if (f->type == FD_SOCKET){
+				struct socket *sock = f->sock;
+				if (sock->state == SS_LISTENING){
+					acquire(&sock->lock);
+					if (sock->accept_queue != NULL){
+						fds[i].revents |= POLLIN;
+						ready++;
+					}
+					release(&sock->lock);
+				} else if (sock->state == SS_CONNECTED){
+					struct pipe *p = sock->recv;
+					acquire(&p->lock);
+					if (p->nread != p->nwrite){
+						fds[i].revents |= POLLIN;
+						ready++;
+					}
+					release(&p->lock);
+				}
+			} else if (f->type == FD_INODE){
+				if (S_ISCHR(f->ip->mode)){
+					struct tty *tty = &ttys[myproc()->tty];
+					acquire(&tty->lock);
+					if (tty->input_w != tty->input_r){
+						fds[i].revents |= POLLIN;
+						ready++;
+					}
+					release(&tty->lock);
+				} else {
+					// regular files are always ready
+					fds[i].revents |= POLLIN;
+					ready++;
+				}
 			}
 		}
-		return nfds;
+
+		if (fds[i].events & POLLOUT){
+			if (f->type == FD_PIPE && f->writable){
+				struct pipe *p = f->pipe;
+				acquire(&p->lock);
+				if (p->nwrite != p->nread + PIPESIZE){
+					fds[i].revents |= POLLOUT;
+					ready++;
+				}
+				release(&p->lock);
+			} else if (f->type == FD_SOCKET && f->sock->state == SS_CONNECTED){
+				struct pipe *p = f->sock->send;
+				acquire(&p->lock);
+				if (p->nwrite != p->nread + PIPESIZE){
+					fds[i].revents |= POLLOUT;
+					ready++;
+				}
+				release(&p->lock);
+			} else {
+				fds[i].revents |= POLLOUT;
+				ready++;
+			}
+		}
 	}
-	return nfds;
+
+	debug("poll exit ready=%d revents=%x\n", ready, fds[0].revents);
+	if (ready > 0 || timeout == 0)
+		return ready;
+
+	// nothing ready: sleep until something changes
+	unsigned int ticks0 = ticks;
+	int timed_out = 0;
+	while (!timed_out){
+		if (myproc()->killed)
+			return -EINTR;
+
+		// sleep one tick
+		acquire(&tickslock);
+		sleep(&ticks, &tickslock);
+		if (timeout > 0 && (ticks - ticks0) * (1000 / tsc_freq_hz) >= timeout)
+			timed_out = 1;
+		release(&tickslock);
+	}
+
+	return 0;
 }
 
 int sys_setresgid(gid_t gid, gid_t egid, gid_t sgid){
@@ -1942,7 +2030,30 @@ int sys_pipe2(int * fd){
 }
 
 int sys_socket(int domain, int type, int protocol){
-	return 0;
+	struct socket* sock;
+	struct file * file;
+	struct proc * p = myproc();
+	int fd;
+
+	if ((file = file_alloc()) == 0 || (fd = fdalloc(file)) < 0){
+		file_close(file);
+		return -ENFILE;
+	}
+	debug("%s wants a socket. %d\n", p->name, fd);
+
+	if (!(sock = sock_alloc(1))){
+		printf("sock_alloc: no more sockets\n");
+		file_close(file);
+		myproc()->ofile[fd] = 0;
+		return -EAGAIN;
+	}
+	sock->file = file;
+	sock->type = type;
+	file->type = FD_SOCKET;
+	file->sock = sock;
+	file->readable = 1;
+	file->writable = 1;
+	return fd;
 }
 
 int sys_getsockopt(void){

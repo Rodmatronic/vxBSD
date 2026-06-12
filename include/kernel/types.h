@@ -41,5 +41,6 @@ typedef unsigned int __u16;
 typedef unsigned long __u32;
 typedef unsigned long int nfds_t;
 typedef unsigned char bool;
+typedef void * caddr_t;
 
 #endif

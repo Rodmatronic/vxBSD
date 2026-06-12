@@ -10,6 +10,7 @@
 #include <kernel/time.h>
 #include <version.h>
 #include <kernel/multiboot.h>
+#include <net/socket.h>
 
 extern char end[]; // first address after kernel loaded from ELF file
 char banner[] = KERN_VERSION "\n";
@@ -40,6 +41,7 @@ int main(uint32_t addr){
 	buffer_init();	// Buffer cache
 	file_init();	// File table
 	configure_root();	// Boot device
+	sock_init();	// sockets
 	process_init();	// Process table
 
 	// TODO: ulimits should be set up here

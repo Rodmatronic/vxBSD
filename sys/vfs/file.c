@@ -85,7 +85,7 @@ void file_close(struct file *f){
 	release(&ftable.lock);
 
 	if (ff.type == FD_PIPE)
-		pipeclose(ff.pipe, ff.writable);
+		pipe_close(ff.pipe, ff.writable);
 	else if (ff.type == FD_INODE){
 		begin_op();
 		iput(ff.ip);
@@ -111,9 +111,9 @@ int file_read(struct file *f, char *addr, int n){
 	if (f->readable == 0)
 		return -EACCES;
 	if (f->type == FD_PIPE)
-		return piperead(f->pipe, addr, n);
-	//if (f->type == FD_SOCKET)
-//		return socket_read(f, addr, n);
+		return pipe_read(f->pipe, addr, n);
+	if (f->type == FD_SOCKET)
+		return socket_read(f, addr, n);
 	if (f->type == FD_INODE){
 		if ((f->ip->mode & S_IFMT) == S_IFCHR || (f->ip->mode & S_IFMT) == S_IFBLK){ // don't lock on character/block devices
 			if ((r = readi(f->ip, addr, f->off, n)) > 0)
@@ -140,7 +140,9 @@ int file_write(struct file *f, char *addr, int n){
 	if (f->writable == 0)
 		return -EACCES;
 	if (f->type == FD_PIPE)
-		return pipewrite(f->pipe, addr, n);
+		return pipe_write(f->pipe, addr, n);
+	if (f->type == FD_SOCKET)
+		return socket_write(f, addr, n);
 	if (f->type == FD_INODE){
 		// write a few blocks at a time to avoid exceeding
 		// the maximum log transaction size, including

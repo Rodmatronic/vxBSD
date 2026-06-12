@@ -3,19 +3,22 @@
 #include <kernel/proc.h>
 #include <kernel/fs.h>
 #include <kernel/file.h>
+#include <kernel/pipe.h>
 
-#define PIPESIZE 512
+struct pipe *pipe_alloc_raw(void){
+	struct pipe *p;
 
-struct pipe {
-	struct spinlock lock;
-	char data[PIPESIZE];
-	unsigned int nread;	// number of bytes read
-	unsigned int nwrite;	// number of bytes written
-	int readopen;	// read fd is still open
-	int writeopen;	// write fd is still open
-};
+	if ((p = (struct pipe*)kalloc()) == 0)
+		return NULL;
+	p->readopen = 1;
+	p->writeopen = 1;
+	p->nwrite = 0;
+	p->nread = 0;
+	initlock(&p->lock, "sockpipe");
+	return p;
+}
 
-int pipealloc(struct file **f0, struct file **f1){
+int pipe_alloc(struct file **f0, struct file **f1){
 	struct pipe *p;
 
 	p = 0;
@@ -49,7 +52,7 @@ int pipealloc(struct file **f0, struct file **f1){
 	return -1;
 }
 
-void pipeclose(struct pipe *p, int writable){
+void pipe_close(struct pipe *p, int writable){
 	acquire(&p->lock);
 	if (writable){
 		p->writeopen = 0;
@@ -65,43 +68,47 @@ void pipeclose(struct pipe *p, int writable){
 		release(&p->lock);
 }
 
-int pipewrite(struct pipe *p, char *addr, int n){
+int pipe_write(struct pipe *p, char *addr, int n){
 	int i;
-
+	debug("pipe_write n=%d before avail=%u\n",
+		  n,
+	   p->nwrite - p->nread);
 	acquire(&p->lock);
 	for (i = 0; i < n; i++){
-		while (p->nwrite == p->nread + PIPESIZE){	//DOC: pipewrite-full
+		while (p->nwrite == p->nread + PIPESIZE){	//DOC: pipe_write-full
 			if (p->readopen == 0 || myproc()->killed){
 				release(&p->lock);
 				return -1;
 			}
 			wakeup(&p->nread);
-			sleep(&p->nwrite, &p->lock);	//DOC: pipewrite-sleep
+			sleep(&p->nwrite, &p->lock);	//DOC: pipe_write-sleep
 		}
 		p->data[p->nwrite++ % PIPESIZE] = addr[i];
 	}
-	wakeup(&p->nread);	//DOC: pipewrite-wakeup1
+	wakeup(&p->nread);	//DOC: pipe_write-wakeup1
 	release(&p->lock);
 	return n;
 }
 
-int piperead(struct pipe *p, char *addr, int n){
+int pipe_read(struct pipe *p, char *addr, int n){
 	int i;
-
+	debug("pipe_read want=%d avail=%u\n",
+		  n,
+	   p->nwrite - p->nread);
 	acquire(&p->lock);
 	while (p->nread == p->nwrite && p->writeopen){	//DOC: pipe-empty
 		if (myproc()->killed){
 			release(&p->lock);
 			return -1;
 		}
-		sleep(&p->nread, &p->lock); //DOC: piperead-sleep
+		sleep(&p->nread, &p->lock); //DOC: pipe_read-sleep
 	}
-	for (i = 0; i < n; i++){	//DOC: piperead-copy
+	for (i = 0; i < n; i++){	//DOC: pipe_read-copy
 		if (p->nread == p->nwrite)
 			break;
 		addr[i] = p->data[p->nread++ % PIPESIZE];
 	}
-	wakeup(&p->nwrite);	//DOC: piperead-wakeup
+	wakeup(&p->nwrite);	//DOC: pipe_read-wakeup
 	release(&p->lock);
 	return i;
 }

@@ -68,7 +68,7 @@ int permission(struct inode * inode,int mask){
     return 0;
 }
 
-struct inode* create(char *path, short type, unsigned int dev){
+struct inode* create(char *path, mode_t type, unsigned int dev){
     struct inode *ip, *dp;
     char name[DIRSIZ];
 
