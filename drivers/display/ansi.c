@@ -185,12 +185,6 @@ void handle_ansi_clear(struct tty *tty, int param){
 void termio_putc(struct tty *tty, char c){
     int start, end, n = 1;
 
-    // If output processing is disabled, just pass through
-    if (!(tty->termios.c_oflag & OPOST)){
-        tty_putc(tty, c);
-        return;
-    }
-
     switch (c){
         case '\n':
             if (tty->termios.c_oflag & ONLCR){	// Map NL to CR-NL
@@ -203,7 +197,6 @@ void termio_putc(struct tty *tty, char c){
 
         case '\r':
             if (tty->termios.c_oflag & OCRNL){	// Map CR to NL
-                tty_putc(tty, '\r');
                 tty_putc(tty, '\n');
             } else if (!(tty->termios.c_oflag & ONOCR)){ // Don't output CR at column 0 if ONOCR set
                 tty_putc(tty, '\r');
