@@ -4,6 +4,7 @@
 #include <kernel/fs.h>
 #include <kernel/file.h>
 #include <kernel/pipe.h>
+#include <kernel/errno.h>
 
 struct pipe *pipe_alloc_raw(void){
 	struct pipe *p;
@@ -70,15 +71,13 @@ void pipe_close(struct pipe *p, int writable){
 
 int pipe_write(struct pipe *p, char *addr, int n){
 	int i;
-	debug("pipe_write n=%d before avail=%u\n",
-		  n,
-	   p->nwrite - p->nread);
+	debug("pipe_write n=%d before avail=%u\n", n, p->nwrite - p->nread);
 	acquire(&p->lock);
 	for (i = 0; i < n; i++){
 		while (p->nwrite == p->nread + PIPESIZE){	//DOC: pipe_write-full
-			if (p->readopen == 0 || myproc()->killed){
+			if (myproc()->killed|| p->readopen == 0 || myproc()->sigpending){
 				release(&p->lock);
-				return -1;
+				return -EINTR;
 			}
 			wakeup(&p->nread);
 			sleep(&p->nwrite, &p->lock);	//DOC: pipe_write-sleep
@@ -92,15 +91,14 @@ int pipe_write(struct pipe *p, char *addr, int n){
 
 int pipe_read(struct pipe *p, char *addr, int n){
 	int i;
-	debug("pipe_read want=%d avail=%u\n",
-		  n,
-	   p->nwrite - p->nread);
+	debug("pipe_read want=%d avail=%u\n", n, p->nwrite - p->nread);
 	acquire(&p->lock);
 	while (p->nread == p->nwrite && p->writeopen){	//DOC: pipe-empty
-		if (myproc()->killed){
+		if (myproc()->killed || myproc()->sigpending){
 			release(&p->lock);
-			return -1;
+			return -EINTR;
 		}
+		wakeup(&p->nwrite);
 		sleep(&p->nread, &p->lock); //DOC: pipe_read-sleep
 	}
 	for (i = 0; i < n; i++){	//DOC: pipe_read-copy

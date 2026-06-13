@@ -17,7 +17,7 @@ struct kernel_config {
     char    domainname[UTSNAME_SIZE];
     char    nodename[UTSNAME_SIZE];
     int     rootdev;
-    uint32_t    total_mem;
+    uint32_t total_mem;
 };
 
 extern struct kernel_config config;

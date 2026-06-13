@@ -15,4 +15,6 @@ struct pollfd {
     short revents;
 };
 
+int poll_check(struct file * f, struct pollfd *fds, nfds_t nfds, int i, int * ready);
+
 #endif

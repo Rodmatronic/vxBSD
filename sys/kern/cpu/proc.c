@@ -544,7 +544,6 @@ void wakeup(void *chan){
 // Kill the process with the given pid.
 // Process won't exit until it returns
 // to user space (see trap in trap.c).
-
 int kill(int pid, int status){
 	struct proc *p;
 	struct proc *curproc = myproc();

@@ -1506,87 +1506,24 @@ int sys_getresuid(uid_t *ruid, uid_t *euid, uid_t *suid){
 // deadlock in sockets. I hate you poll. i'm going to bed
 int sys_poll(struct pollfd *fds, nfds_t nfds, int timeout){
 	int ready = 0;
+	int timed_out = 0;
+	unsigned int ticks0 = ticks;
+	struct file *f;
 
 	debug("poll enter nfds=%d\n", nfds);
-	// first pass: check if anything is already ready
+
+	// check if anything is already ready
 	for (nfds_t i = 0; i < nfds; i++){
 		fds[i].revents = 0;
 		if (fds[i].fd < 0)
 			continue;
 
-		struct file *f;
 		if (!verify_fd(fds[i].fd) || (f = myproc()->ofile[fds[i].fd]) == 0){
 			fds[i].revents = POLLNVAL;
-			ready++;
+			ready=1;
 			continue;
 		}
-
-		if (fds[i].events & POLLIN){
-			if (f->type == FD_PIPE && f->readable){
-				struct pipe *p = f->pipe;
-				acquire(&p->lock);
-				if (p->nread != p->nwrite){
-					fds[i].revents |= POLLIN;
-					ready++;
-				}
-				release(&p->lock);
-			} else if (f->type == FD_SOCKET){
-				struct socket *sock = f->sock;
-				if (sock->state == SS_LISTENING){
-					acquire(&sock->lock);
-					if (sock->accept_queue != NULL){
-						fds[i].revents |= POLLIN;
-						ready++;
-					}
-					release(&sock->lock);
-				} else if (sock->state == SS_CONNECTED){
-					struct pipe *p = sock->recv;
-					acquire(&p->lock);
-					if (p->nread != p->nwrite){
-						fds[i].revents |= POLLIN;
-						ready++;
-					}
-					release(&p->lock);
-				}
-			} else if (f->type == FD_INODE){
-				if (S_ISCHR(f->ip->mode)){
-					struct tty *tty = &ttys[myproc()->tty];
-					acquire(&tty->lock);
-					if (tty->input_w != tty->input_r){
-						fds[i].revents |= POLLIN;
-						ready++;
-					}
-					release(&tty->lock);
-				} else {
-					// regular files are always ready
-					fds[i].revents |= POLLIN;
-					ready++;
-				}
-			}
-		}
-
-		if (fds[i].events & POLLOUT){
-			if (f->type == FD_PIPE && f->writable){
-				struct pipe *p = f->pipe;
-				acquire(&p->lock);
-				if (p->nwrite != p->nread + PIPESIZE){
-					fds[i].revents |= POLLOUT;
-					ready++;
-				}
-				release(&p->lock);
-			} else if (f->type == FD_SOCKET && f->sock->state == SS_CONNECTED){
-				struct pipe *p = f->sock->send;
-				acquire(&p->lock);
-				if (p->nwrite != p->nread + PIPESIZE){
-					fds[i].revents |= POLLOUT;
-					ready++;
-				}
-				release(&p->lock);
-			} else {
-				fds[i].revents |= POLLOUT;
-				ready++;
-			}
-		}
+		poll_check(f, fds, nfds, i, &ready);;
 	}
 
 	debug("poll exit ready=%d revents=%x\n", ready, fds[0].revents);
@@ -1594,12 +1531,27 @@ int sys_poll(struct pollfd *fds, nfds_t nfds, int timeout){
 		return ready;
 
 	// nothing ready: sleep until something changes
-	unsigned int ticks0 = ticks;
-	int timed_out = 0;
 	while (!timed_out){
 		if (myproc()->killed)
 			return -EINTR;
 
+		ready = 0;
+		for (nfds_t i = 0; i < nfds; i++){
+			fds[i].revents = 0;
+			if (fds[i].fd < 0)
+				continue;
+
+			if (!verify_fd(fds[i].fd) || (f = myproc()->ofile[fds[i].fd]) == 0){
+				fds[i].revents = POLLNVAL;
+				ready=1;
+				continue;
+			}
+			poll_check(f, fds, nfds, i, &ready);;
+		}
+
+		debug("poll exit ready=%d revents=%x\n", ready, fds[0].revents);
+		if (ready > 0 || timeout == 0)
+			return ready;
 		// sleep one tick
 		acquire(&tickslock);
 		sleep(&ticks, &tickslock);

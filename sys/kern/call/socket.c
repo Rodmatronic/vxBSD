@@ -43,6 +43,7 @@ int sock_bind(int sockfd, struct sockaddr *umyaddr, int addrlen){
     switch (umyaddr->sa_family){
         // in the case of AF_UNIX, we spit the socket pathname (sun_path) onto
         // the actual socket.
+        case PF_UNSPEC:
         case AF_UNIX:
             struct sockaddr_un *addr = (struct sockaddr_un *)umyaddr;
             debug("%s binding on %s (AF_LOCAL)\n", myproc()->name, addr->sun_path);
@@ -114,6 +115,7 @@ int sock_connect(int sockfd, struct sockaddr *umyaddr, int addrlen){
         return -EISCONN;
 
     switch (umyaddr->sa_family){
+        case PF_UNSPEC:
         case AF_UNIX:
             struct sockaddr_un *addr = (struct sockaddr_un *)umyaddr;
             debug("%s connecting on %s\n", p->name, addr->sun_path);
@@ -195,6 +197,17 @@ int sock_accept(int sockfd, struct sockaddr * addr, socklen_t addrlen){
         return -ENOTSOCK;
     sock = file->sock;
 
+    // accept has to block until queue is not NULL
+    acquire(&sock->lock);
+    while (sock->accept_queue == NULL){
+        if  (myproc()->killed || myproc()->sigpending){
+            release(&sock->lock);
+            return -EINTR;
+        }
+        sleep(&sock->accept_queue, &sock->lock);
+    }
+    release(&sock->lock);
+
     // should bounds check here... server might be null if accept was called really weirdly
     acquire(&sock->lock);
     server = sock->accept_queue;
@@ -203,6 +216,7 @@ int sock_accept(int sockfd, struct sockaddr * addr, socklen_t addrlen){
     release(&sock->lock);
 
     switch (addr->sa_family){
+        case PF_UNSPEC:
         case AF_UNIX:
         case PF_SECURITY:
             if ((newfile = file_alloc()) == 0)
@@ -298,10 +312,14 @@ int sock_recvmsg(int fd, struct msghdr *msg, int flags){
 }
 
 int socket_read(struct file *f, char *addr, int n){
+    if (f->sock->recv == NULL)
+        return -ENOTCONN;
     return pipe_read(f->sock->recv, addr, n);
 }
 
 int socket_write(struct file *f, char *addr, int n){
+    if (f->sock->send == NULL)
+        return -ENOTCONN;
     return pipe_write(f->sock->send, addr, n);
 }
 
