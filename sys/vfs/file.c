@@ -86,6 +86,8 @@ void file_close(struct file *f){
 
 	if (ff.type == FD_PIPE)
 		pipe_close(ff.pipe, ff.writable);
+	if (ff.type == FD_SOCKET)
+		sock_release(ff.sock);
 	else if (ff.type == FD_INODE){
 		begin_op();
 		iput(ff.ip);

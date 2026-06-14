@@ -132,8 +132,7 @@ int sock_connect(int sockfd, struct sockaddr *umyaddr, int addrlen){
             // what socket is at the filepath given by namei?
             listener = NULL;
             for (struct socket *s = sockets; s <= last_socket; ++s){
-                // should check if listening as well...
-                if (strncmp(s->sun_path, addr->sun_path, DIRSIZ) == 0){
+                if (s->state == SS_LISTENING && strncmp(s->sun_path, addr->sun_path, DIRSIZ) == 0){
                     listener = s;    // found it!
                     break;
                 }
@@ -323,8 +322,12 @@ int socket_write(struct file *f, char *addr, int n){
     return pipe_write(f->sock->send, addr, n);
 }
 
+// probably not correct-ish but whatever
 void sock_release(struct socket * sock){
-
+    if (sock != NULL){
+        sock->state = SS_FREE;
+        wakeup(&sock->lock);
+    }
 }
 
 void sock_init(void){

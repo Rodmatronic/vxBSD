@@ -263,5 +263,6 @@ struct socket * sock_alloc(int wait);
 
 int socket_read(struct file *f, char *addr, int n);
 int socket_write(struct file *f, char *addr, int n);
+void sock_release(struct socket * sock);
 void sock_init(void);
 #endif
