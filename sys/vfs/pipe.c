@@ -5,6 +5,7 @@
 #include <kernel/file.h>
 #include <kernel/pipe.h>
 #include <kernel/errno.h>
+#include <kernel/fcntl.h>
 
 struct pipe *pipe_alloc_raw(void){
 	struct pipe *p;
@@ -69,44 +70,49 @@ void pipe_close(struct pipe *p, int writable){
 		release(&p->lock);
 }
 
-int pipe_write(struct pipe *p, char *addr, int n){
+int pipe_write(struct pipe *pipe, char *addr, int n, int block){
 	int i;
-	debug("pipe_write n=%d before avail=%u\n", n, p->nwrite - p->nread);
-	acquire(&p->lock);
+	debug("pipe_write n=%d before avail=%u\n", n, pipe->nwrite - pipe->nread);
+	acquire(&pipe->lock);
 	for (i = 0; i < n; i++){
-		while (p->nwrite == p->nread + PIPESIZE){	//DOC: pipe_write-full
-			if (myproc()->killed|| p->readopen == 0 || myproc()->sigpending){
-				release(&p->lock);
-				return -EINTR;
+		while (pipe->nwrite == pipe->nread + PIPESIZE){	//DOC: pipe_write-full
+			if (myproc()->killed|| pipe->readopen == 0 || myproc()->sigpending){
+				release(&pipe->lock);
+				return -EAGAIN;
 			}
-			wakeup(&p->nread);
-			sleep(&p->nwrite, &p->lock);	//DOC: pipe_write-sleep
+			wakeup(&pipe->nread);
+			sleep(&pipe->nwrite, &pipe->lock);	//DOC: pipe_write-sleep
 		}
-		p->data[p->nwrite++ % PIPESIZE] = addr[i];
+		pipe->data[pipe->nwrite++ % PIPESIZE] = addr[i];
 	}
-	wakeup(&p->nread);	//DOC: pipe_write-wakeup1
-	release(&p->lock);
+	wakeup(&pipe->nread);	//DOC: pipe_write-wakeup1
+	release(&pipe->lock);
 	return n;
 }
 
-int pipe_read(struct pipe *p, char *addr, int n){
+int pipe_read(struct pipe *pipe, char *addr, int n, int block){
 	int i;
-	debug("pipe_read want=%d avail=%u\n", n, p->nwrite - p->nread);
-	acquire(&p->lock);
-	while (p->nread == p->nwrite && p->writeopen){	//DOC: pipe-empty
-		if (myproc()->killed || myproc()->sigpending){
-			release(&p->lock);
-			return -EINTR;
+	debug("pipe_read want=%d avail=%u\n", n, pipe->nwrite - pipe->nread);
+	acquire(&pipe->lock);
+	while (pipe->nread == pipe->nwrite && pipe->writeopen){	//DOC: pipe-empty
+		if (block & O_NONBLOCK){
+			release(&pipe->lock);
+			return -EWOULDBLOCK;
+		} else {
+			if (myproc()->killed || myproc()->sigpending){
+				release(&pipe->lock);
+				return -EAGAIN;
+			}
+			wakeup(&pipe->nwrite);
+			sleep(&pipe->nread, &pipe->lock); //DOC: pipe_read-sleep
 		}
-		wakeup(&p->nwrite);
-		sleep(&p->nread, &p->lock); //DOC: pipe_read-sleep
 	}
 	for (i = 0; i < n; i++){	//DOC: pipe_read-copy
-		if (p->nread == p->nwrite)
+		if (pipe->nread == pipe->nwrite)
 			break;
-		addr[i] = p->data[p->nread++ % PIPESIZE];
+		addr[i] = pipe->data[pipe->nread++ % PIPESIZE];
 	}
-	wakeup(&p->nwrite);	//DOC: pipe_read-wakeup
-	release(&p->lock);
+	wakeup(&pipe->nwrite);	//DOC: pipe_read-wakeup
+	release(&pipe->lock);
 	return i;
 }

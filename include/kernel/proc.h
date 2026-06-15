@@ -71,7 +71,7 @@ struct proc {
 	int alarmticks;		// Ticks until alarm fires
 	int alarminterval;	// Original alarm interval
 	unsigned int sigmask;	// Signal mask
-	unsigned int sigpending;	// Pending signal
+	unsigned int sigpending;	// Number of the pending signals
 
 	struct {
 		struct trapframe tf;

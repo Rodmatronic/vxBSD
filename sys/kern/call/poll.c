@@ -18,7 +18,7 @@ int poll_check(struct file * f, struct pollfd *fds, nfds_t nfds, int i, int * re
             acquire(&p->lock);
             if (p->nread != p->nwrite){
                 fds[i].revents |= POLLIN;
-                ready++;
+                (*ready)++;
             }
             release(&p->lock);
         } else if (f->type == FD_SOCKET){
@@ -27,7 +27,7 @@ int poll_check(struct file * f, struct pollfd *fds, nfds_t nfds, int i, int * re
                 acquire(&sock->lock);
                 if (sock->accept_queue != NULL){
                     fds[i].revents |= POLLIN;
-                    ready++;
+                    (*ready)++;
                 }
                 release(&sock->lock);
             } else if (sock->state == SS_CONNECTED){
@@ -35,7 +35,7 @@ int poll_check(struct file * f, struct pollfd *fds, nfds_t nfds, int i, int * re
                 acquire(&p->lock);
                 if (p->nread != p->nwrite){
                     fds[i].revents |= POLLIN;
-                    ready++;
+                    (*ready)++;
                 }
                 release(&p->lock);
             }
@@ -45,13 +45,13 @@ int poll_check(struct file * f, struct pollfd *fds, nfds_t nfds, int i, int * re
                 acquire(&tty->lock);
                 if (tty->input_w != tty->input_r){
                     fds[i].revents |= POLLIN;
-                    ready++;
+                    (*ready)++;
                 }
                 release(&tty->lock);
             } else {
                 // regular files are always ready
                 fds[i].revents |= POLLIN;
-                ready++;
+                (*ready)++;
             }
         }
     }
@@ -62,7 +62,7 @@ int poll_check(struct file * f, struct pollfd *fds, nfds_t nfds, int i, int * re
             acquire(&p->lock);
             if (p->nwrite != p->nread + PIPESIZE){
                 fds[i].revents |= POLLOUT;
-                ready++;
+                (*ready)++;
             }
             release(&p->lock);
         } else if (f->type == FD_SOCKET && f->sock->state == SS_CONNECTED){
@@ -70,12 +70,12 @@ int poll_check(struct file * f, struct pollfd *fds, nfds_t nfds, int i, int * re
             acquire(&p->lock);
             if (p->nwrite != p->nread + PIPESIZE){
                 fds[i].revents |= POLLOUT;
-                ready++;
+                (*ready)++;
             }
             release(&p->lock);
         } else {
             fds[i].revents |= POLLOUT;
-            ready++;
+            (*ready)++;
         }
     }
 

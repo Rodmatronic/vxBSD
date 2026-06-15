@@ -55,7 +55,6 @@ int sock_bind(int sockfd, struct sockaddr *umyaddr, int addrlen){
                     end_op();
                     return PTR_ERR(ip);
                 }
-                ip->flags = 0666;
                 iupdate(ip);
                 iunlock(ip);
                 end_op();
@@ -65,7 +64,7 @@ int sock_bind(int sockfd, struct sockaddr *umyaddr, int addrlen){
                 file->sock = sock;
                 file->readable = !(0666 & O_WRONLY);
                 file->writable = (0666 & O_WRONLY) || (0666 & O_RDWR);
-                file->ip->flags = 0666;
+                file->flags = O_RDWR | O_NONBLOCK;
                 strncpy(file->path, addr->sun_path, DIRSIZ);
                 strncpy(sock->sun_path, addr->sun_path, DIRSIZ);
                 debug("%s bound to %s\n", file->path, addr->sun_path);
@@ -201,7 +200,7 @@ int sock_accept(int sockfd, struct sockaddr * addr, socklen_t addrlen){
     while (sock->accept_queue == NULL){
         if  (myproc()->killed || myproc()->sigpending){
             release(&sock->lock);
-            return -EINTR;
+            return -EWOULDBLOCK;
         }
         sleep(&sock->accept_queue, &sock->lock);
     }
@@ -259,7 +258,7 @@ int sock_recv(int sockfd, void *buf, size_t len, int flags, struct sockaddr *des
     if (sock->state != SS_CONNECTED)
         return -ENOTCONN;
 
-    return pipe_read(sock->recv, buf, len);
+    return pipe_read(sock->recv, buf, len, file->flags);
 }
 
 int sock_sendto(int sockfd, void *buf, size_t len, int flags, struct sockaddr *dest_addr, int addrlen){
@@ -274,7 +273,7 @@ int sock_sendto(int sockfd, void *buf, size_t len, int flags, struct sockaddr *d
     if (sock->state != SS_CONNECTED)
         return -ENOTCONN;
 
-    return pipe_write(sock->send, buf, len);
+    return pipe_write(sock->send, buf, len, file->flags);
 }
 
 // TODO: this too
@@ -313,13 +312,13 @@ int sock_recvmsg(int fd, struct msghdr *msg, int flags){
 int socket_read(struct file *f, char *addr, int n){
     if (f->sock->recv == NULL)
         return -ENOTCONN;
-    return pipe_read(f->sock->recv, addr, n);
+    return pipe_read(f->sock->recv, addr, n, f->flags);
 }
 
 int socket_write(struct file *f, char *addr, int n){
     if (f->sock->send == NULL)
         return -ENOTCONN;
-    return pipe_write(f->sock->send, addr, n);
+    return pipe_write(f->sock->send, addr, n, f->flags);
 }
 
 // probably not correct-ish but whatever

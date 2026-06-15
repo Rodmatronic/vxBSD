@@ -113,11 +113,12 @@ int file_read(struct file *f, char *addr, int n){
 	if (f->readable == 0)
 		return -EACCES;
 	if (f->type == FD_PIPE)
-		return pipe_read(f->pipe, addr, n);
+		return pipe_read(f->pipe, addr, n, f->flags);
 	if (f->type == FD_SOCKET)
 		return socket_read(f, addr, n);
 	if (f->type == FD_INODE){
 		if ((f->ip->mode & S_IFMT) == S_IFCHR || (f->ip->mode & S_IFMT) == S_IFBLK){ // don't lock on character/block devices
+			f->ip->flags = f->flags;	// HACK
 			if ((r = readi(f->ip, addr, f->off, n)) > 0)
 				f->off += r;
 			return r;
@@ -142,7 +143,7 @@ int file_write(struct file *f, char *addr, int n){
 	if (f->writable == 0)
 		return -EACCES;
 	if (f->type == FD_PIPE)
-		return pipe_write(f->pipe, addr, n);
+		return pipe_write(f->pipe, addr, n, f->flags);
 	if (f->type == FD_SOCKET)
 		return socket_write(f, addr, n);
 	if (f->type == FD_INODE){

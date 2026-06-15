@@ -820,12 +820,12 @@ int sys_fcntl(int fd, int cmd, int arg){
 			return -EMFILE;
 
 		case F_GETFL:
-			return file->ip->flags;
+			return file->flags;
 		case F_SETFL:
 			//if (arg & ~O_APPEND)
 			//	return -EPERM;
-			file->ip->flags &= ~(O_APPEND |O_NONBLOCK);
-			file->ip->flags |= arg & (O_APPEND |O_NONBLOCK);
+			file->flags &= ~(O_APPEND |O_NONBLOCK);
+			file->flags |= arg & (O_APPEND |O_NONBLOCK);
 			return 0;
 		case F_GETFD:
 			if (curproc->close_on_exec & (1 << fd))
@@ -1206,7 +1206,7 @@ int sys_socketcall(int call, unsigned long * args){
 int sys_setitimer(int which, const struct itimerval * restrict new_value, struct itimerval * old_value){
 	struct proc *p = myproc();
 
-	debug("\n\n\n\n\n\n\n\n%s gave %ld, %ld\n\n\n\n\n\n\n\n\n", p->name, new_value->it_value.tv_usec, new_value->it_interval.tv_usec);
+	debug(" (%s gave %ld, %ld) ", p->name, new_value->it_value.tv_usec, new_value->it_interval.tv_usec);
 	if (old_value){
 		old_value->it_interval.tv_usec = p->itimer_interval_us;
 		old_value->it_value.tv_usec = p->itimer_value_us;
@@ -1546,7 +1546,7 @@ int sys_poll(struct pollfd *fds, nfds_t nfds, int timeout){
 				ready=1;
 				continue;
 			}
-			poll_check(f, fds, nfds, i, &ready);;
+			poll_check(f, fds, nfds, i, &ready);
 		}
 
 		debug("poll exit ready=%d revents=%x\n", ready, fds[0].revents);
@@ -1608,7 +1608,7 @@ void sys_rt_sigreturn(void){
 	// Restore the trapframe at the top of the trapframe stack, saved by dosignal
 	p->sigreturn = 1;
 	if (p->saved_trapframe_top > 0){
-		debug("saved eip=%x esp=%x\n", p->saved_frames[0].tf.eip, p->saved_frames[0].tf.esp);
+		debug(" (saved eip=%x esp=%x) ", p->saved_frames[0].tf.eip, p->saved_frames[0].tf.esp);
 		p->saved_trapframe_top--;
 		*p->tf = p->saved_frames[p->saved_trapframe_top].tf;
 		p->sigmask = p->saved_frames[p->saved_trapframe_top].sigmask;

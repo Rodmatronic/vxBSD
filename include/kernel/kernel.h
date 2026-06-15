@@ -176,8 +176,8 @@ void        pic_extra(void);
 int         pipe_alloc(struct file**, struct file**);
 struct pipe *pipe_alloc_raw(void);
 void        pipe_close(struct pipe*, int);
-int         pipe_read(struct pipe*, char*, int);
-int         pipe_write(struct pipe*, char*, int);
+int         pipe_read(struct pipe*, char*, int, int);
+int         pipe_write(struct pipe*, char*, int, int);
 
 // proc.c
 int		cpunum(void);

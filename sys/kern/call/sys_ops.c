@@ -201,7 +201,7 @@ int do_open(char * path, mode_t omode, mode_t mode){
     f->ip = ip;
     f->readable = !(omode & O_WRONLY);
     f->writable = (omode & O_WRONLY) || (omode & O_RDWR);
-    f->ip->flags = omode;
+    f->flags = omode;
     strncpy(f->path, path, DIRSIZ);
     return fd;
 }

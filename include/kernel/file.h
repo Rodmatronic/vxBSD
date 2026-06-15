@@ -15,6 +15,7 @@ struct file {
 	struct inode *ip;
 	struct socket *sock;
 	unsigned int off;
+	unsigned int flags;	// file flags
 	char path[64];	// HACK: should be DIRSIZ.
 };
 
@@ -30,8 +31,8 @@ struct inode {
 	struct sleeplock lock;	// protects everything below here
 	struct socket * socket;	// socket (if we are socket)
 	struct file * file;	// used for sockets
-	unsigned int flags;	// file flags
 	int valid;		// inode has been read from disk?
+	unsigned int flags;	// file flags (only for tty)
 	unsigned int mode;	// Inode's UNIX mode
 	unsigned int atime;	// last access time
 	unsigned int mtime;	// last modification time
