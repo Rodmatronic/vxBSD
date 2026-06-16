@@ -8,6 +8,8 @@
 #include <driver/screen.h>
 #include <kernel/signal.h>
 #include <kernel/proc.h>
+#include <kernel/file.h>
+#include <kernel/fcntl.h>
 #include <driver/ps2_mouse.h>
 
 struct spinlock ps2_mouse_lock;
@@ -62,7 +64,9 @@ void ps2_mouse_interrupt(void){
         ps2_data_ready = 1;
         wakeup(&ps2_data_ready);
         if (sigio_rec > 0){
-            kill(sigio_rec, SIGIO);
+            struct proc * p = find_proc(sigio_rec, NULL);
+            if (p->non_interruptible == false)
+                kill(sigio_rec, SIGIO);
         }
     }
 }
@@ -110,6 +114,7 @@ int ps2_mouse_probe(void){
     //set_mouse_rate(200);
     //set_mouse_rate(100);
     //set_mouse_rate(80);
+    set_mouse_rate(10);
     mouse_write(0xF2);  // device ID
     mouse_read();   // ACK
     mouse_read();
@@ -130,11 +135,16 @@ int ps2_mouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
         case 0:
             acquire(&ps2_mouse_lock);
             while (!ps2_data_ready) {
-                if (myproc()->sigpending) {
+                if (ip->flags & O_NONBLOCK){
                     release(&ps2_mouse_lock);
                     return -EINTR;
+                } else {
+                    if (myproc()->sigpending){
+                        release(&ps2_mouse_lock);
+                        return -EINTR;
+                    }
+                    sleep(&ps2_data_ready, &ps2_mouse_lock);    // block until IRQ fires
                 }
-                sleep(&ps2_data_ready, &ps2_mouse_lock);    // block until IRQ fires
             }
             int copy_n = min(n, mouse_packet_size);
             memmove(dst, (void*)ps2_packet, copy_n);

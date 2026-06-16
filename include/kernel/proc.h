@@ -89,6 +89,7 @@ struct proc {
 	unsigned long long itimer_interval_us;
 	unsigned long long itimer_value_us;
 	int sigreturn;	// Can't dosignal while in sigreturn
+	bool non_interruptible;	// Don't send me SIGIO!
 };
 
 // Process memory is laid out contiguously, low addresses first:

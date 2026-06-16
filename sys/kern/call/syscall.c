@@ -203,10 +203,16 @@ void syscall(void){
 			p->tf->eax = ret;
 			return;
 		}
-		debug("%s[%d][%x]: %s(ebx=%x ecx=%x edx=%x esp=%x) ", p->name, p->pid, p->tf->eip, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi);
-		ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
-		p->tf->eax = ret;
-		debug(" = %d\n", ret);
+		if (num == SYS_setitimer || num == SYS_sigreturn){	// filter for X. Disable if you are debugging
+															// signals
+			ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
+			p->tf->eax = ret;
+		} else {
+			debug("%s[%d][%x]: %s(ebx=%x ecx=%x edx=%x esp=%x) ", p->name, p->pid, p->tf->eip, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi);
+			ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
+			p->tf->eax = ret;
+			debug(" = %d\n", ret);
+		}
 	} else {
 		debug("\n\n\033[107m\033[1;90m!!FIXME!!: unknown syscall %s, %d\033[0m\n\n\n", syscall_list[num], num);
 		p->tf->eax = -ENOSYS;

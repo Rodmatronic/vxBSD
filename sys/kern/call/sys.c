@@ -1206,7 +1206,7 @@ int sys_socketcall(int call, unsigned long * args){
 int sys_setitimer(int which, const struct itimerval * restrict new_value, struct itimerval * old_value){
 	struct proc *p = myproc();
 
-	debug(" (%s gave %ld, %ld) ", p->name, new_value->it_value.tv_usec, new_value->it_interval.tv_usec);
+	//debug(" (%s gave %ld, %ld) ", p->name, new_value->it_value.tv_usec, new_value->it_interval.tv_usec);
 	if (old_value){
 		old_value->it_interval.tv_usec = p->itimer_interval_us;
 		old_value->it_value.tv_usec = p->itimer_value_us;
@@ -1510,7 +1510,7 @@ int sys_poll(struct pollfd *fds, nfds_t nfds, int timeout){
 	unsigned int ticks0 = ticks;
 	struct file *f;
 
-	debug("poll enter nfds=%d\n", nfds);
+	//debug("poll enter nfds=%d\n", nfds);
 
 	// check if anything is already ready
 	for (nfds_t i = 0; i < nfds; i++){
@@ -1526,7 +1526,7 @@ int sys_poll(struct pollfd *fds, nfds_t nfds, int timeout){
 		poll_check(f, fds, nfds, i, &ready);;
 	}
 
-	debug("poll exit ready=%d revents=%x\n", ready, fds[0].revents);
+	//debug("poll exit ready=%d revents=%x\n", ready, fds[0].revents);
 	if (ready > 0 || timeout == 0)
 		return ready;
 
@@ -1549,7 +1549,7 @@ int sys_poll(struct pollfd *fds, nfds_t nfds, int timeout){
 			poll_check(f, fds, nfds, i, &ready);
 		}
 
-		debug("poll exit ready=%d revents=%x\n", ready, fds[0].revents);
+		//debug("poll exit ready=%d revents=%x\n", ready, fds[0].revents);
 		if (ready > 0 || timeout == 0)
 			return ready;
 		// sleep one tick
@@ -1608,7 +1608,7 @@ void sys_rt_sigreturn(void){
 	// Restore the trapframe at the top of the trapframe stack, saved by dosignal
 	p->sigreturn = 1;
 	if (p->saved_trapframe_top > 0){
-		debug(" (saved eip=%x esp=%x) ", p->saved_frames[0].tf.eip, p->saved_frames[0].tf.esp);
+		//debug(" (saved eip=%x esp=%x) ", p->saved_frames[0].tf.eip, p->saved_frames[0].tf.esp);
 		p->saved_trapframe_top--;
 		*p->tf = p->saved_frames[p->saved_trapframe_top].tf;
 		p->sigmask = p->saved_frames[p->saved_trapframe_top].sigmask;

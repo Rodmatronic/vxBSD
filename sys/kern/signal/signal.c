@@ -19,7 +19,7 @@ void dosignal(void){
 	struct trapframe *tf = p->tf;
 	uint32_t sp, handler, restorer;
 	if (p->sigpending)
-		debug("dosignal entry: pid=%d pending=%x mask=%x top=%d\n", p->pid, p->sigpending, p->sigmask, p->saved_trapframe_top);
+		//debug("dosignal entry: pid=%d pending=%x mask=%x top=%d\n", p->pid, p->sigpending, p->sigmask, p->saved_trapframe_top);
 
 	for (int signo = 1; signo < NSIG; signo++){
 		if (!(p->sigpending & (1 << signo)))
@@ -56,7 +56,7 @@ void dosignal(void){
 		}
 
 		sp = tf->esp;
-		debug("dosignal: delivering signo=%d top=%d eip=%x esp=%x\n",signo, p->saved_trapframe_top, tf->eip, tf->esp);
+		//debug("dosignal: delivering signo=%d top=%d eip=%x esp=%x\n",signo, p->saved_trapframe_top, tf->eip, tf->esp);
 
 		// Save trapframe so rt_sigreturn can restore it
 		p->saved_frames[p->saved_trapframe_top].tf = *tf;

@@ -186,6 +186,7 @@ int sock_connect(int sockfd, struct sockaddr *umyaddr, int addrlen){
 int sock_accept(int sockfd, struct sockaddr * addr, socklen_t addrlen){
     struct file *file, *newfile;
     struct socket *sock, *server;
+    struct proc * p = myproc();
     int fd;
 
     // what socket are we trying to connect to?
@@ -196,15 +197,17 @@ int sock_accept(int sockfd, struct sockaddr * addr, socklen_t addrlen){
     sock = file->sock;
 
     // accept has to block until queue is not NULL
+    p->non_interruptible = true;
     acquire(&sock->lock);
     while (sock->accept_queue == NULL){
         if  (myproc()->killed || myproc()->sigpending){
             release(&sock->lock);
-            return -EWOULDBLOCK;
+            return -EAGAIN;
         }
         sleep(&sock->accept_queue, &sock->lock);
     }
     release(&sock->lock);
+    p->non_interruptible = false;
 
     // should bounds check here... server might be null if accept was called really weirdly
     acquire(&sock->lock);

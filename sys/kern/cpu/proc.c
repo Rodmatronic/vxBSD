@@ -105,6 +105,8 @@ found:
 		p->sighandlers[i] = 0;
 
 	p->sighandlers[SIGCHLD] = 1;
+	p->non_interruptible = false;
+
 	release(&ptable.lock);
 
 	// Allocate kernel stack.
@@ -486,6 +488,7 @@ void forkret(void){
 void sleep(void *chan, struct spinlock *lk){
 	struct proc *p = myproc();
 	
+	//debug("%s[%d]: is sleeping\n", p->name, p->pid);
 	if (p == 0)
 		panic("sleep");
 
