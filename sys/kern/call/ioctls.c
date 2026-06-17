@@ -100,9 +100,11 @@ int ioctl_var_screeninfo(struct fb_var_screeninfo *vinfo){
     vinfo->yoffset = 0;
     vinfo->bits_per_pixel = SCREEN_BPP;
     vinfo->grayscale = 0;
-    vinfo->red.offset      = 0;  vinfo->red.length      = 8; vinfo->red.msb_right   = 0;
+
+    // BGRA
+    vinfo->red.offset      = 16;  vinfo->red.length      = 8; vinfo->red.msb_right   = 0;
     vinfo->green.offset    = 8;  vinfo->green.length    = 8; vinfo->green.msb_right = 0;
-    vinfo->blue.offset     = 16; vinfo->blue.length     = 8; vinfo->blue.msb_right  = 0;
+    vinfo->blue.offset     = 0; vinfo->blue.length     = 8; vinfo->blue.msb_right  = 0;
     vinfo->transp.offset   = 24; vinfo->transp.length   = 8; vinfo->transp.msb_right= 0;
     vinfo->nonstd = 0;
     vinfo->activate = FB_ACTIVATE_NOW;
