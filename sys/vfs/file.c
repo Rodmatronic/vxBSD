@@ -121,7 +121,7 @@ int file_read(struct file *f, char *addr, int n){
 		return socket_read(f, addr, n);
 	}
 	if (f->type == FD_INODE){
-		debug("inode? Writing to %d:%d\n", MAJOR(f->ip->dev), MINOR(f->ip->dev));
+		debug("inode? Reading on %d:%d\n", MAJOR(f->ip->dev), MINOR(f->ip->dev));
 		if ((f->ip->mode & S_IFMT) == S_IFCHR || (f->ip->mode & S_IFMT) == S_IFBLK){ // don't lock on character/block devices
 			f->ip->flags = f->flags;	// HACK
 			if ((r = readi(f->ip, addr, f->off, n)) > 0)

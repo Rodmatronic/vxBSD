@@ -63,11 +63,6 @@ void ps2_mouse_interrupt(void){
         mouse_cycle = 0;
         ps2_data_ready = 1;
         wakeup(&ps2_data_ready);
-        if (sigio_rec > 0){
-            struct proc * p = find_proc(sigio_rec, NULL);
-            if (p->non_interruptible == false)
-                kill(sigio_rec, SIGIO);
-        }
     }
 }
 
@@ -139,10 +134,6 @@ int ps2_mouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
                     release(&ps2_mouse_lock);
                     return -EINTR;
                 } else {
-                    if (myproc()->sigpending){
-                        release(&ps2_mouse_lock);
-                        return -EINTR;
-                    }
                     sleep(&ps2_data_ready, &ps2_mouse_lock);    // block until IRQ fires
                 }
             }

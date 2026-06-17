@@ -105,7 +105,6 @@ found:
 		p->sighandlers[i] = 0;
 
 	p->sighandlers[SIGCHLD] = 1;
-	p->non_interruptible = false;
 
 	release(&ptable.lock);
 

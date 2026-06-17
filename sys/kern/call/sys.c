@@ -1457,7 +1457,7 @@ int sys_nanosleep(struct timespec *dur, struct timespec *rem){
 
 	acquire(&tickslock);
 	while (tsc_now_ns() < deadline){
-		if (p->sigpending)
+		if (p->killed)
 			break;
 		sleep(&ticks, &tickslock);
 	}
