@@ -1130,79 +1130,6 @@ int sys_fchown(int fd, uid_t owner, gid_t group){
 	return do_chown(file->path, owner, group);
 }
 
-int sys_socket(int, int, int);
-
-int sys_socketcall(int call, unsigned long * args){
-	switch(call){
-		case 1:
-			debug("sys_socket\n");
-			return sys_socket(args[0], args[1], args[2]);
-		case 2:
-			debug("sys_bind\n");
-			return sock_bind(args[0], (struct sockaddr *)args[1], args[2]);
-		case 3:
-			debug("sys_connect\n");
-			return sock_connect(args[0], (struct sockaddr *)args[1], args[2]);
-		case 4:
-			debug("sys_listen\n");
-			return sock_listen(args[0], args[1]);
-		case 5:
-			debug("sys_accept\n");
-			return sock_accept(args[0], (struct sockaddr *)args[1], args[2]);
-		case 6:
-			debug("sys_getsockname\n");
-			break;
-		case 7:
-			debug("sys_getpeername\n");
-			break;
-		case 8:
-			debug("sys_socketpair\n");
-			break;
-		case 9:
-			debug("sys_send\n");
-			break;
-		case 10:
-			debug("sys_recv\n");
-			return sock_recv(args[0], (void *)args[1], args[2], args[3], (struct sockaddr *)args[4], args[5]);
-		case 11:
-			debug("sys_sendto\n");
-			return sock_sendto(args[0], (void *)args[1], args[2], args[3], (struct sockaddr *)args[4], args[5]);
-		case 12:
-			debug("sys_recvfrom\n");
-			return sock_recv(args[0], (void *)args[1], args[2], args[3], (struct sockaddr *)args[4], args[5]);
-		case 13:
-			debug("sys_shutdown\n");
-			break;
-		case 14:
-			debug("sys_setsockopt\n");
-			return 0;
-			break;
-		case 15:
-			debug("sys_getsockopt\n");
-			return 0;
-			break;
-		case 16:
-			debug("sys_sendmsg\n");
-			return sock_sendmsg(args[0], (struct msghdr *)args[1], args[2]);
-		case 17:
-			debug("sys_recvmsg\n");
-			return sock_recvmsg(args[0], (struct msghdr *)args[1], args[2]);
-		case 18:
-			debug("sys_accept4\n");
-			break;
-		case 19:
-			debug("sys_recvmmsg\n");
-			break;
-		case 20:
-			debug("sys_sendmmsg\n");
-			break;
-		default:
-			return -EINVAL;
-	}
-
-	return -EINVAL;
-}
-
 int sys_setitimer(int which, const struct itimerval * restrict new_value, struct itimerval * old_value){
 	struct proc *p = myproc();
 
@@ -2008,8 +1935,41 @@ int sys_socket(int domain, int type, int protocol){
 	return fd;
 }
 
+int sys_bind(int sockfd, struct sockaddr *addr, socklen_t addrlen){
+	return sock_bind(sockfd, addr, addrlen);
+}
+
+int sys_connect(int sockfd, struct sockaddr *addr, socklen_t addrlen){
+	return sock_connect(sockfd, addr, addrlen);
+}
+
+int sys_listen(int sockfd, int backlog){
+	return sock_listen(sockfd, backlog);
+}
+
+int sys_accept4(int sockfd, struct sockaddr * addr, socklen_t addrlen, int flags){
+	return sock_accept4(sockfd, addr, addrlen, flags);
+}
+
 int sys_getsockopt(void){
 	return 0;
+}
+
+int sys_recvfrom(int sockfd, void * buf, size_t len, int flags, struct sockaddr * src_addr, socklen_t addrlen){
+	return sock_recv(sockfd, buf, len, flags, src_addr, addrlen);
+}
+
+int sys_recvmsg(int fd, struct msghdr *msg, int flags){
+	return sock_recvmsg(fd, msg, flags);
+}
+
+int sys_sendmsg(int sockfd, struct msghdr *msg, int flags){
+	return sock_sendmsg(sockfd, msg, flags);
+}
+
+int sys_shutdown(int sockfd, int how){
+	//return sock_shutdown(sockfd, how);
+	return -ENOSYS;
 }
 
 int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct statx * user_statxbuf){

@@ -72,8 +72,8 @@ void pipe_close(struct pipe *p, int writable){
 
 int pipe_write(struct pipe *pipe, char *addr, int n, int block){
 	int i;
-	debug("pipe_write n=%d before avail=%u\n", n, pipe->nwrite - pipe->nread);
 
+	debug("(pipe_write n=%d before avail=%u)", n, pipe->nwrite - pipe->nread);
 	acquire(&pipe->lock);
 	for (i = 0; i < n; i++){
 		while (pipe->nwrite == pipe->nread + PIPESIZE){	//DOC: pipe_write-full
@@ -83,7 +83,7 @@ int pipe_write(struct pipe *pipe, char *addr, int n, int block){
 			} else {
 				if (myproc()->killed || pipe->readopen == 0){
 					release(&pipe->lock);
-					return -EAGAIN;
+					return -EINTR;
 				}
 				wakeup(&pipe->nread);
 				sleep(&pipe->nwrite, &pipe->lock);	//DOC: pipe_write-sleep
@@ -98,17 +98,16 @@ int pipe_write(struct pipe *pipe, char *addr, int n, int block){
 
 int pipe_read(struct pipe *pipe, char *addr, int n, int block){
 	int i;
-	struct proc *p = myproc();
-	debug("%s[%d]: pipe_read want=%d avail=%u\n", p->name, p->pid, n, pipe->nwrite - pipe->nread);
+	debug("(pipe_read want=%d avail=%u)", n, pipe->nwrite - pipe->nread);
 	acquire(&pipe->lock);
 	while (pipe->nread == pipe->nwrite && pipe->writeopen){	//DOC: pipe-empty
 		if (block & O_NONBLOCK){
 			release(&pipe->lock);
 			return -EWOULDBLOCK;
 		} else {
-			if (myproc()->killed || myproc()->sigpending){
+			if (myproc()->killed){
 				release(&pipe->lock);
-				return -EAGAIN;
+				return -EINTR;
 			}
 			wakeup(&pipe->nwrite);
 			sleep(&pipe->nread, &pipe->lock); //DOC: pipe_read-sleep

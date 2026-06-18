@@ -106,7 +106,7 @@
 // 99 is obsolete in BSD, accept
 // #define SYS_getpriority  100
 // 101 is obsolete in BSD, send
-#define SYS_socketcall	102  // obsolete in BSD, recv
+//#define SYS_socketcall	102  // obsolete in BSD, recv
 // #define SYS_sigreturn    103
 #define SYS_setitimer   104
 // #define SYS_bind 104
@@ -225,7 +225,14 @@
 #define SYS_pselect6	308
 #define SYS_pipe2	331
 #define SYS_socket	359
+#define SYS_bind    361
+#define SYS_connect 362
+#define SYS_listen  363
+#define SYS_accept4 364
 #define SYS_getsockopt	365
+#define SYS_recvfrom    371
+#define SYS_recvmsg 372
+#define SYS_shutdown    373
 #define SYS_statx	383
 /*
  * mind the gap

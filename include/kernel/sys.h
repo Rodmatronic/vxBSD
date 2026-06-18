@@ -89,7 +89,6 @@ extern int sys_reboot(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t
 extern int sys_munmap(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_fchmod(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_fchown(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_socketcall(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_setitimer(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_iopl(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_vhangup(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
@@ -147,7 +146,14 @@ extern int sys_faccessat(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint3
 extern int sys_pselect6(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_pipe2(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_socket(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern int sys_bind(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern int sys_connect(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern int sys_listen(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern int sys_accept4(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_getsockopt(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern int sys_recvfrom(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern int sys_recvmsg(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern int sys_shutdown(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_statx(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_clock_gettime64(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_clock_settime64(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);

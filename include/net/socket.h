@@ -129,6 +129,10 @@
 #define AF_MCTP         PF_MCTP
 #define AF_MAX          PF_MAX
 
+#define SOCK_NONBLOCK 00004000      /* Atomically mark descriptor(s) as
+non-blocking.  */
+#define SOCK_CLOEXEC 02000000      /* Atomically set close-on-exec flag for the
+new descriptor(s).  */
 
 typedef unsigned short    sa_family_t;    // address family
 typedef uint32_t        socklen_t;      // socket length
@@ -252,7 +256,7 @@ int socket_accept(int fd, struct sockaddr * upeer_sockaddr, int * upeer_addrlen)
 int sock_bind(int fd, struct sockaddr *umyaddr, int addrlen);
 int sock_listen(int sockfd, int backlog);
 int sock_connect(int fd, struct sockaddr *umyaddr, int addrlen);
-int sock_accept(int sockfd, struct sockaddr * addr, socklen_t addrlen);
+int sock_accept4(int sockfd, struct sockaddr * addr, socklen_t addrlen, int flags);
 int sock_recv(int sockfd, void *buf, size_t len, int flags, struct sockaddr *dest_addr, int addrlen);
 int sock_sendto(int sockfd, void *buf, size_t len, int flags, struct sockaddr *dest_addr, int addrlen);
 int sock_shutdown(int sockfd, int how);

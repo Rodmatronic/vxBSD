@@ -132,7 +132,7 @@ int ps2_mouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
             while (!ps2_data_ready) {
                 if (ip->flags & O_NONBLOCK){
                     release(&ps2_mouse_lock);
-                    return -EINTR;
+                    return -EWOULDBLOCK;
                 } else {
                     sleep(&ps2_data_ready, &ps2_mouse_lock);    // block until IRQ fires
                 }

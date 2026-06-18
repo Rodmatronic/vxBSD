@@ -183,7 +183,7 @@ int sock_connect(int sockfd, struct sockaddr *umyaddr, int addrlen){
 }
 
 // return a new non-listening socket from accepting queue
-int sock_accept(int sockfd, struct sockaddr * addr, socklen_t addrlen){
+int sock_accept4(int sockfd, struct sockaddr * addr, socklen_t addrlen, int flags){
     struct file *file, *newfile;
     struct socket *sock, *server;
     int fd;
@@ -198,11 +198,16 @@ int sock_accept(int sockfd, struct sockaddr * addr, socklen_t addrlen){
     // accept has to block until queue is not NULL
     acquire(&sock->lock);
     while (sock->accept_queue == NULL){
-        if  (myproc()->killed || myproc()->sigpending){
+        if (flags & SOCK_NONBLOCK){
             release(&sock->lock);
-            return -EAGAIN;
+            return -EWOULDBLOCK;
+        } else {
+            if  (myproc()->killed || myproc()->sigpending){
+                release(&sock->lock);
+                return -EAGAIN;
+            }
+            sleep(&sock->accept_queue, &sock->lock);
         }
-        sleep(&sock->accept_queue, &sock->lock);
     }
     release(&sock->lock);
 
