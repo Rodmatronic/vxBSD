@@ -201,6 +201,11 @@ int         waitpid(int pid, int *status, int options);
 void		wakeup(void*);
 void		yield(void);
 
+// ramdisk.c
+int         ramdisk_block_read(int minor, struct buf *b);
+int         ramdisk_block_write(int minor, struct buf *b);
+int         ustar_read_super(int dev, struct superblock *sb);
+
 // reboot.c
 void		reboot(int arg);
 
@@ -226,6 +231,7 @@ int		holdingsleep(struct sleeplock*);
 void		initsleeplock(struct sleeplock*, char*);
 
 // string.c
+int         isspace(int c);
 void		itoa(char *, int, long long);
 int         memcmp(const void*, const void*, uint32_t);
 void*       memmove(void*, const void*, uint32_t);
@@ -239,6 +245,7 @@ char*       strncpy(char*, const char*, int);
 size_t      strspn(const char *s, const char *c);
 char*       strtok(char *restrict s, const char *restrict sep);
 char*       strtok_r(char *restrict s, const char *restrict sep, char **restrict p);
+char*       trim_whitespace(char *string);
 
 // sys.c
 void		ctrl_alt_del(void);

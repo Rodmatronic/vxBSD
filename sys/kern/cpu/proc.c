@@ -11,6 +11,7 @@
 #include <kernel/fs.h>
 #include <kernel/tty.h>
 #include <kernel/time.h>
+#include <config/config.h>
 
 struct {
 	struct spinlock lock;
@@ -473,10 +474,9 @@ void forkret(void){
 		// of a regular process (e.g., they call sleep), and thus cannot
 		// be run from main().
 		first = 0;
-		if (!vfs_mount_root()){
-			panic("cannot mount root");
-		}
-		init_log(rootdev);
+		if (!vfs_mount_root())
+			panic("cannot mount root device %s", DEVTONAME(config.rootdev));
+		init_log(config.rootdev);
 	}
 
 	// Return to "caller", actually trapret (see allocproc).

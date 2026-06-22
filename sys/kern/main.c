@@ -26,9 +26,10 @@ int main(uint32_t addr){
 	set_memlimit();
 	fb = get_framebuffer();
 	screen_init(fb);
-	kinit1(end, P2V(4*1024*1024));	// phys page allocator
+	kinit1(end, P2V(8*1024*1024));	// phys page allocator
 	trap_init();	// Trap vectors
 	kvm_alloc();	// Kernel page table
+
 	printf(banner);
 	printf("kernel command-line: %s\n", config.cmdline);
 	printf("real mem = %d (%dM)\n", config.total_mem, config.total_mem / 1048576 + 2);
@@ -45,7 +46,7 @@ int main(uint32_t addr){
 	process_init();	// Process table
 
 	// TODO: ulimits should be set up here
-	kinit2(P2V(4*1024*1024), P2V(PHYSTOP));
+	kinit2(P2V(8*1024*1024), P2V(PHYSTOP));
 	user_init();	// First user process (initcode)
 	idt_init();	// Load idt register
 	scheduler();	// Start running processes
@@ -61,9 +62,11 @@ pde_t entrypgdir[];	// For entry.S
 // PTE_PS in a page directory entry enables 4Mbyte pages.
 __attribute__((__aligned__(PGSIZE)))
 pde_t entrypgdir[NPDENTRIES] = {
-	// Map VA's [0, 4MB) to PA's [0, 4MB)
-	[0] = (0) | PTE_P | PTE_W | PTE_PS,
-	// Map VA's [KERNBASE, KERNBASE+4MB) to PA's [0, 4MB)
-	[KERNBASE>>PDXSHIFT] = (0) | PTE_P | PTE_W | PTE_PS,
+	// Map VA's [0, 8MB) to PA's [0, 8MB)
+	[0] = (0x0000000) | PTE_P | PTE_W | PTE_PS,
+	[1] = (0x0400000) | PTE_P | PTE_W | PTE_PS,
+	// Map VA's [KERNBASE, KERNBASE+8MB) to PA's [0, 8MB)
+	[KERNBASE>>PDXSHIFT]     = (0x0000000) | PTE_P | PTE_W | PTE_PS,
+	[(KERNBASE>>PDXSHIFT) + 1] = (0x0400000) | PTE_P | PTE_W | PTE_PS,
 };
 

@@ -8,9 +8,8 @@
 #include <kernel/errno.h>
 #include <kernel/major.h>
 #include <kernel/vfs.h>
+#include <config/config.h>
 
-int rootdev = 0;
-int bootdev = 0;
 struct icache icache;
 
 struct mount mounts[NMOUNT];
@@ -22,6 +21,7 @@ char* device_strings[] = {
 	"mem",
 	"tty",
 	"ptty",
+	"ramdisk",
 	"klog",
 	"disp",
 	"serial",
@@ -32,12 +32,14 @@ char* device_strings[] = {
 };
 
 char * DEVTONAME(int dev){
+	size_t len = strlen(device_strings[MAJOR(dev)]);
 	char * string = kalloc();
 	char num[12];
 
 	itoa(num, 10, MINOR(dev));
-	strncpy(string, device_strings[MAJOR(dev)], sizeof(string));
-	strncpy(string+strlen(string), num, sizeof(num));
+	strncpy(string, device_strings[MAJOR(dev)], len);
+	string[len] = '\0';
+	strncat(string, num, strlen(string));
 	return string;
 }
 
@@ -45,12 +47,14 @@ int xv6fs_read_super(int dev, struct superblock *sb);
 
 struct file_system_type filesystems[] = {
         {xv6fs_read_super, "xv6fs"},
+		{ustar_read_super, "USTAR"},
         {0, 0}
 };
 
 struct device_block_table device_block_table[NDEV] = {
 	[HD_MAJOR]	= {ide_block_read, ide_block_write},
 //	[FLOPPY_MAJOR]	= {floppy_block_read, floppy_block_write},
+	[RAMDISK_MAJOR]	= {ramdisk_block_read, ramdisk_block_write},
 };
 
 struct superblock * get_superblock(int dev){
@@ -59,26 +63,6 @@ struct superblock * get_superblock(int dev){
 			return &mounts[i].sb;
 	}
 	panic("getsb: unknown filesystem device");
-}
-
-int xv6fs_read_super(int dev, struct superblock *sb){
-	struct buf *bp;
-
-	bp = buffer_read(dev, 1);
-	memmove(sb, bp->data, sizeof(*sb));
-	buffer_release(bp);
-
-	if (sb->size == 0 || sb->nblocks == 0)
-		return 1;
-
-	debug("size       : %d\n", sb->size);
-	debug("nblocks    : %d\n", sb->nblocks);
-	debug("ninodes    : %d\n", sb->ninodes);
-	debug("nlog       : %d\n", sb->nlog);
-	debug("logstart   : %d\n", sb->logstart);
-	debug("inodestart : %d\n", sb->inodestart);
-	debug("bmap start : %d\n", sb->bmapstart);
-	return 0;
 }
 
 int mount(int dev, char * src, char * dest, char * type, char * flags, struct superblock *sb){
@@ -106,13 +90,13 @@ int vfs_mount_root(void){
 	initlock(&icache.lock, "icache");
 	for (i = 0; i < NINODE; i++)
 		initsleeplock(&icache.inode[i].lock, "inode");
-	if ((MAJOR(rootdev) == FLOPPY_MAJOR)){
+	if ((MAJOR(config.rootdev) == FLOPPY_MAJOR)){
 		printf("insert boot floppy and press RETURN\n");
 		while (getchar() != '\n');
 	}
 	for (int f = 0; filesystems[f].name != 0; f++){
-		if (filesystems[f].read_super(rootdev, &mounts[0].sb) == 0){
-			mount(rootdev, DEVTONAME(rootdev), "/", filesystems[f].name, "rw", &mounts[0].sb);	// 0 is always root
+		if (filesystems[f].read_super(config.rootdev, &mounts[0].sb) == 0){
+			mount(config.rootdev, DEVTONAME(config.rootdev), "/", filesystems[f].name, "rw", &mounts[0].sb);	// 0 is always root
 			return 1;
 		}
 	}

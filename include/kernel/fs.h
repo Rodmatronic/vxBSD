@@ -34,9 +34,6 @@ struct superblock {
 	unsigned int bmapstart;    // Block number of first free map block
 };
 
-extern int rootdev;
-extern int bootdev;
-
 #define NDIRECT 11
 #define NINDIRECT (BSIZE / sizeof(unsigned int))
 #define MAXFILE (NDIRECT + NINDIRECT)
@@ -46,7 +43,7 @@ struct dinode {
 	unsigned int mode;	// File type
 	unsigned int atime;	// last access time
 	unsigned int mtime;	// last modification time
-	short dev;		// Device's MAJOR/MINOR'
+	unsigned int dev;	// Device's MAJOR/MINOR
 	short nlink;	// Number of links to inode in file system
 	unsigned int size;	// Size of file (bytes)
 	unsigned int addrs[NDIRECT+1];	// Data block addresses

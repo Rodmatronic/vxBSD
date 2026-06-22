@@ -45,7 +45,8 @@ void wsect(unsigned int, void*);
 void winode(unsigned int, struct dinode*);
 void rinode(unsigned int inum, struct dinode *ip);
 void rsect(unsigned int sec, void *buf);
-unsigned int ialloc(u_short type);
+unsigned int ialloc(unsigned int mode);
+unsigned int ialloc_dev(unsigned int mode, unsigned int dev);
 void iappend(unsigned int inum, void *p, int n);
 
 #define MIBLOCK(i, sb)     ((i) / IPB + sb.inodestart)
@@ -106,7 +107,10 @@ u_short convert_mode(mode_t host_mode) {
 		xv6_mode |= S_IFDIR;
 	else if (S_ISREG(host_mode))
 		xv6_mode |= S_IFREG;
-
+	else if (S_ISBLK(host_mode))
+		xv6_mode |= S_IFBLK;
+	else if (S_ISCHR(host_mode))
+		xv6_mode |= S_IFCHR;
 
 	if (host_mode & S_IRUSR) xv6_mode |= S_IRUSR;
 	if (host_mode & S_IWUSR) xv6_mode |= S_IWUSR;
@@ -199,6 +203,17 @@ scan_directory(const char *host_path, unsigned int xv6_ino)
 			}
 
 			close(fd);
+		} else if (S_ISCHR(st.st_mode) || S_ISBLK(st.st_mode)) {
+			new_ino = ialloc_dev(mode, st.st_rdev);
+
+			struct xv6_dirent de;
+			memset(&de, 0, sizeof(de));
+			de.d_ino = xshort(new_ino);
+			strncpy(de.d_name, entry->d_name, DIRSIZ);
+			de.d_name[DIRSIZ-1] = '\0';
+			iappend(xv6_ino, &de, sizeof(de));
+
+			printf("	%s (%ld bytes, mode %o)\n", path, st.st_size, mode);
 		} else {
 			fprintf(stderr, "Warning: skipping special file: %s\n", path);
 		}
@@ -342,16 +357,30 @@ rsect(unsigned int sec, void *buf)
 	}
 }
 
-unsigned int
-ialloc(u_short type)
-{
+unsigned int ialloc(unsigned int mode){
 	unsigned int inum = freeinode++;
 	struct dinode din;
 
 	memset(&din, 0, sizeof(din));
-	din.mode = xshort(type);
+	din.mode = xshort(mode);
 	din.nlink = xshort(1);
 	din.size = xint(0);
+	time_t now = time(NULL);
+	din.atime = xint((unsigned int)now);
+	din.mtime = xint((unsigned int)now);
+	winode(inum, &din);
+	return inum;
+}
+
+unsigned int ialloc_dev(unsigned int mode, unsigned int dev){
+	unsigned int inum = freeinode++;
+	struct dinode din;
+
+	memset(&din, 0, sizeof(din));
+	din.mode = xshort(mode);
+	din.nlink = xshort(1);
+	din.size = xint(0);
+	din.dev = dev;
 	time_t now = time(NULL);
 	din.atime = xint((unsigned int)now);
 	din.mtime = xint((unsigned int)now);

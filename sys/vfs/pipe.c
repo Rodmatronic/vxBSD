@@ -118,6 +118,7 @@ int pipe_read(struct pipe *pipe, char *addr, int n, int block){
 			break;
 		addr[i] = pipe->data[pipe->nread++ % PIPESIZE];
 	}
+	debug("\n\n\n\nsuccessful pipe_read %d\n\n\n\n", i);
 	wakeup(&pipe->nwrite);	//DOC: pipe_read-wakeup
 	release(&pipe->lock);
 	return i;

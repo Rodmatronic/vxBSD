@@ -7,6 +7,7 @@
 #include <kernel/memlayout.h>
 #include <kernel/mmu.h>
 #include <kernel/spinlock.h>
+#include <config/config.h>
 
 void freerange(void *vstart, void *vend);
 extern char end[];	// first address after kernel loaded from ELF file
@@ -38,7 +39,16 @@ kinit1(void *vstart, void *vend)
 void
 kinit2(void *vstart, void *vend)
 {
-	freerange(vstart, vend);
+	// if we have a ramdisk, only allocate memory around it
+	if (config.have_initrd == true){
+		uint32_t rd_start = PGROUNDDOWN(config.initrd_phys_start);
+		uint32_t rd_end = PGROUNDUP(config.initrd_phys_end);
+
+		freerange(vstart, P2V(rd_start));
+		freerange(P2V(rd_end), vend);
+	} else
+		freerange(vstart, vend);
+
 	kmem.use_lock = 1;
 }
 

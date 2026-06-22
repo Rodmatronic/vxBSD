@@ -11,6 +11,24 @@
 #define HASZERO(x) (((x)-ONES) & ~(x) & HIGHS)
 #define UCHAR_MAX 255
 
+int isspace(int c){
+	return c == ' ' || (unsigned)c-'\t' < 5;
+}
+
+char *trim_whitespace(char *str){
+	char *end;
+
+	while(isspace((unsigned char)*str))
+		str++;
+	if(*str == 0)
+		return str;
+	end = str + strlen(str) - 1;
+	while(end > str && isspace((char)*end))
+		end--;
+	end[1] = '\0';
+	return str;
+}
+
 /* Convert the integer D to a string and save the string in BUF. If
  * BASE is equal to ’d’, interpret that D is decimal, and if BASE is
  * equal to ’x’, interpret that D is hexadecimal. */

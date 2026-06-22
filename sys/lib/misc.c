@@ -5,6 +5,17 @@
 #include <kernel/tty.h>
 #include <driver/screen.h>
 
+int oct2bin(unsigned char *str, int size) {
+    int n = 0;
+    unsigned char *c = str;
+    while (size-- > 0) {
+        n *= 8;
+        n += *c - '0';
+        c++;
+    }
+    return n;
+}
+
 void arch_to_name(int arch, char * string){
     switch (arch){
         case ARCH_I386:

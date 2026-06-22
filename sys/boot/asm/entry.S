@@ -69,6 +69,15 @@ entry:
 	# Set page directory
 	movl	$(V2P_WO(entrypgdir)), %eax
 	movl	%eax, %cr3
+
+	# in order to have a ramdisk of great size the
+	# multiboot MBI must be copied locally into mbi_buf,
+	# or else paging will break.
+	movl	%ebx, %esi
+	movl	$(V2P_WO(mbi_buf)), %edi
+	movl	(%esi), %ecx		# total_size is first dword of MBI
+	rep movsb
+
 	# Turn on paging.
 	movl	%cr0, %eax
 	orl	$(CR0_PG|CR0_WP), %eax
@@ -84,7 +93,7 @@ entry:
 	# high addresses. The indirect call is needed because
 	# the assembler produces a PC-relative instruction
 	# for a direct jump.
-	pushl	%ebx
+	pushl	$(mbi_buf)
 	pushl	$0
 	mov	$main, %eax
 	jmp	*%eax

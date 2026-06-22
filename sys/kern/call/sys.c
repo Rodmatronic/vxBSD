@@ -1367,7 +1367,7 @@ int sys_writev(int fd, uint32_t * vec, size_t count){
 		int r = file_write(file, p, n);
 		memmove(tmp, p, n);
 		tmp[n] = '\0';
-		debug("'%s'\n", tmp);
+		debug("'%s' ", tmp);
 		if (r < 0)
 			return -EIO;
 		total += r;
@@ -1437,8 +1437,6 @@ int sys_poll(struct pollfd *fds, nfds_t nfds, int timeout){
 	unsigned int ticks0 = ticks;
 	struct file *f;
 
-	//debug("poll enter nfds=%d\n", nfds);
-
 	// check if anything is already ready
 	for (nfds_t i = 0; i < nfds; i++){
 		fds[i].revents = 0;
@@ -1453,7 +1451,8 @@ int sys_poll(struct pollfd *fds, nfds_t nfds, int timeout){
 		poll_check(f, fds, nfds, i, &ready);;
 	}
 
-	//debug("poll exit ready=%d revents=%x\n", ready, fds[0].revents);
+	debug("poll nfds=%d, events %x, revents %x\n", nfds, fds[0].events, fds[0].revents);
+
 	if (ready > 0 || timeout == 0)
 		return ready;
 
@@ -1968,8 +1967,7 @@ int sys_sendmsg(int sockfd, struct msghdr *msg, int flags){
 }
 
 int sys_shutdown(int sockfd, int how){
-	//return sock_shutdown(sockfd, how);
-	return -ENOSYS;
+	return sock_shutdown(sockfd, how);
 }
 
 int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct statx * user_statxbuf){
@@ -2018,8 +2016,8 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	stxbuf.stx_btime.tv_nsec = 0;
 	stxbuf.stx_atime.tv_sec = st.st_mtime;
 	stxbuf.stx_atime.tv_nsec = 0;
-	stxbuf.stx_dev_major = MAJOR(ip->dev);
-	stxbuf.stx_dev_minor = MINOR(ip->dev);
+	stxbuf.stx_rdev_major = MAJOR(ip->dev);
+	stxbuf.stx_rdev_minor = MINOR(ip->dev);
 
 	iunlockput(ip);
 

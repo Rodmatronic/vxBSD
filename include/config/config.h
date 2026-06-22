@@ -1,6 +1,7 @@
 #ifndef __CONFIG_H
 #define __CONFIG_H
 
+#include <kernel/multiboot.h>
 #include <kernel/utsname.h>
 #include <config/defs_config.h>
 
@@ -15,8 +16,12 @@ struct kernel_config {
     int     debug_port;
     bool    diagnostic;
     char    domainname[UTSNAME_SIZE];
+    bool    have_initrd;
     char    nodename[UTSNAME_SIZE];
+    uint32_t    initrd_phys_start;
+    uint32_t    initrd_phys_end;
     int     rootdev;
+    struct multiboot_tag_module * ramdisk_location;
     uint32_t total_mem;
 };
 

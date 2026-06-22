@@ -112,15 +112,14 @@ int file_read(struct file *f, char *addr, int n){
 
 	if (f->readable == 0)
 		return -EACCES;
+
 	if (f->type == FD_PIPE){
 		debug("(pipe?)");
 		return pipe_read(f->pipe, addr, n, f->flags);
-	}
-	if (f->type == FD_SOCKET){
+	} else if (f->type == FD_SOCKET){
 		debug("(socket?)");
 		return socket_read(f, addr, n);
-	}
-	if (f->type == FD_INODE){
+	} else if (f->type == FD_INODE){
 		debug("(inode? Reading on %d:%d)", MAJOR(f->ip->dev), MINOR(f->ip->dev));
 		if ((f->ip->mode & S_IFMT) == S_IFCHR || (f->ip->mode & S_IFMT) == S_IFBLK){ // don't lock on character/block devices
 			f->ip->flags = f->flags;	// HACK

@@ -8,6 +8,8 @@
 unsigned int mbi_addr;
 unsigned int mbi_size;
 
+uint8_t mbi_buf[65536] __attribute__((aligned(8)));
+
 void * modget(int type){
 	for(struct multiboot_header_tag * tag = (struct multiboot_header_tag *)(mbi_addr + 8); tag->type != MULTIBOOT_TAG_TYPE_END; tag = (struct multiboot_header_tag *)((u_char *)tag + ((tag->size + 7) & ~7))){
 		if (tag->type == type){
@@ -15,6 +17,17 @@ void * modget(int type){
 		}
 	}
 	return 0;
+}
+
+void * multiboot2_locate_tag(uintptr_t addr, int type){
+	struct multiboot_header_tag * tag = (struct multiboot_header_tag *)(uintptr_t)(addr + 8);
+	while(1){
+		if(!tag->type)
+			return NULL;
+		if(tag->type == type)
+			return (void *)tag;
+		tag = (struct multiboot_header_tag *)((uint8_t *) tag + ((tag->size + 7) & ~7));
+	}
 }
 
 struct multiboot_tag_framebuffer * get_framebuffer(void){
@@ -83,9 +96,23 @@ void set_memlimit(void){ // Set the memory amount based on Multiboot2 Memory map
 
 void multiboot_init(unsigned long addr){
 	char cmdline[CONFIG_STRING_LEN];
-	mbi_addr = (unsigned int)P2V(addr);
+	mbi_addr = (unsigned int)addr;
+
 	struct multiboot_tag_string * multiboot_cmdline;
 	struct multiboot_tag_framebuffer *framebuffer_tag = (struct multiboot_tag_framebuffer *)modget(MULTIBOOT_TAG_TYPE_FRAMEBUFFER);
+	struct multiboot_tag_module * initrd = (struct multiboot_tag_module *)multiboot2_locate_tag(mbi_addr, MULTIBOOT_TAG_TYPE_MODULE);
+
+	if(!initrd){
+		debug("No initial ramdisk found.\n");
+		config.ramdisk_location = 0;
+		config.have_initrd = false;
+	} else {
+		debug("found an initial ramdisk! 0x%x, start 0x%x, end 0x%x\n", P2V(initrd), initrd->mod_start, initrd->mod_end);
+		config.initrd_phys_start = initrd->mod_start;
+		config.initrd_phys_end   = initrd->mod_end;
+		config.ramdisk_location   = P2V(initrd->mod_start);
+		config.have_initrd = true;
+	}
 
 	if (mbi_addr & 7)
 		panic("mbootinit: invalid boot info\n");

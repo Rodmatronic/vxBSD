@@ -229,11 +229,12 @@ int sock_accept4(int sockfd, struct sockaddr * addr, socklen_t addrlen, int flag
                 return -ENFILE;
             }
 
-            newfile->type     = FD_SOCKET;
+            newfile->type = FD_SOCKET;
             newfile->readable = 1;
             newfile->writable = 1;
-            newfile->sock     = server;
-            server->file      = newfile;
+            newfile->sock = server;
+            server->file = newfile;
+            newfile->flags = flags;
 
             if (addr){
                 struct sockaddr_un *un = (struct sockaddr_un *)addr;
@@ -324,6 +325,19 @@ int socket_write(struct file *f, char *addr, int n){
     if (f->sock->send == NULL)
         return -ENOTCONN;
     return pipe_write(f->sock->send, addr, n, f->flags);
+}
+
+int sock_shutdown(int sockfd, int how){
+    struct file *file;
+    struct socket *sock;
+
+    if (verify_fd(sockfd) == false || (file = myproc()->ofile[sockfd]) == 0)
+        return -EBADF;
+    if (file->type != FD_SOCKET)
+        return -ENOTSOCK;
+    sock = file->sock;
+    sock_release(sock);
+    return 0;
 }
 
 // probably not correct-ish but whatever
