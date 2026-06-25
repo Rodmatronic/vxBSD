@@ -10,8 +10,7 @@
 #include <kernel/vfs.h>
 #include <config/config.h>
 
-struct icache icache;
-
+struct icache icache;	// should reaaaaalllyyyyy be per-fs
 struct mount mounts[NMOUNT];
 
 char* device_strings[] = {
@@ -43,16 +42,14 @@ char * DEVTONAME(int dev){
 	return string;
 }
 
-int xv6fs_read_super(int dev, struct superblock *sb);
-
 struct file_system_type filesystems[] = {
         {xv6fs_read_super, "xv6fs"},
-		{ustar_read_super, "USTAR"},
+		{ustar_read_super, "ustar"},
         {0, 0}
 };
 
 struct device_block_table device_block_table[NDEV] = {
-	[HD_MAJOR]	= {ide_block_read, ide_block_write},
+	[HARDDISK_MAJOR]	= {ide_block_read, ide_block_write},
 //	[FLOPPY_MAJOR]	= {floppy_block_read, floppy_block_write},
 	[RAMDISK_MAJOR]	= {ramdisk_block_read, ramdisk_block_write},
 };
@@ -95,6 +92,7 @@ int vfs_mount_root(void){
 		while (getchar() != '\n');
 	}
 	for (int f = 0; filesystems[f].name != 0; f++){
+		printf("registered filesystem %s\n", filesystems[f].name);
 		if (filesystems[f].read_super(config.rootdev, &mounts[0].sb) == 0){
 			mount(config.rootdev, DEVTONAME(config.rootdev), "/", filesystems[f].name, "rw", &mounts[0].sb);	// 0 is always root
 			return 1;

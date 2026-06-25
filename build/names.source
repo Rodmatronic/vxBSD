@@ -3,9 +3,12 @@ drvdir=drivers
 kerndir=sys
 tooldir=tools
 kernel=xbsd
+initrd=root.tar
 kernel_location=${kerndir}/${kernel}
+initrd_location=${initrd}
 iso=vxbsd-bootable.iso
 
 # makeiso
 makeiso_kernel=/${kernel}
+makeiso_initrd=/${initrd}
 iso_dir=isotree

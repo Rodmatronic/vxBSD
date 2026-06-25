@@ -10,19 +10,19 @@ cat > "${iso_dir}/boot/grub/grub.cfg" <<EOF
 set timeout=0
 
 menuentry "${kernel} at ${makeiso_kernel}" {
+    echo -n "Loading ${kernel}... "
     multiboot2 ${makeiso_kernel} root=hd0
+    echo Done
+    echo -n "Loading ${initrd}... "
+    module2 ${makeiso_initrd}
+    echo Done
     boot
     echo "Failed to boot ${makeiso_kernel}."
 }
 EOF
 
 cp ${kernel_location} "${iso_dir}${makeiso_kernel}"
-grub-mkrescue -o "${iso}" "${iso_dir}" \
-  --compress=xz \
-  --fonts= \
-  --locales= \
-  --themes= \
-  --install-modules="normal iso9660 echo multiboot2" \
-  --modules="normal iso9660 echo multiboot2"
+cp ${initrd_location} "${iso_dir}"
+grub-mkrescue --directory=/usr/lib/grub/i386-pc/ -o  "${iso}" "${iso_dir}"
 
 echo "ISO created: $ISO_NAME"

@@ -16,8 +16,8 @@ void lib_putchar(int c){
         } else {
                 old_fg = tty->ansi_fg;
                 old_bg = tty->ansi_bg;
-                tty->ansi_bg = 0x0000aa;        // 0x356B2C
-                tty->ansi_fg = 0xFFFFFF;
+                tty->ansi_bg = config.printf_bg;        // 0x356B2C
+                tty->ansi_fg = config.printf_fg;
                 tty_putc(tty, c);
                 tty->ansi_fg = old_fg;
                 tty->ansi_bg = old_bg;

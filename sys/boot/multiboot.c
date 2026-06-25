@@ -3,6 +3,8 @@
 #include <kernel/kernel.h>
 #include <kernel/memlayout.h>
 #include <kernel/mmu.h>
+#include <kernel/fs.h>
+#include <kernel/major.h>
 #include <config/config.h>
 
 unsigned int mbi_addr;
@@ -92,6 +94,23 @@ void set_memlimit(void){ // Set the memory amount based on Multiboot2 Memory map
 	uint32_t pa_end = V2P(end);
 	uint32_t pa_end_aligned = PGROUNDUP(pa_end);
 	config.total_mem = PHYSTOP - pa_end_aligned;
+	debug("PHYSTOP: 0x%x\n", PHYSTOP);
+}
+
+void find_initrd(void){
+	struct multiboot_tag_module * initrd = (struct multiboot_tag_module
+	*)multiboot2_locate_tag(mbi_addr, MULTIBOOT_TAG_TYPE_MODULE);
+
+	if(!initrd){
+		debug("No initial ramdisk found.\n");
+		config.ramdisk_location = 0;
+		return;
+	} else {
+		debug("found an initial ramdisk! 0x%x, start 0x%x, end 0x%x\n", initrd, initrd->mod_start, initrd->mod_end);
+		config.initrd_phys_start = initrd->mod_start;
+		config.initrd_phys_end = initrd->mod_end;
+		config.ramdisk_location = P2V(initrd->mod_start);
+	}
 }
 
 void multiboot_init(unsigned long addr){
@@ -100,27 +119,13 @@ void multiboot_init(unsigned long addr){
 
 	struct multiboot_tag_string * multiboot_cmdline;
 	struct multiboot_tag_framebuffer *framebuffer_tag = (struct multiboot_tag_framebuffer *)modget(MULTIBOOT_TAG_TYPE_FRAMEBUFFER);
-	struct multiboot_tag_module * initrd = (struct multiboot_tag_module *)multiboot2_locate_tag(mbi_addr, MULTIBOOT_TAG_TYPE_MODULE);
-
-	if(!initrd){
-		debug("No initial ramdisk found.\n");
-		config.ramdisk_location = 0;
-		config.have_initrd = false;
-	} else {
-		debug("found an initial ramdisk! 0x%x, start 0x%x, end 0x%x\n", P2V(initrd), initrd->mod_start, initrd->mod_end);
-		config.initrd_phys_start = initrd->mod_start;
-		config.initrd_phys_end   = initrd->mod_end;
-		config.ramdisk_location   = P2V(initrd->mod_start);
-		config.have_initrd = true;
-	}
 
 	if (mbi_addr & 7)
 		panic("mbootinit: invalid boot info\n");
-
-	if (!framebuffer_tag) {
+	if (!framebuffer_tag)
 		panic("framebuffer required!!\n");
-		return;
-	}
+
+	find_initrd();
 
 	real_framebuffer_address = (unsigned int)framebuffer_tag->common.framebuffer_addr;
 	debug("framebuffer addr:   0x%08x\n", (unsigned int)framebuffer_tag->common.framebuffer_addr);

@@ -81,11 +81,13 @@ int		file_stat(struct file*, struct stat*);
 int		file_write(struct file*, char*, int n);
 
 // fs.c
+void        bfree(int dev, uint32_t b);
 uint32_t 	bmap(struct inode *ip, uint32_t bn);
 int		dirlink(struct inode*, char*, uint32_t);
 struct inode*   dirlookup(struct inode*, char*, uint32_t*);
 struct inode*   ialloc(uint32_t, short);
 struct inode*   idup(struct inode*);
+struct inode*   iget(uint32_t dev, uint32_t inum);
 void		iinit(int dev);
 void		ilock(struct inode*);
 void		iput(struct inode*);
@@ -151,9 +153,11 @@ extern char	cmdline[256];
 void		multiboot_init(unsigned long);
 void		set_memlimit(void);
 struct multiboot_tag_framebuffer * get_framebuffer(void);
+
 // misc.c
 void        arch_to_name(int, char *);
 void        image_blit(int image[], int x, int y, uint32_t width, uint32_t height);
+int         oct2bin(unsigned char *str, int size);
 
 // mp.c
 extern int      ismp;
@@ -204,7 +208,6 @@ void		yield(void);
 // ramdisk.c
 int         ramdisk_block_read(int minor, struct buf *b);
 int         ramdisk_block_write(int minor, struct buf *b);
-int         ustar_read_super(int dev, struct superblock *sb);
 
 // reboot.c
 void		reboot(int arg);
@@ -314,6 +317,9 @@ void		uart_interrupt(void);
 int         uart_probe(void);
 void		uart_putc(int, int);
 
+// ustar.c
+int         ustar_read_super(int dev, struct superblock *sb);
+
 // vesa.c
 void        put_pixel(uint32_t x, uint32_t y, uint32_t color);
 void        screen_init(struct multiboot_tag_framebuffer *);
@@ -346,5 +352,8 @@ int		mappages(pde_t *pgdir, void *va, uint32_t size, uint32_t pa, int perm);
 
 // vga_text.c
 void        vga_putc(struct tty *tty, int c);
+
+// xv6fs.c
+int         xv6fs_read_super(int dev, struct superblock *sb);
 
 #endif

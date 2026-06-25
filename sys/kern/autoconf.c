@@ -6,5 +6,5 @@
 
 // try and find a root
 void configure_root(void){
-    config.rootdev = MKDEV(HD_MAJOR, 0);
+    config.rootdev = MKDEV(HARDDISK_MAJOR, 0);
 }

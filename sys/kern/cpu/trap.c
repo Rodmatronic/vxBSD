@@ -140,6 +140,7 @@ void trap(struct trapframe *tf){
 	default:
 		if (p == 0 || (tf->cs&3) == 0){
 			// In kernel, it must be our mistake.
+			config.printf_bg = 0xaa0000;
 			printf("unexpected hardware trap %d [eip=0x%x][cr2=0x%x]\n", tf->trapno, tf->eip, rcr2());
 			if (exceptions[tf->trapno]!= 0)
 				panic("%s", exceptions[tf->trapno]);
@@ -147,7 +148,7 @@ void trap(struct trapframe *tf){
 				panic("trap");	// avoid printing (null)
 		}
 		// In user space, assume process misbehaved.
-		debug("%s[%d] %s[%d] ip:0x%x sp:0x%x cr2:0x%x err:0x%x\n", p->name, p->pid, exceptions[p->tf->trapno], p->tf->trapno, tf->eip, p->tf->esp, rcr2(), p->tf->err);
+		debug("%s[%d]: %s[%d] ip:0x%x sp:0x%x cr2:0x%x err:0x%x\n", p->name, p->pid, exceptions[p->tf->trapno], p->tf->trapno, tf->eip, p->tf->esp, rcr2(), p->tf->err);
 		p->sigpending |= (1 << SIGSEGV);
 		dosignal();
 	}

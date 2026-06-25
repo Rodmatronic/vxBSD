@@ -2,7 +2,7 @@
  * This file has definitions for major device numbers.
  */
 
-#define HD_MAJOR        0   // IDE ata harddisks (hda, hdb)
+#define HARDDISK_MAJOR  0   // IDE ata harddisks (hda, hdb)
 #define FLOPPY_MAJOR    1   // FLOPPY disks (fda & fdb)
 #define PCI_MAJOR       2   // PCI/pcie devices (eventually nvme, or generic cards)
 #define MEM_MAJOR       3   // MEMory devices (mem, kmem, null, zero, full)

@@ -5,7 +5,7 @@
 #define _FS_H
 
 #define ROOTINO 1  // root i-number
-#define BSIZE 6144  // block size
+#define XV6_BSIZE 6144  // block size
 
 #define MAJOR(a) (int)((unsigned short)(a) >> 8)
 #define MINOR(a) (int)((unsigned short)(a) & 0xFF)
@@ -19,7 +19,7 @@
 #define	SEEK_CUR	1	/* set file offset to current plus offset */
 #define	SEEK_END	2	/* set file offset to EOF plus offset */
 
-// Disk layout:
+// xv6fs Disk layout:
 // [ boot block | super block | log | inode blocks | free bit map | data blocks  ]
 //
 // mkfs computes the super block and builds an initial file system. The
@@ -32,10 +32,12 @@ struct superblock {
 	unsigned int logstart;     // Block number of first log block
 	unsigned int inodestart;   // Block number of first inode block
 	unsigned int bmapstart;    // Block number of first free map block
+	struct filesystem_ops *ops; // FOPS for this filesystem
+	void *fs_info;             // Per-filesystem data (only used in USTAR for now)
 };
 
 #define NDIRECT 11
-#define NINDIRECT (BSIZE / sizeof(unsigned int))
+#define NINDIRECT (XV6_BSIZE / sizeof(unsigned int))
 #define MAXFILE (NDIRECT + NINDIRECT)
 
 // On-disk inode structure
@@ -52,12 +54,12 @@ struct dinode {
 };
 
 // Inodes per block.
-#define IPB           (BSIZE / sizeof(struct dinode))
+#define IPB           (XV6_BSIZE / sizeof(struct dinode))
 // Block containing inode i
 #define IBLOCK(i, sb)     ((i) / IPB + sb->inodestart)
 
 // Bitmap bits per block
-#define BPB           (BSIZE*8)
+#define BPB           (XV6_BSIZE*8)
 
 // Block of free map containing bit for block b
 #define BBLOCK(b, sb) (b/BPB + sb->bmapstart)

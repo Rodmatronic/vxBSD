@@ -85,8 +85,9 @@ struct inode* create(char *path, mode_t type, unsigned int dev){
         return ERR_PTR(-EEXIST);
     }
 
-    if ((ip = ialloc(dp->mount, type)) == 0)
-        panic("create: ialloc");
+    ip = ialloc(dp->mount, type);
+    if (IS_ERR(ip))
+        return ip;  // marked with error
 
     ilock(ip);
     ip->dev = dev;

@@ -11,6 +11,7 @@
 #include <kernel/errno.h>
 #include <kernel/buffer.h>
 #include <kernel/major.h>
+#include <kernel/err.h>
 #include <driver/devices.h>
 
 struct {
@@ -26,7 +27,7 @@ int bad_write(int minor, struct inode *ip, char *buf, int nm, uint32_t off) { re
 int bad_read(int minor, struct inode *ip, char *buf, int n, uint32_t off) { return -1; }
 
 struct device_inode_table device_inode_table[NDEV] = {
-	[HD_MAJOR] = {ide_read, ide_write},
+	[HARDDISK_MAJOR] = {ide_read, ide_write},
 	[FLOPPY_MAJOR] = {bad_read, bad_write},
 	[PCI_MAJOR] = {bad_read, bad_write},
 	[MEM_MAJOR] = {mem_read, mem_write},
@@ -59,8 +60,10 @@ struct file* file_alloc(void){
 // Increment ref count for file f.
 struct file* file_dup(struct file *f){
 	acquire(&ftable.lock);
-	if (f->ref < 1)
-		panic("filedup");
+	if (f->ref < 1){
+		release(&ftable.lock);
+		return ERR_PTR(-ENOENT);
+	}
 	f->ref++;
 	release(&ftable.lock);
 	return f;

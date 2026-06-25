@@ -94,7 +94,7 @@ static int ide_start(struct buf *b){
 	if(b->blockno >= FSSIZE)
 		return -E2BIG;
 
-	int sector_per_block =	BSIZE/SECTOR_SIZE;
+	int sector_per_block =	XV6_BSIZE/SECTOR_SIZE;
 	int sector = b->blockno * sector_per_block;
 	int read_cmd = (sector_per_block == 1) ? IDE_CMD_READ :	IDE_CMD_RDMUL;
 	int write_cmd = (sector_per_block == 1) ? IDE_CMD_WRITE : IDE_CMD_WRMUL;
@@ -118,7 +118,7 @@ static int ide_start(struct buf *b){
 
 	if (b->flags & B_DIRTY){
 		outb(0x1f7, write_cmd);
-		outsl(0x1f0, b->data, BSIZE/4);
+		outsl(0x1f0, b->data, XV6_BSIZE/4);
 	} else {
 		outb(0x1f7, read_cmd);
 	}
@@ -140,7 +140,7 @@ void ide_interrupt(void){
 
 	// Read data if needed.
 	if(!(b->flags & B_DIRTY) && idewait(1) >= 0)
-		insl(0x1f0, b->data, BSIZE/4);
+		insl(0x1f0, b->data, XV6_BSIZE/4);
 
 	// Wake process waiting for this buf.
 	b->flags |= B_VALID;
@@ -203,11 +203,11 @@ int ide_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	int bytes_read = 0;
 
 	while(n > 0) {
-		uint32_t sector = off / BSIZE;
-		uint32_t sector_off = off % BSIZE;
+		uint32_t sector = off / XV6_BSIZE;
+		uint32_t sector_off = off % XV6_BSIZE;
 
 		bp = buffer_read(ip->mount, sector);
-		int count = min(n, BSIZE - sector_off);
+		int count = min(n, XV6_BSIZE - sector_off);
 		memmove(dst, bp->data + sector_off, count);
 		buffer_release(bp);
 		dst += count;
@@ -227,12 +227,12 @@ int ide_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 		uint32_t base = MINOR(ip->dev);
 
 		while(n > 0){
-			uint32_t sector = base + (off / BSIZE);
-			uint32_t boff = off % BSIZE;
+			uint32_t sector = base + (off / XV6_BSIZE);
+			uint32_t boff = off % XV6_BSIZE;
 
 			bp = buffer_read(ip->mount, sector);
 
-			int count = BSIZE - boff;
+			int count = XV6_BSIZE - boff;
 			if(count > n)
 				count = n;
 
@@ -250,13 +250,13 @@ int ide_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	}
 
 	while(n > 0){
-		uint32_t lbn = off / BSIZE;
-		uint32_t boff = off % BSIZE;
+		uint32_t lbn = off / XV6_BSIZE;
+		uint32_t boff = off % XV6_BSIZE;
 		uint32_t sector = bmap(ip, lbn);
 
 		bp = buffer_read(ip->mount, sector);
 
-		int count = BSIZE - boff;
+		int count = XV6_BSIZE - boff;
 		if(count > n)
 			count = n;
 

@@ -33,22 +33,19 @@ kinit1(void *vstart, void *vend)
 {
 	initlock(&kmem.lock, "kmem");
 	kmem.use_lock = 0;
-	freerange(vstart, vend);
+	if (config.initrd_phys_start > 0){	// if we have a ramdisk, only allocate memory around it
+		uint32_t rd_start = PGROUNDDOWN(config.initrd_phys_start);
+		uint32_t rd_end = PGROUNDUP(config.initrd_phys_end);
+		freerange(vstart, P2V(rd_start));
+		freerange(P2V(rd_end), vend);
+	} else
+		freerange(vstart, vend);
 }
 
 void
 kinit2(void *vstart, void *vend)
 {
-	// if we have a ramdisk, only allocate memory around it
-	if (config.have_initrd == true){
-		uint32_t rd_start = PGROUNDDOWN(config.initrd_phys_start);
-		uint32_t rd_end = PGROUNDUP(config.initrd_phys_end);
-
-		freerange(vstart, P2V(rd_start));
-		freerange(P2V(rd_end), vend);
-	} else
-		freerange(vstart, vend);
-
+	freerange(vstart, vend);
 	kmem.use_lock = 1;
 }
 

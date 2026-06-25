@@ -20,6 +20,7 @@
 #include <kernel/errno.h>
 #include <kernel/dirent.h>
 #include <kernel/major.h>
+#include <kernel/err.h>
 #include <config/config.h>
 
 #define min(a, b) ((a) < (b) ? (a) : (b))
@@ -38,7 +39,7 @@ static void bzero(int dev, int bno){
 	struct buf *bp;
 
 	bp = buffer_read(dev, bno);
-	memset(bp->data, 0, BSIZE);
+	memset(bp->data, 0, XV6_BSIZE);
 	log_write(bp);
 	buffer_release(bp);
 }
@@ -70,7 +71,7 @@ static uint32_t balloc(uint32_t dev){
 }
 
 // Free a disk block.
-static void bfree(int dev, uint32_t b){
+void bfree(int dev, uint32_t b){
 	struct buf *bp;
 	struct superblock *sb = get_superblock(dev);
 	int bi, m;
@@ -154,31 +155,19 @@ static void bfree(int dev, uint32_t b){
 // dev, and inum.	One must hold ip->lock in order to
 // read or write that inode's ip->valid, ip->size, ip->type, &c.
 
-static struct inode* iget(uint32_t dev, uint32_t inum);
-
 // Allocate an inode on device dev.
 // Mark it as allocated by	giving it type type.
 // Returns an unlocked but allocated and referenced inode.
 struct inode* ialloc(uint32_t dev, short type){
-	int inum;
-	struct buf *bp;
-	struct superblock * sb = get_superblock(dev);
-	struct dinode *dip;
+	struct superblock *sb = get_superblock(dev);
+	return sb->ops->ialloc(dev, type);
+}
 
-	for (inum = 1; inum < sb->ninodes; inum++){
-		bp = buffer_read(dev, IBLOCK(inum, sb));
-		dip = (struct dinode*)bp->data + inum%IPB;
-		if (dip->mode == 0){	// a free inode
-			memset(dip, 0, sizeof(*dip));
-			dip->mode = type;
-			dip->atime = epoch_mktime();
-			log_write(bp);	 // mark it allocated on the disk
-			buffer_release(bp);
-			return iget(dev, inum);
-		}
-		buffer_release(bp);
-	}
-	panic("ialloc: no inodes");
+// Lock the given inode.
+// Reads the inode from disk if necessary.
+void ilock(struct inode *ip){
+	struct superblock *sb = get_superblock(ip->mount);
+	sb->ops->ilock(ip);
 }
 
 // Copy a modified in-memory inode to disk.
@@ -186,30 +175,45 @@ struct inode* ialloc(uint32_t dev, short type){
 // that lives on disk, since i-node cache is write-through.
 // Caller must hold ip->lock.
 void iupdate(struct inode *ip){
-	struct buf *bp;
-	struct dinode *dip;
-	struct superblock *sb;
+	struct superblock *sb = get_superblock(ip->mount);
+	sb->ops->iupdate(ip);
+}
 
-	sb = get_superblock(ip->mount);
+// Read data from inode.
+// Caller must hold ip->lock.
+int readi(struct inode *ip, char *src, uint32_t off, uint32_t n){
+	struct superblock *sb = get_superblock(ip->mount);
+	return sb->ops->readi(ip, src, off, n);
+}
 
-	bp = buffer_read(ip->mount, IBLOCK(ip->inum, sb));
-	dip = (struct dinode*)bp->data + ip->inum%IPB;
-	dip->mode = ip->mode;
-	dip->mtime = ip->mtime;
-	dip->dev = ip->dev;
-	dip->nlink = ip->nlink;
-	dip->size = ip->size;
-	dip->uid = ip->uid;
-	dip->gid = ip->gid;
-	memmove(dip->addrs, ip->addrs, sizeof(ip->addrs));
-	log_write(bp);
-	buffer_release(bp);
+// Write data to inode.
+// Caller must hold ip->lock.
+int writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
+	struct superblock *sb = get_superblock(ip->mount);
+	return sb->ops->writei(ip, src, off, n);
+}
+
+// Look for a directory entry in a directory.
+// If found, set *poff to byte offset of entry.
+struct inode* dirlookup(struct inode *dp, char *name, uint32_t *poff){
+	struct superblock *sb = get_superblock(dp->mount);
+	return sb->ops->dirlookup(dp, name, poff);
+}
+
+// Truncate inode (discard contents).
+// Only called when the inode has no links
+// to it (no directory entries referring to it)
+// and has no in-memory reference to it (is
+// not an open file or current directory).
+void itrunc(struct inode *ip){
+	struct superblock *sb = get_superblock(ip->mount);
+	sb->ops->itrunc(ip);
 }
 
 // Find the inode with number inum on device dev
 // and return the in-memory copy. Does not lock
 // the inode and does not read it from disk.
-static struct inode* iget(uint32_t dev, uint32_t inum){
+struct inode* iget(uint32_t dev, uint32_t inum){
 	struct inode *ip, *empty;
 
 	acquire(&icache.lock);
@@ -247,39 +251,6 @@ struct inode* idup(struct inode *ip){
 	ip->ref++;
 	release(&icache.lock);
 	return ip;
-}
-
-// Lock the given inode.
-// Reads the inode from disk if necessary.
-void ilock(struct inode *ip){
-	struct buf *bp;
-	struct dinode *dip;
-	struct superblock *sb;
-
-	sb = get_superblock(ip->mount);
-
-	if (ip == 0 || ip->ref < 1)
-		panic("ilock");
-
-	acquiresleep(&ip->lock);
-
-	if (ip->valid == 0){
-		bp = buffer_read(ip->mount, IBLOCK(ip->inum, sb));
-		dip = (struct dinode*)bp->data + ip->inum%IPB;
-		ip->mode = dip->mode;
-		ip->mtime = dip->mtime;
-		ip->atime = dip->atime;
-		ip->dev = dip->dev;
-		ip->nlink = dip->nlink;
-		ip->size = dip->size;
-		ip->uid = dip->uid;
-		ip->gid = dip->gid;
-		memmove(ip->addrs, dip->addrs, sizeof(ip->addrs));
-		buffer_release(bp);
-		ip->valid = 1;
-		if (ip->mode == 0)
-			panic("ilock: no type");
-	}
 }
 
 // Unlock the given inode.
@@ -324,7 +295,6 @@ void iunlockput(struct inode *ip){
 	iput(ip);
 }
 
-
 // Inode content
 //
 // The content (data) associated with each inode is stored
@@ -362,39 +332,6 @@ uint32_t bmap(struct inode *ip, uint32_t bn){
 	panic("bmap: out of range");
 }
 
-// Truncate inode (discard contents).
-// Only called when the inode has no links
-// to it (no directory entries referring to it)
-// and has no in-memory reference to it (is
-// not an open file or current directory).
-void itrunc(struct inode *ip){
-	int i, j;
-	struct buf *bp;
-	uint32_t *a;
-
-	for (i = 0; i < NDIRECT; i++){
-		if (ip->addrs[i]){
-			bfree(ip->mount, ip->addrs[i]);
-			ip->addrs[i] = 0;
-		}
-	}
-
-	if (ip->addrs[NDIRECT]){
-		bp = buffer_read(ip->mount, ip->addrs[NDIRECT]);
-		a = (uint32_t*)bp->data;
-		for (j = 0; j < NINDIRECT; j++){
-			if (a[j])
-				bfree(ip->mount, a[j]);
-		}
-		buffer_release(bp);
-		bfree(ip->mount, ip->addrs[NDIRECT]);
-		ip->addrs[NDIRECT] = 0;
-	}
-
-	ip->size = 0;
-	iupdate(ip);
-}
-
 // Copy stat information from inode.
 // Caller must hold ip->lock.
 void stati(struct inode *ip, struct stat *st){
@@ -409,103 +346,10 @@ void stati(struct inode *ip, struct stat *st){
 	st->st_gid = ip->gid;
 }
 
-
-// Read data from inode.
-// Caller must hold ip->lock.
-int readi(struct inode *ip, char *dst, uint32_t off, uint32_t n){
-	uint32_t tot, m;
-	struct buf *bp;
-
-	if (((ip->mode & S_IFMT) == S_IFCHR) || ((ip->mode & S_IFMT) == S_IFBLK)){
-		if (MAJOR(ip->dev) < 0 || MAJOR(ip->dev) >= NDEV || !device_inode_table[MAJOR(ip->dev)].read)
-			return -ENXIO;
-		return device_inode_table[MAJOR(ip->dev)].read(MINOR(ip->dev), ip, dst, n, off);
-	}
-
-	if (off > ip->size || off + n < off)
-		return -1;
-	if (off + n > ip->size)
-		n = ip->size - off;
-
-	for (tot=0; tot<n; tot+=m, off+=m, dst+=m){
-		bp = buffer_read(ip->mount, bmap(ip, off/BSIZE));
-		m = min(n - tot, BSIZE - off%BSIZE);
-		memmove(dst, bp->data + off%BSIZE, m);
-		buffer_release(bp);
-	}
-	return n;
-}
-
-// Write data to inode.
-// Caller must hold ip->lock.
-int writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
-	uint32_t tot, m;
-	struct buf *bp;
-
-	if (ip->mode & S_IFCHR){
-		if (MAJOR(ip->dev) < 0 || MAJOR(ip->dev) >= NDEV || !device_inode_table[MAJOR(ip->dev)].write)
-			return -1;
-		return device_inode_table[MAJOR(ip->dev)].write(MINOR(ip->dev), ip, src, n, off);
-	}
-
-	if (off > ip->size || off + n < off)
-		return -1;
-	if (off + n > MAXFILE*BSIZE)
-		return -1;
-
-	for (tot=0; tot<n; tot+=m, off+=m, src+=m){
-		bp = buffer_read(ip->mount, bmap(ip, off/BSIZE));
-		m = min(n - tot, BSIZE - off%BSIZE);
-		memmove(bp->data + off%BSIZE, src, m);
-		log_write(bp);
-		buffer_release(bp);
-	}
-
-	if (n > 0 && off > ip->size){
-		ip->size = off;
-
-		if (!S_ISCHR(ip->mode)){
-			ip->atime = epoch_mktime();
-			ip->mtime = epoch_mktime();
-			iupdate(ip);
-		}
-	}
-	return n;
-}
-
-
 // Directories
 
 int namecmp(const char *s, const char *t){
 	return strncmp(s, t, DIRSIZ);
-}
-
-// Look for a directory entry in a directory.
-// If found, set *poff to byte offset of entry.
-struct inode* dirlookup(struct inode *dp, char *name, uint32_t *poff){
-	uint32_t off, inum;
-	static struct dirent de;
-
-	if ((dp->mode & S_IFMT) != S_IFDIR)
-		panic("dirlookup not DIR");
-
-	for (off = 0; off < dp->size; off += sizeof(de)){
-		if (readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de)){
-			printf("!!WARNING!!: corrupt directory \"%s\"\n", name);
-			return 0;
-		}
-		if (de.d_ino == 0)
-			continue;
-		if (namecmp(name, de.d_name) == 0){
-			// entry matches path element
-			if (poff)
-				*poff = off;
-			inum = de.d_ino;
-			return iget(dp->mount, inum);
-		}
-	}
-
-	return 0;
 }
 
 // Write a new directory entry (name, inum) into the directory dp.
@@ -513,9 +357,10 @@ int dirlink(struct inode *dp, char *name, uint32_t inum){
 	int off;
 	static struct dirent de;
 	struct inode *ip;
+	struct superblock *sb = get_superblock(dp->mount);
 
 	// Check that name is not present.
-	if ((ip = dirlookup(dp, name, 0)) != 0){
+	if ((ip = sb->ops->dirlookup(dp, name, 0)) != 0){
 		iput(ip);
 		return -1;
 	}
@@ -590,7 +435,7 @@ static struct inode* namex(struct inode * start, char *path, int nameiparent, ch
 	debug("%s\n", path);
 	while ((path = skipelem(path, name)) != 0){
 		ilock(ip);
-		if ((ip->mode & S_IFMT) != S_IFDIR) {
+		if ((ip->mode & S_IFMT) != S_IFDIR){
 			iunlockput(ip);
 			return 0;
 		}

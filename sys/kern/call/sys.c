@@ -349,7 +349,7 @@ int sys_mknod(char * path, int mode, int dev){
 	}
 
 	if ((mode & S_IFMT) == S_IFBLK)
-		ip->size = FSSIZE * BSIZE;
+		ip->size = FSSIZE * XV6_BSIZE;
 
 	iunlockput(ip);
 	end_op();
@@ -622,6 +622,8 @@ int sys_dup(int fd){
 		return -ENOENT;
 
 	file_dup(file);
+	if (PTR_ERR(file))
+		return -ENOENT;
 	return fd;
 }
 
@@ -2000,14 +2002,14 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	memset(&stxbuf, 0, sizeof(stxbuf));
 
 	stxbuf.stx_mask = mask;
-	stxbuf.stx_blksize = BSIZE;
+	stxbuf.stx_blksize = XV6_BSIZE;
 	stxbuf.stx_nlink = st.st_nlink;
 	stxbuf.stx_uid = st.st_uid;
 	stxbuf.stx_gid = st.st_gid;
 	stxbuf.stx_mode = st.st_mode;
 	stxbuf.stx_ino = st.st_ino;
 	stxbuf.stx_size = st.st_size;
-	stxbuf.stx_blocks = (st.st_size + BSIZE -1) / BSIZE;
+	stxbuf.stx_blocks = (st.st_size + XV6_BSIZE -1) / XV6_BSIZE;
 	stxbuf.stx_ctime.tv_sec = st.st_atime;
 	stxbuf.stx_ctime.tv_nsec = 0;
 	stxbuf.stx_mtime.tv_sec = st.st_mtime;

@@ -15,10 +15,11 @@ struct kernel_config config = {
     .debug_port         = COM1,
     .diagnostic         = false,    // export diagnostic data over serial
     .domainname         = "domainname",
-    .have_initrd        = false,    // true if found
-    .nodename           = "localhost",
 //  .initrd_phys_start
 //  .initrd_phys_end
+    .nodename           = "localhost",
+    .printf_bg          = 0x0000aa,
+    .printf_fg          = 0xFFFFFF,
 //  .rootdev
 //  .struct multiboot_tag_module * ramdisk_location;
 //  .total_mem

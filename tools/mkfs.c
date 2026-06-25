@@ -13,6 +13,7 @@
 #define dirent xv6_dirent
 
 #define stat xv6_stat	// avoid clash with host struct stat
+#define in_mkfs
 #include "../include/kernel/fs.h"
 #include "../include/kernel/dirent.h"
 #include "../include/kernel/param.h"
@@ -28,7 +29,7 @@
 // Disk layout:
 // [ boot block | sb block | log | inode blocks | free bit map | data blocks ]
 
-int nbitmap = FSSIZE/(BSIZE*8) + 1;
+int nbitmap = FSSIZE/(XV6_BSIZE*8) + 1;
 int ninodeblocks = NINODES / IPB + 1;
 int nlog = LOGSIZE;
 int nmeta;	// Number of meta blocks (boot, sb, nlog, inode, bitmap)
@@ -36,7 +37,7 @@ int nblocks;	// Number of data blocks
 
 int fsfd;
 struct superblock sb;
-char zeroes[BSIZE];
+char zeroes[XV6_BSIZE];
 unsigned int freeinode = 1;
 unsigned int freeblock;
 
@@ -131,7 +132,7 @@ scan_directory(const char *host_path, unsigned int xv6_ino)
 	struct stat st;
 	char path[1024];
 	int fd;
-	char buf[BSIZE];
+	char buf[XV6_BSIZE];
 	ssize_t cc;
 
 	dir = opendir(host_path);
@@ -230,7 +231,7 @@ main(int argc, char *argv[])
 	unsigned int rootino;
 	struct dinode din;
 	unsigned int off;
-	char buf[BSIZE];
+	char buf[XV6_BSIZE];
 
 	static_assert(sizeof(int) == 4, "Integers must be 4 bytes!");
 
@@ -241,7 +242,7 @@ main(int argc, char *argv[])
 		exit(1);
 	}
 
-	assert((BSIZE % sizeof(struct xv6_dirent)) == 0);
+	assert((XV6_BSIZE % sizeof(struct xv6_dirent)) == 0);
 
 	fsfd = open(argv[1], O_RDWR|O_CREAT|O_TRUNC, 0666);
 	if (fsfd < 0) {
@@ -288,7 +289,7 @@ main(int argc, char *argv[])
 	// fix size of root inode dir
 	rinode(rootino, &din);
 	off = xint(din.size);
-	off = ((off/BSIZE) + 1) * BSIZE;
+	off = ((off/XV6_BSIZE) + 1) * XV6_BSIZE;
 	din.size = xint(off);
 	winode(rootino, &din);
 
@@ -307,11 +308,11 @@ main(int argc, char *argv[])
 void
 wsect(unsigned int sec, void *buf)
 {
-	if (lseek(fsfd, sec * BSIZE, 0) != sec * BSIZE) {
+	if (lseek(fsfd, sec * XV6_BSIZE, 0) != sec * XV6_BSIZE) {
 		perror("lseek");
 		exit(1);
 	}
-	if (write(fsfd, buf, BSIZE) != BSIZE) {
+	if (write(fsfd, buf, XV6_BSIZE) != XV6_BSIZE) {
 		perror("write");
 		exit(1);
 	}
@@ -320,7 +321,7 @@ wsect(unsigned int sec, void *buf)
 void
 winode(unsigned int inum, struct dinode *ip)
 {
-	char buf[BSIZE];
+	char buf[XV6_BSIZE];
 	unsigned int bn;
 	struct dinode *dip;
 
@@ -334,7 +335,7 @@ winode(unsigned int inum, struct dinode *ip)
 void
 rinode(unsigned int inum, struct dinode *ip)
 {
-	char buf[BSIZE];
+	char buf[XV6_BSIZE];
 	unsigned int bn;
 	struct dinode *dip;
 
@@ -347,11 +348,11 @@ rinode(unsigned int inum, struct dinode *ip)
 void
 rsect(unsigned int sec, void *buf)
 {
-	if (lseek(fsfd, sec * BSIZE, 0) != sec * BSIZE) {
+	if (lseek(fsfd, sec * XV6_BSIZE, 0) != sec * XV6_BSIZE) {
 		perror("lseek");
 		exit(1);
 	}
-	if (read(fsfd, buf, BSIZE) != BSIZE) {
+	if (read(fsfd, buf, XV6_BSIZE) != XV6_BSIZE) {
 		perror("read");
 		exit(1);
 	}
@@ -391,12 +392,12 @@ unsigned int ialloc_dev(unsigned int mode, unsigned int dev){
 void
 balloc(int used)
 {
-	unsigned char buf[BSIZE];
+	unsigned char buf[XV6_BSIZE];
 	int i;
 
 	printf("balloc: allocated %d blocks\n", used);
-	assert(used < BSIZE*8);
-	memset(buf, 0, BSIZE);
+	assert(used < XV6_BSIZE*8);
+	memset(buf, 0, XV6_BSIZE);
 	for (i = 0; i < used; i++) {
 		buf[i/8] = buf[i/8] | (0x1 << (i%8));
 	}
@@ -411,7 +412,7 @@ iappend(unsigned int inum, void *xp, int n)
 	char *p = (char*)xp;
 	unsigned int fbn, off, n1;
 	struct dinode din;
-	char buf[BSIZE];
+	char buf[XV6_BSIZE];
 	unsigned int indirect[NINDIRECT];
 	unsigned int x;
 
@@ -419,7 +420,7 @@ iappend(unsigned int inum, void *xp, int n)
 	off = xint(din.size);
 
 	while (n > 0) {
-		fbn = off / BSIZE;
+		fbn = off / XV6_BSIZE;
 		assert(fbn < MAXFILE);
 
 		if (fbn < NDIRECT) {
@@ -439,9 +440,9 @@ iappend(unsigned int inum, void *xp, int n)
 			x = xint(indirect[fbn-NDIRECT]);
 		}
 
-		n1 = min(n, (fbn + 1) * BSIZE - off);
+		n1 = min(n, (fbn + 1) * XV6_BSIZE - off);
 		rsect(x, buf);
-		memcpy(buf + off - (fbn * BSIZE), p, n1);
+		memcpy(buf + off - (fbn * XV6_BSIZE), p, n1);
 		wsect(x, buf);
 		n -= n1;
 		off += n1;

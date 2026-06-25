@@ -49,7 +49,7 @@ static void recover_from_log(void);
 static void commit();
 
 void init_log(int dev){
-	if (sizeof(struct logheader) >= BSIZE)
+	if (sizeof(struct logheader) >= XV6_BSIZE)
 		panic("initlog: too big logheader");
 
 	struct superblock sb;
@@ -68,7 +68,7 @@ static void install_trans(void){
 	for (tail = 0; tail < log.lh.n; tail++) {
 		struct buf *lbuf = buffer_read(log.dev, log.start+tail+1); // read log block
 		struct buf *dbuf = buffer_read(log.dev, log.lh.block[tail]); // read dst
-		memmove(dbuf->data, lbuf->data, BSIZE);	// copy block to dst
+		memmove(dbuf->data, lbuf->data, XV6_BSIZE);	// copy block to dst
 		buffer_write(dbuf);	// write dst to disk
 		buffer_release(lbuf);
 		buffer_release(dbuf);
@@ -164,7 +164,7 @@ static void write_log(void){
 	for (tail = 0; tail < log.lh.n; tail++) {
 		struct buf *to = buffer_read(log.dev, log.start+tail+1); // log block
 		struct buf *from = buffer_read(log.dev, log.lh.block[tail]); // cache block
-		memmove(to->data, from->data, BSIZE);
+		memmove(to->data, from->data, XV6_BSIZE);
 		buffer_write(to);	// write the log
 		buffer_release(from);
 		buffer_release(to);

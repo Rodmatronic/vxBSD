@@ -7,8 +7,9 @@
 #define S_IFREG 0100000  // Regular file
 #define S_IFDIR 0040000  // Directory
 #define S_IFCHR 0020000  // Character device
-#define S_IFBLK	0060000  // Block device
-#define S_IFIFO	0010000	 // FIFO file
+#define S_IFBLK 0060000  // Block device
+#define S_IFIFO 0010000  // FIFO file
+#define S_IFLNK 0120000  // Symbolic link
 
 // Permission bits
 #define S_IRUSR 0400  // User read
@@ -20,36 +21,34 @@
 #define S_IROTH 0004  // Other read
 #define S_IWOTH 0002  // Other write
 #define S_IXOTH 0001  // Other execute
-#define	S_IRWXU	0000700
-#define	S_IRWXG	000007
-#define	S_IRWXO	0000007
-#define	S_ISTXT	0001000	
+#define S_IRWXU 0000700
+#define S_IRWXG 000007
+#define S_IRWXO 0000007
+#define S_ISTXT 0001000
 
-#define	S_ISUID	04000		/* set user id on execution */
-#define	S_ISGID	02000		/* set group id on execution */
-#define	S_ISVTX	01000		/* save swapped text even after use */
-#define	S_IREAD	00400		/* read permission, owner */
-#define	S_IWRITE	00200		/* write permission, owner */
-#define	S_IEXEC	00100		/* execute/search permission, owner */
+#define S_ISUID 04000 /* set user id on execution */
+#define S_ISGID 02000 /* set group id on execution */
+#define S_ISVTX 01000 /* save swapped text even after use */
+#define S_IREAD 00400 /* read permission, owner */
+#define S_IWRITE 00200 /* write permission, owner */
+#define S_IEXEC 00100 /* execute/search permission, owner */
 
-#define S_ISREG(mode)	((mode&0xF000) == 0x8000)
+#define S_ISREG(mode)  ((mode&0xF000) == 0x8000)
 #define S_ISDIR(m)  (((m) & S_IFMT) == S_IFDIR)
 #define S_ISCHR(m)  (((m) & S_IFMT) == S_IFCHR)
 #define S_ISBLK(m)  (((m) & S_IFMT) == S_IFBLK)
 
-#define C_ISFIFO	0010000
-#define C_ISLNK		0120000
-#define C_ISSOCK	0140000
+#define C_ISFIFO 0010000
+#define C_ISLNK 0120000
+#define C_ISSOCK 0140000
 
-#define S_ISFIFO(mode)	((mode&0xF000) == 0x1000)
-#define S_IFLNK  0120000  // Symbolic link
-#define S_IFSOCK 0140000  // Socket
+#define S_ISFIFO(mode)  ((mode&0xF000) == 0x1000)
 
 #define S_ISLNK(m)   (((m) & S_IFMT) == S_IFLNK)
 #define S_ISSOCK(m)  (((m) & S_IFMT) == S_IFSOCK)
 
-#define	DEFFILEMODE	(S_IRUSR|S_IWUSR|S_IRGRP|S_IWGRP|S_IROTH|S_IWOTH)
-#define	ACCESSPERMS	(S_IRWXU|S_IRWXG|S_IRWXO)
+#define DEFFILEMODE (S_IRUSR|S_IWUSR|S_IRGRP|S_IWGRP|S_IROTH|S_IWOTH)
+#define ACCESSPERMS (S_IRWXU|S_IRWXG|S_IRWXO)
 
 struct stat {
 	unsigned int st_mode;	// File type and permissions

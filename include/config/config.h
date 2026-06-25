@@ -16,10 +16,11 @@ struct kernel_config {
     int     debug_port;
     bool    diagnostic;
     char    domainname[UTSNAME_SIZE];
-    bool    have_initrd;
+    uint32_t initrd_phys_start;
+    uint32_t initrd_phys_end;
     char    nodename[UTSNAME_SIZE];
-    uint32_t    initrd_phys_start;
-    uint32_t    initrd_phys_end;
+    uint32_t printf_bg;
+    uint32_t printf_fg;
     int     rootdev;
     struct multiboot_tag_module * ramdisk_location;
     uint32_t total_mem;

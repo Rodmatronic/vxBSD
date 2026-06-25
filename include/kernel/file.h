@@ -19,6 +19,21 @@ struct file {
 	char path[64];	// HACK: should be DIRSIZ.
 };
 
+/* fs ops? fops?
+ *               /^._
+ * ,___,--~~~~--' /'~
+ * `~--~\ )___,)/'
+ *    (/\\_  (/\\_    */
+struct filesystem_ops {
+	void (*ilock)(struct inode *ip);
+	void (*iupdate)(struct inode *ip);
+	void (*itrunc)(struct inode *ip);
+	int (*readi)(struct inode *ip, char *dst, uint32_t off, uint32_t n);
+	int (*writei)(struct inode *ip, char *src, uint32_t off, uint32_t n);
+	struct inode *(*dirlookup)(struct inode *dp, char *name, uint32_t *poff);
+	struct inode *(*ialloc)(uint32_t dev, short type);
+};
+
 /*
  * TODO: Replace MAJOR/MINOR with one feild, should probably re-use 'dev'.
  */
