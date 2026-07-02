@@ -73,6 +73,8 @@ struct file* file_dup(struct file *f){
 void file_close(struct file *f){
 	struct file ff;
 
+	if (f == NULL)
+		return;
 	acquire(&ftable.lock);
 	if (f->ref < 1){	// no file
 		release(&ftable.lock);
@@ -100,6 +102,8 @@ void file_close(struct file *f){
 
 // Get metadata about file f.
 int file_stat(struct file *f, struct stat *st){
+	if (f == NULL)
+		return -EBADF;
 	if (f->type == FD_INODE){
 		ilock(f->ip);
 		stati(f->ip, st);
@@ -113,9 +117,10 @@ int file_stat(struct file *f, struct stat *st){
 int file_read(struct file *f, char *addr, int n){
 	int r;
 
+	if (f == NULL)
+		return -EBADF;
 	if (f->readable == 0)
 		return -EACCES;
-
 	if (f->type == FD_PIPE){
 		debug("(pipe?)");
 		return pipe_read(f->pipe, addr, n, f->flags);
@@ -147,6 +152,8 @@ int file_read(struct file *f, char *addr, int n){
 int file_write(struct file *f, char *addr, int n){
 	int r;
 
+	if (f == NULL)
+		return -EBADF;
 	if (f->writable == 0)
 		return -EACCES;
 	if (f->type == FD_PIPE)
