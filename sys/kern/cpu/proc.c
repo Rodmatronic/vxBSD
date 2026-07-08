@@ -378,7 +378,7 @@ int waitpid(int pid, int *status, int options){
 
 		if (!havekids){
 			release(&ptable.lock);
-			return -1; // no children
+			return -ECHILD; // no children
 		}
 
 		if (options & 1){ // WNOHANG
