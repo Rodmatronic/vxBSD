@@ -198,7 +198,7 @@ int sock_accept4(int sockfd, struct sockaddr * addr, socklen_t addrlen, int flag
     // accept has to block until queue is not NULL
     acquire(&sock->lock);
     while (sock->accept_queue == NULL){
-        if (flags & SOCK_NONBLOCK){
+        if (file->flags & SOCK_NONBLOCK){
             release(&sock->lock);
             return -EWOULDBLOCK;
         } else {

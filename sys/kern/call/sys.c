@@ -621,9 +621,9 @@ int sys_dup(int fd){
 	if ((fd=fdalloc(file)) < 0)
 		return -ENOENT;
 
-	file_dup(file);
-	if (PTR_ERR(file))
+	if (file_dup(file) == 0)
 		return -ENOENT;
+
 	return fd;
 }
 
@@ -882,7 +882,7 @@ int sys_dup2(int oldfd, int newfd){
 	struct file *f;
 	struct proc *p = myproc();
 
-	if (verify_fd(oldfd) == false || verify_fd(newfd) == false)
+	if (verify_fd(oldfd) == false)
 		return -EBADF;
 
 	if (oldfd < 0 || oldfd >= NOFILE || newfd < 0 || newfd >= NOFILE)
@@ -1277,7 +1277,7 @@ int sys_getdents(int fd, struct dirent *dp, size_t count){
 	struct file *f;
 	struct inode *ip;
 	int n = 0;
-	static struct dirent de;
+	struct dirent de;
 
 	if (verify_fd(fd) == false)
 		return -EBADF;
