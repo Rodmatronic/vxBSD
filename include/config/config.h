@@ -16,6 +16,7 @@ struct kernel_config {
     int     debug_port;
     bool    diagnostic;
     char    domainname[UTSNAME_SIZE];
+    char    init[CONFIG_STRING_LEN];
     uint32_t initrd_phys_start;
     uint32_t initrd_phys_end;
     char    nodename[UTSNAME_SIZE];

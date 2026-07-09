@@ -31,17 +31,16 @@ int main(uint32_t addr){
 	kvm_alloc();	// Kernel page table
 
 	printf(banner);
-	printf("kernel command-line: %s\n", config.cmdline);
 	printf("real mem = %d (%dM)\n", config.total_mem, config.total_mem / 1048576 + 2);
 	time_init();	// Set up unix date&time
 	segment_init();	// Segment descriptors
 
 	printf("checking devices and configuration...\n");
-	module_scan_init();
+	autoconf(); // Setup kernel config
+	module_scan_init(); // Load all modules
 
 	buffer_init();	// Buffer cache
 	file_init();	// File table
-	configure_root();	// Boot device
 	sock_init();	// sockets
 	process_init();	// Process table
 

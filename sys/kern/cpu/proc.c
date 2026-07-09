@@ -157,8 +157,8 @@ void swapper(void){
 		sys_dup(0);
 	}
 
-	if ((ret = execve("/sbin/init", argv, envp)))
-		panic("init not found: error %d", ret);
+	if ((ret = execve(config.init, argv, envp)))
+		panic("init '%s' not found: error %d", config.init, ret);
 }
 
 // Set up first user process.

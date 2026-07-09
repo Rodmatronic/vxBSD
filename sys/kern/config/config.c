@@ -15,6 +15,7 @@ struct kernel_config config = {
     .debug_port         = COM1,
     .diagnostic         = false,    // export diagnostic data over serial
     .domainname         = "domainname",
+    .init               = "/sbin/init",
 //  .initrd_phys_start
 //  .initrd_phys_end
     .nodename           = "localhost",

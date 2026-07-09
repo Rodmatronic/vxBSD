@@ -20,8 +20,7 @@ char* device_strings[] = {
 	"mem",
 	"tty",
 	"ptty",
-	"ramdisk",
-	"klog",
+	"rd",
 	"disp",
 	"serial",
 	"psaux",
@@ -29,6 +28,48 @@ char* device_strings[] = {
 	"random",
 	"usb",
 };
+
+int device_majors[] = {
+	HARDDISK_MAJOR,
+	FLOPPY_MAJOR,
+	PCI_MAJOR,
+	MEM_MAJOR,
+	TTY_MAJOR,
+	PTTY_MAJOR,
+	RAMDISK_MAJOR,
+	DISPLAY_MAJOR,
+	SERIAL_MAJOR,
+	MOUSE_MAJOR,
+	NVRAM_MAJOR,
+	RANDOM_MAJOR,
+	USB_MAJOR,
+};
+
+// convert device name (hd) to its MAJOR number
+int NAMETONUM(char * dev){
+	for (int i = 0; i < sizeof(device_majors) / sizeof(device_majors[0]); i++)
+		if (strncmp(dev, device_strings[i], strlen(device_strings[i])) == 0)
+			return device_majors[i];
+	return -1;
+}
+
+// convert device string (hd0) to MKDEV
+int MKNAME(char * dev){
+	char name[64];
+	int major = 0, minor = 0, i = 0;
+	while (i < strlen(dev) && !isdigit(dev[i]))
+		i++;
+	minor = (i < strlen(dev)) ? dev[i] - '0' : 0;
+	for (i = 0; i < strlen(dev); i++)
+		if (!isdigit(dev[i]))
+			name[i] = dev[i];
+	name[i] = '\0';
+	if (name[0] == 0)
+		return -ENXIO;
+	if ((major = NAMETONUM(name)) < 0)
+		return -ENXIO;
+	return MKDEV(major, minor);
+}
 
 char * DEVTONAME(int dev){
 	size_t len = strlen(device_strings[MAJOR(dev)]);

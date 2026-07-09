@@ -40,7 +40,7 @@ void        handle_vga_ansi_sgr_sequence(struct tty *tty, int params[], int coun
 void        termio_putc(struct tty *tty, char c);
 
 // autoconf.c
-void		configure_root(void);
+int         autoconf(void);
 
 // bio.c
 void		buffer_init(void);
@@ -234,7 +234,10 @@ int		holdingsleep(struct sleeplock*);
 void		initsleeplock(struct sleeplock*, char*);
 
 // string.c
+int         isalpha(int c);
+int         isdigit(int c);
 int         isspace(int c);
+int         isupper(int c);
 void		itoa(char *, int, long long);
 int         memcmp(const void*, const void*, uint32_t);
 void*       memmove(void*, const void*, uint32_t);
@@ -247,6 +250,7 @@ int         strncmp(const char*, const char*, uint32_t);
 char*       strncpy(char*, const char*, int);
 size_t      strspn(const char *s, const char *c);
 char*       strtok(char *restrict s, const char *restrict sep);
+unsigned long long strtoull(const char *nptr, char **endptr, register int base);
 char*       strtok_r(char *restrict s, const char *restrict sep, char **restrict p);
 char*       trim_whitespace(char *string);
 
@@ -330,6 +334,8 @@ void        vesa_putc(uint16_t x, uint16_t y, unsigned char c, uint32_t fg,
 
 // vfs.c
 char*       DEVTONAME(int);
+int         MKNAME(char * dev);
+int         NAMETONUM(char * dev);
 int		vfs_mount_root(void);
 struct superblock * get_superblock(int);
 
