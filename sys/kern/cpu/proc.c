@@ -11,6 +11,7 @@
 #include <kernel/fs.h>
 #include <kernel/tty.h>
 #include <kernel/time.h>
+#include <kernel/fcntl.h>
 #include <config/config.h>
 
 struct {
@@ -133,20 +134,43 @@ found:
 	return p;
 }
 
+void swapper(void){
+	extern int sys_setsid(void);
+	extern int sys_open(char * path, mode_t omode, mode_t mode);
+	extern int sys_dup(int fd);
+	char * argv[] = {"init", 0};
+	char * envp[] = {"HOME=/root", 0};
+	int ret;
+
+	// Still holding ptable.lock from scheduler.
+	release(&ptable.lock);
+
+	if (!vfs_mount_root())
+		panic("cannot mount root device %s", DEVTONAME(config.rootdev));
+	init_log(config.rootdev);
+
+	sys_setsid();
+	if ((ret = sys_open("/dev/tty1", O_RDWR, 0)) < 0)
+		printf("swapper: could not open /dev/tty1: error %d\n", ret);
+	else {
+		sys_dup(0);
+		sys_dup(0);
+	}
+
+	if ((ret = execve("/sbin/init", argv, envp)))
+		panic("init not found: error %d", ret);
+}
+
 // Set up first user process.
 void user_init(void){
 	struct proc *p;
-	extern char _binary_sys_asm_initcode_start[], _binary_sys_asm_initcode_size[];
 
 	p = allocproc();
-	p->uid = p->euid = p->suid = p->gid = p->egid = p->sgid = 0;
-	p->pgrp = p->pid;
+	p->context->eip = (uint32_t)swapper; // replace forkret()
 	initproc = p;
 	if ((p->pgdir = setupkvm()) == 0)
-		panic("userinit: out of memory");
+		panic("user_init: out of memory");
 
-	inituvm(p->pgdir, _binary_sys_asm_initcode_start, (int)_binary_sys_asm_initcode_size);
-	p->sz = PGSIZE;
 	memset(p->tf, 0, sizeof(*p->tf));
 	p->tf->cs = (SEG_UCODE << 3) | DPL_USER;
 	p->tf->ds = (SEG_UDATA << 3) | DPL_USER;
@@ -154,11 +178,9 @@ void user_init(void){
 	p->tf->ss = p->tf->ds;
 	p->tf->eflags = FL_IF;
 	p->tf->esp = PGSIZE;
-	p->tf->eip = 0;	// beginning of initcode.S
-	p->tty = -1;
-
-	safestrcpy(p->name, "initcode", sizeof(p->name));
 	p->cwd = namei("/");
+	p->pgrp = p->pid;
+	safestrcpy(p->name, "swapper", sizeof(p->name));
 
 	// this assignment to p->state lets other cores
 	// run this process. the acquire forces the above
@@ -260,11 +282,8 @@ void exit(int status){
 	struct proc *parent = curproc->parent;
 	int fd;
 
-	if (curproc == initproc){
-		if (strncmp(curproc->name, "initcode", sizeof(curproc->name)) == 0)
-			panic("no init program found!");
+	if (curproc->pid == 1)
 		panic("attempted to kill init (exit %d, signal %d)", curproc->exitstatus, curproc->termsig);
-	}
 
 	// Close all open files.
 	for (fd = 0; fd < NOFILE; fd++){
@@ -465,20 +484,8 @@ void yield(void){
 // A fork child's very first scheduling by scheduler()
 // will swtch here.	"Return" to user space.
 void forkret(void){
-	static int first = 1;
 	// Still holding ptable.lock from scheduler.
 	release(&ptable.lock);
-
-	if (first) {
-		// Some initialization functions must be run in the context
-		// of a regular process (e.g., they call sleep), and thus cannot
-		// be run from main().
-		first = 0;
-		if (!vfs_mount_root())
-			panic("cannot mount root device %s", DEVTONAME(config.rootdev));
-		init_log(config.rootdev);
-	}
-
 	// Return to "caller", actually trapret (see allocproc).
 }
 

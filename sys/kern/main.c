@@ -47,7 +47,7 @@ int main(uint32_t addr){
 
 	// TODO: ulimits should be set up here
 	kinit2(P2V(8*1024*1024), P2V(PHYSTOP));
-	user_init();	// First user process (initcode)
+	user_init();	// First user process
 	idt_init();	// Load idt register
 	scheduler();	// Start running processes
 
