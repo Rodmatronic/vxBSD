@@ -96,6 +96,15 @@ int execve(char *path, char **argv, char **envp){
 	}
 
 	debug("\ndone\n\n");
+
+	// setuid-root binaries (eg. su)
+	curproc->euid = curproc->uid;
+	curproc->egid = curproc->gid;
+	if (ip->mode & S_ISUID)
+		curproc->euid = ip->uid;
+	if (ip->mode & S_ISGID)
+		curproc->egid = ip->gid;
+
 	iunlockput(ip);
 	ip = 0;
 

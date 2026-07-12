@@ -135,6 +135,8 @@ found:
 }
 
 void swapper(void){
+	extern int sys_chmod(char * path, mode_t mode);
+	extern int sys_chown(const char *path, uid_t owner, gid_t group);
 	extern int sys_setsid(void);
 	extern int sys_open(char * path, mode_t omode, mode_t mode);
 	extern int sys_dup(int fd);
@@ -142,15 +144,18 @@ void swapper(void){
 	char * envp[] = {"HOME=/root", 0};
 	int ret;
 
-	// Still holding ptable.lock from scheduler.
-	release(&ptable.lock);
+	release(&ptable.lock); // Still holding ptable.lock from scheduler.
 
 	if (!vfs_mount_root())
 		panic("cannot mount root device %s", DEVTONAME(config.rootdev));
 	init_log(config.rootdev);
 
-	sys_setsid();
-	if ((ret = sys_open("/dev/tty1", O_RDWR, 0)) < 0)
+	// paranoia
+	sys_chmod("/", 0755);
+	sys_chown("/", 0, 0);
+
+	sys_setsid(); // needed for shells to be ran as init, otherwise sysvinit handles this
+	if ((ret = sys_open("/dev/tty1", O_RDWR, 0)) < 0) // ^
 		printf("swapper: could not open /dev/tty1: error %d\n", ret);
 	else {
 		sys_dup(0);
@@ -166,7 +171,7 @@ void user_init(void){
 	struct proc *p;
 
 	p = allocproc();
-	p->context->eip = (uint32_t)swapper; // replace forkret()
+	p->context->eip = (uint32_t)swapper; // replaces forkret()
 	initproc = p;
 	if ((p->pgdir = setupkvm()) == 0)
 		panic("user_init: out of memory");
@@ -242,6 +247,8 @@ int fork(void){
 		np->sighandlers[i] = curproc->sighandlers[i];
 		np->sigrestorers[i] = curproc->sigrestorers[i];
 	}
+	for (int i = 0; i < NGROUPS; i++)
+		np->groups[i] = curproc->groups[i];
 
 	np->alarmticks = 0;
 	np->alarminterval = 0;

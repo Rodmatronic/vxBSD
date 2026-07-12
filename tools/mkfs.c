@@ -120,6 +120,9 @@ u_short convert_mode(mode_t host_mode) {
 	if (host_mode & S_IXGRP) xv6_mode |= S_IXGRP;
 	if (host_mode & S_IROTH) xv6_mode |= S_IROTH;
 	if (host_mode & S_IXOTH) xv6_mode |= S_IXOTH;
+	if (host_mode & S_ISUID) xv6_mode |= S_ISUID;
+	if (host_mode & S_ISGID) xv6_mode |= S_ISGID;
+	if (host_mode & S_ISVTX) xv6_mode |= S_ISVTX;
 
 	return xv6_mode;
 }

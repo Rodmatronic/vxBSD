@@ -85,6 +85,11 @@ struct inode* create(char *path, mode_t type, unsigned int dev){
         return ERR_PTR(-EEXIST);
     }
 
+    if (!writeable(dp)){
+        iunlockput(dp);
+        return ERR_PTR(-EACCES);
+    }
+
     ip = ialloc(dp->mount, type);
     if (IS_ERR(ip))
         return ip;  // marked with error
@@ -316,7 +321,7 @@ int do_chmod(char * path, mode_t mode){
         end_op();
         return -EACCES;
     }
-    ip->mode = (ip->mode & ~0777) | (mode & 0777);
+    ip->mode = (ip->mode & ~07777) | (mode & 07777);
     iupdate(ip);
     iunlockput(ip);
     end_op();

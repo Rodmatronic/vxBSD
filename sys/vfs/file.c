@@ -140,6 +140,12 @@ int file_read(struct file *f, char *addr, int n){
 			iunlock(f->ip);
 			return -EISDIR;
 		}
+		if (!readable(f->ip)){
+			iunlock(f->ip);
+			if (!S_ISCHR(f->ip->mode))
+				end_op();
+			return -EACCES;
+		}
 		if ((r = readi(f->ip, addr, f->off, n)) > 0)
 			f->off += r;
 		iunlock(f->ip);
@@ -177,17 +183,16 @@ int file_write(struct file *f, char *addr, int n){
 			if (!S_ISCHR(f->ip->mode))
 				begin_op();
 			ilock(f->ip);
-			if (myproc()->uid != f->ip->uid &&
-					((f->ip->mode & S_IFMT) != S_IFCHR) &&
-					((f->ip->mode & S_IFMT) != S_IFBLK)){	// perm check
+
+			if (!writeable(f->ip)){
 				iunlock(f->ip);
 				if (!S_ISCHR(f->ip->mode))
 					end_op();
-				return -EPERM;
+				return -EACCES;
 			}
 			if ((r = writei(f->ip, addr + i, f->off, n1)) > 0){
 				f->off += r;
-				if (!S_ISCHR(f->ip->mode)){	// character special devices don't need all that'
+				if (!S_ISCHR(f->ip->mode)){	// character special devices don't need all that
 					f->ip->mtime = epoch_mktime();
 					iupdate(f->ip);
 				}

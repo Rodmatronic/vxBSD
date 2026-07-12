@@ -105,6 +105,13 @@ void		stati(struct inode*, struct stat*);
 int		writei(struct inode*, char*, uint32_t, uint32_t);
 void		itrunc(struct inode *ip);
 
+// func.c
+void        arch_to_name(int, char *);
+void        image_blit(int image[], int x, int y, uint32_t width, uint32_t height);
+int         oct2bin(unsigned char *str, int size);
+int         readable(struct inode *ip);
+int         writeable(struct inode *ip);
+
 // ide.c
 int		ide_block_write(int minor, struct buf *b);
 int		ide_block_read(int minor, struct buf *b);
@@ -153,11 +160,6 @@ extern char	cmdline[256];
 void		multiboot_init(unsigned long);
 void		set_memlimit(void);
 struct multiboot_tag_framebuffer * get_framebuffer(void);
-
-// misc.c
-void        arch_to_name(int, char *);
-void        image_blit(int image[], int x, int y, uint32_t width, uint32_t height);
-int         oct2bin(unsigned char *str, int size);
 
 // mp.c
 extern int      ismp;
