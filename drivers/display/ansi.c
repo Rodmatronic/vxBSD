@@ -2,7 +2,7 @@
 #include <kernel/types.h>
 #include <kernel/x86.h>
 #include <kernel/tty.h>
-#include <fonts/term8x16.h>
+#include <fonts/8x16.h>
 #include <driver/screen.h>
 #include <config/config.h>
 

@@ -12,7 +12,7 @@
 #include <kernel/tty.h>
 #include <config/config.h>
 #include <kernel/errno.h>
-#include <fonts/term8x16.h>
+#include <fonts/8x16.h>
 #include <driver/screen.h>
 #include <kernel/fcntl.h>
 
@@ -245,14 +245,6 @@ void tty_putc(struct tty *tty, int c){
 	case 0x07:	// ^G BEL
 		break;
 	default:
-		// UTF-8
-		if ((c & 0xFF) >= 0xC0) { // first byte of a unicode character
-			c = 0xFE;
-		}
-		if ((c & 0xFF) >= 0x80 && (c & 0xFF) < 0xC0) { // trailing characters
-			break;
-		}
-
 		if ((c == 0x00))
 			break;
 		if ((c & 0xff) < 0x20){	// special characters
@@ -290,7 +282,9 @@ void tty_putc(struct tty *tty, int c){
 		}
 		if (tty->ansi_cursor_enabled == true){
 			vesa_putc(tty->old_x, tty->old_y, tty_screen_get(tty, tty->old_x, tty->old_y), tty->ansi_fg, tty->ansi_bg);	// clear the previous cursor position
-			vesa_putc(tty->x, tty->y, 0xDB, tty->ansi_fg, tty->ansi_bg);	// cursor graphic (█) at current position
+			for (int y = tty->y; y < tty->y + FONT_HEIGHT; y++)
+				for (int x = tty->x; x < tty->x + FONT_WIDTH; x++)
+					put_pixel(x, y, tty->ansi_fg);
 		}
 		tty->old_x = tty->x;
 		tty->old_y = tty->y;

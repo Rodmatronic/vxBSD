@@ -6,7 +6,7 @@
 #include <kernel/param.h>
 #include <kernel/types.h>
 #include <driver/screen.h>
-#include <fonts/term8x16.h>
+#include <fonts/8x16.h>
 
 #define INPUT_BUF 128
 #define C(x)	((x)-'@')	// Control-x

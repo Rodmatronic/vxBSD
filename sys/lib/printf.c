@@ -104,14 +104,15 @@ void debug(const char * fmt, ...){
 
 void printf(const char *fmt, ...){
         va_list args;
-        int tty_num = config.active_tty;
+        /* HACK: commented so panic doesn't implode */
+//        int tty_num = config.active_tty;
 
-        acquire(&ttys[tty_num].lock);
+//        acquire(&ttys[tty_num].lock);
 
         where_char = TO_CONSOLE;
         va_start(args, fmt);
         kprintf(fmt, args); // print the message
         va_end(args);
 
-        release(&ttys[tty_num].lock);
+//        release(&ttys[tty_num].lock);
 }
