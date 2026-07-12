@@ -1,0 +1,8 @@
+# To use this config on your editor, follow the instructions at:
+# http://editorconfig.org
+
+root = true
+
+[*.{c,h}]
+indent_style = tab
+trim_trailing_whitespace = true
