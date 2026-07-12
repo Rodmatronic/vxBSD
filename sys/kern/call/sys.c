@@ -75,18 +75,14 @@ int setreuid(int ruid, int euid){
 	int old_ruid = myproc()->uid;
 	struct proc *p = myproc();
 
-	if (ruid>0) {
-		if ((p->euid==ruid) ||
-		    (old_ruid == ruid) ||
-		    suser())
+	if (p->uid>0 || ruid>0) {
+		if ((p->euid==ruid) || (old_ruid == ruid) || suser())
 			p->uid = ruid;
 		else
 			return -EPERM;
 	}
-	if (euid>0) {
-		if ((old_ruid == euid) ||
-		    (p->euid == euid) ||
-		    suser())
+	if (p->uid>0 || euid>0) {
+		if ((old_ruid == euid) || (p->euid == euid) || suser())
 			p->euid = euid;
 		else {
 			p->uid = old_ruid;
@@ -99,18 +95,14 @@ int setreuid(int ruid, int euid){
 int setregid(int rgid, int egid){
 	struct proc *p = myproc();
 
-	if (rgid>0) {
-		if ((p->gid == rgid) || 
-		    suser())
+	if (p->gid>0 || rgid>0) {
+		if ((p->gid == rgid) || suser())
 			p->gid = rgid;
 		else
 			return -EPERM;
 	}
-	if (egid>0) {
-		if ((p->gid == egid) ||
-		    (p->egid == egid) ||
-		    (p->sgid == egid) ||
-		    suser())
+	if (p->gid>0 || egid>0) {
+		if ((p->gid == egid) || (p->egid == egid) || (p->sgid == egid) || suser())
 			p->egid = egid;
 		else
 			return -EPERM;
@@ -1341,7 +1333,7 @@ int sys_readv(int fd, uint32_t *vec, size_t count){
 		int n = (int)vec[i * 2 + 1];
 		int r = file_read(file, p, n);
 		if (r < 0)
-			return -EIO;
+			return r;
 		total += r;
 		// Stop if we got a short read (EOF or would block)
 		if (r < n)
@@ -1371,10 +1363,22 @@ int sys_writev(int fd, uint32_t * vec, size_t count){
 		tmp[n] = '\0';
 		debug("'%s' ", tmp);
 		if (r < 0)
-			return -EIO;
+			return r;
 		total += r;
 	}
 	return total;
+}
+
+int sys_getsid(pid_t pid){
+	if (pid == 0){
+		struct proc * p = myproc();
+		return p->session;
+	} else {
+		struct proc * p = find_proc(pid, NULL);
+		if (p == NULL)
+			return -ESRCH;
+		return p->session;
+	}
 }
 
 int sys_nanosleep(struct timespec *dur, struct timespec *rem){
@@ -1659,6 +1663,10 @@ int sys_vfork(void){
 	return sys_fork();
 }
 
+int sys_ugetrlimit(void){ // TODO: placeholder, bash needs this
+	return -EOPNOTSUPP;
+}
+
 int sys_mmap2(uint32_t addr, uint32_t length, uint32_t prot, uint32_t flags, uint32_t fd, uint32_t pgoffset){
 	struct file * file = 0;
 
@@ -1689,6 +1697,10 @@ int sys_getegid32(void){
 
 int sys_setgroups32(size_t size, gid_t * ugroups){
 	return sys_setgroups(size, ugroups);
+}
+
+int sys_fchown32(int fd, uid_t owner, gid_t group){
+	return sys_fchown(fd, owner, group);
 }
 
 int sys_setresuid32(uid_t uid, uid_t euid, uid_t suid){
@@ -1909,6 +1921,10 @@ int sys_pipe2(int * fd){
 	return sys_pipe(fd);
 }
 
+int sys_prlimit64(void){ // TODO: placeholder, bash needs this
+	return -EOPNOTSUPP;
+}
+
 int sys_socket(int domain, int type, int protocol){
 	struct socket* sock;
 	struct file * file;
@@ -1952,8 +1968,16 @@ int sys_accept4(int sockfd, struct sockaddr * addr, socklen_t addrlen, int flags
 	return sock_accept4(sockfd, addr, addrlen, flags);
 }
 
-int sys_getsockopt(void){
-	return 0;
+int sys_getsockopt(int socket, int level, int option_name, const void *option_value, socklen_t option_len){
+	return sock_getsockopt(socket, level, option_name, option_value, option_len);
+}
+
+int sys_setsockopt(int socket, int level, int option_name, const void *option_value, socklen_t option_len){
+	return sock_setsockopt(socket, level, option_name, option_value, option_len);
+}
+
+int sys_sendto(int sockfd, void *buf, size_t len, int flags, struct sockaddr *dest_addr, int addrlen){
+	return sock_sendto(sockfd, buf, len, flags, dest_addr, addrlen);
 }
 
 int sys_recvfrom(int sockfd, void * buf, size_t len, int flags, struct sockaddr * src_addr, socklen_t addrlen){

@@ -141,6 +141,7 @@ static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint3
 	[SYS__newselect]	= sys__newselect,
 	[SYS_readv]	= sys_readv,
 	[SYS_writev]	= sys_writev,
+	[SYS_getsid]	= sys_getsid,
 	[SYS_nanosleep]	= sys_nanosleep,
 	[SYS_setresuid]	= sys_setresuid,
 	[SYS_getresuid]	= sys_getresuid,
@@ -153,12 +154,14 @@ static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint3
 	[SYS_rt_sigsuspend]	= sys_rt_sigsuspend,
 	[SYS_getcwd]	= sys_getcwd,
 	[SYS_vfork]	= sys_vfork,
+	[SYS_ugetrlimit]	= sys_ugetrlimit,
 	[SYS_mmap2]	= sys_mmap2,
 	[SYS_getuid32]	= sys_getuid32,
 	[SYS_getgid32]	= sys_getgid32,
 	[SYS_geteuid32]	= sys_geteuid32,
 	[SYS_getegid32]	= sys_getegid32,
 	[SYS_setgroups32]	= sys_setgroups32,
+	[SYS_fchown32]	= sys_fchown32,
 	[SYS_setresuid32]	= sys_setresuid32,
 	[SYS_getresuid32]	= sys_getresuid32,
 	[SYS_setresgid32]	= sys_setresgid32,
@@ -181,12 +184,15 @@ static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint3
 	[SYS_faccessat]	= sys_faccessat,
 	[SYS_pselect6]	= sys_pselect6,
 	[SYS_pipe2]	= sys_pipe2,
+	[SYS_prlimit64]	= sys_prlimit64,
 	[SYS_socket]	= sys_socket,
 	[SYS_bind]	= sys_bind,
 	[SYS_connect]	= sys_connect,
 	[SYS_listen]	= sys_listen,
 	[SYS_accept4]	= sys_accept4,
 	[SYS_getsockopt]	= sys_getsockopt,
+	[SYS_setsockopt]	= sys_setsockopt,
+	[SYS_sendto]	= sys_sendto,
 	[SYS_recvfrom]	= sys_recvfrom,
 	[SYS_recvmsg]	= sys_recvmsg,
 	[SYS_shutdown]	= sys_shutdown,
@@ -214,7 +220,7 @@ void syscall(void){
 			ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
 			p->tf->eax = ret;
 		} else {
-			debug("%s[%d][%x]: %s(ebx=%x ecx=%x edx=%x esp=%x) ", p->name, p->pid, p->tf->eip, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi);
+			debug("%s[%d] -> %s[%d][%x]: %s(ebx=%x ecx=%x edx=%x esp=%x) ", p->parent->name, p->parent->pid, p->name, p->pid, p->tf->eip, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi);
 			ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
 			p->tf->eax = ret;
 			debug(" = %d\n", ret);

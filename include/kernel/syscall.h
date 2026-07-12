@@ -154,6 +154,7 @@
 // #define	SYS_getrlimit	144
 #define SYS_readv	145   // TODO: should be SYS_setrlimit
 #define SYS_writev	146   // unused in BSD, old killpg
+#define SYS_getsid  147
 // #define	SYS_setsid	147
 // #define	SYS_quotactl	148
 /* 149 is old quota */
@@ -190,12 +191,14 @@
 // -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 #define SYS_vfork	190
+#define SYS_ugetrlimit  191
 #define SYS_mmap2	192
 #define SYS_getuid32	199
 #define SYS_getgid32	200
 #define SYS_geteuid32	201
 #define SYS_getegid32	202
 #define SYS_setgroups32	206
+#define SYS_fchown32    207
 #define SYS_setresuid32	208
 #define SYS_getresuid32	209
 #define SYS_setresgid32	210
@@ -224,12 +227,15 @@
 #define SYS_faccessat	307
 #define SYS_pselect6	308
 #define SYS_pipe2	331
+#define SYS_prlimit64 340
 #define SYS_socket	359
 #define SYS_bind    361
 #define SYS_connect 362
 #define SYS_listen  363
 #define SYS_accept4 364
 #define SYS_getsockopt	365
+#define SYS_setsockopt	366
+#define SYS_sendto  369
 #define SYS_recvfrom    371
 #define SYS_recvmsg 372
 #define SYS_shutdown    373

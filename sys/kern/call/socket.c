@@ -251,6 +251,14 @@ int sock_accept4(int sockfd, struct sockaddr * addr, socklen_t addrlen, int flag
     return 0;
 }
 
+int sock_getsockopt(int socket, int level, int option_name, const void *option_value, socklen_t option_len){
+    return 0;
+}
+
+int sock_setsockopt(int socket, int level, int option_name, const void *option_value, socklen_t option_len){
+    return 0;
+}
+
 // fancy wrappers for sending data
 int sock_recv(int sockfd, void *buf, size_t len, int flags, struct sockaddr *dest_addr, int addrlen){
     struct file *file;

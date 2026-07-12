@@ -259,6 +259,8 @@ int sock_connect(int fd, struct sockaddr *umyaddr, int addrlen);
 int sock_accept4(int sockfd, struct sockaddr * addr, socklen_t addrlen, int flags);
 int sock_recv(int sockfd, void *buf, size_t len, int flags, struct sockaddr *dest_addr, int addrlen);
 int sock_sendto(int sockfd, void *buf, size_t len, int flags, struct sockaddr *dest_addr, int addrlen);
+int sock_getsockopt(int socket, int level, int option_name, const void *option_value, socklen_t option_len);
+int sock_setsockopt(int socket, int level, int option_name, const void *option_value, socklen_t option_len);
 int sock_shutdown(int sockfd, int how);
 
 int sock_sendmsg(int fd, struct msghdr *msg, int flags);
