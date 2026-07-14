@@ -45,9 +45,10 @@ struct log {
 };
 struct log log;
 
-static void recover_from_log(void);
-static void commit();
+//static void recover_from_log(void);
+//static void commit();
 
+/*
 void init_log(int dev){
 	if (sizeof(struct logheader) >= XV6_BSIZE)
 		panic("initlog: too big logheader");
@@ -59,9 +60,10 @@ void init_log(int dev){
 	log.size = sb.nlog;
 	log.dev = dev;
 	recover_from_log();
-}
+}*/
 
 // Copy committed blocks from log to their home location
+/*
 static void install_trans(void){
 	int tail;
 
@@ -107,10 +109,11 @@ static void recover_from_log(void){
 	install_trans(); // if committed, copy from log to disk
 	log.lh.n = 0;
 	write_head(); // clear the log
-}
+}*/
 
 // called at the start of each FS system call.
 void begin_op(void){
+	/*
 	acquire(&log.lock);
 	while(1){
 		if(log.committing){
@@ -123,12 +126,13 @@ void begin_op(void){
 			release(&log.lock);
 			break;
 		}
-	}
+	}*/
 }
 
 // called at the end of each FS system call.
 // commits if this was the last outstanding operation.
 void end_op(void){
+	/*
 	int do_commit = 0;
 
 	acquire(&log.lock);
@@ -154,11 +158,12 @@ void end_op(void){
 		log.committing = 0;
 		wakeup(&log);
 		release(&log.lock);
-	}
+	}*/
 }
 
 // Copy modified blocks from cache to log.
-static void write_log(void){
+void write_log(void){
+	/*
 	int tail;
 
 	for (tail = 0; tail < log.lh.n; tail++) {
@@ -168,17 +173,18 @@ static void write_log(void){
 		buffer_write(to);	// write the log
 		buffer_release(from);
 		buffer_release(to);
-	}
+	}*/
 }
 
-static void commit(){
+void commit(){
+	/*
 	if (log.lh.n > 0) {
 		write_log();	// Write modified blocks from cache to log
 		write_head();	// Write header to disk -- the real commit
 		install_trans(); // Now install writes to home locations
 		log.lh.n = 0;
 		write_head();	// Erase the transaction from the log
-	}
+	}*/
 }
 
 // Caller has modified b->data and is done with the buffer.
@@ -191,6 +197,9 @@ static void commit(){
 //	 log_write(bp)
 //	 buffer_release(bp)
 void log_write(struct buf *b){
+	buffer_write(b);
+	b->flags |= B_DIRTY;
+	/*
 	int i;
 
 	if (log.lh.n >= LOGSIZE || log.lh.n >= log.size - 1)
@@ -207,6 +216,6 @@ void log_write(struct buf *b){
 	if (i == log.lh.n)
 		log.lh.n++;
 	b->flags |= B_DIRTY; // prevent eviction
-	release(&log.lock);
+	release(&log.lock);*/
 }
 

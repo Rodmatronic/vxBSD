@@ -35,55 +35,24 @@ void readsb(int dev, struct superblock *sb){
 }
 
 // Zero a block.
-static void bzero(int dev, int bno){
-	struct buf *bp;
 
-	bp = buffer_read(dev, bno);
-	memset(bp->data, 0, XV6_BSIZE);
-	log_write(bp);
-	buffer_release(bp);
+void bzero(int dev, int bno){
+	struct superblock *sb = get_superblock(dev);
+	sb->ops->bzero(dev, bno);
 }
 
 // Blocks.
 
 // Allocate a zeroed disk block.
-static uint32_t balloc(uint32_t dev){
-	int b, bi, m;
-	struct buf *bp;
-	struct superblock * sb = get_superblock(dev);
-
-	bp = 0;
-	for (b = 0; b < sb->size; b += BPB){
-		bp = buffer_read(dev, BBLOCK(b, sb));
-		for (bi = 0; bi < BPB && b + bi < sb->size; bi++){
-			m = 1 << (bi % 8);
-			if ((bp->data[bi/8] & m) == 0){	// Is block free?
-				bp->data[bi/8] |= m;	// Mark block in use.
-				log_write(bp);
-				buffer_release(bp);
-				bzero(dev, b + bi);
-				return b + bi;
-			}
-		}
-		buffer_release(bp);
-	}
-	panic("balloc: out of blocks");
+uint32_t balloc(uint32_t dev){
+	struct superblock *sb = get_superblock(dev);
+	return sb->ops->balloc(dev);
 }
 
 // Free a disk block.
 void bfree(int dev, uint32_t b){
-	struct buf *bp;
 	struct superblock *sb = get_superblock(dev);
-	int bi, m;
-
-	bp = buffer_read(dev, BBLOCK(b, sb));
-	bi = b % BPB;
-	m = 1 << (bi % 8);
-	if ((bp->data[bi/8] & m) == 0)
-		panic("freeing free block");
-	bp->data[bi/8] &= ~m;
-	log_write(bp);
-	buffer_release(bp);
+	sb->ops->bfree(dev, b);
 }
 
 // Inodes.

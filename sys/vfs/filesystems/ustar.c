@@ -219,6 +219,7 @@ struct filesystem_ops ustar_inode_fops = {
 };
 
 int ustar_read_super(int dev, struct superblock *sb){
+	/*
     struct ustar_info *info = (struct ustar_info *)kalloc();
     struct multiboot_tag_module * mod = modget(MULTIBOOT_TAG_TYPE_MODULE);
     unsigned char *memdisk;
@@ -231,6 +232,6 @@ int ustar_read_super(int dev, struct superblock *sb){
             sb->fs_info = info;
             return 0;
         }
-    }
+    }*/
     return -1;
 }

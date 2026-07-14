@@ -47,17 +47,17 @@ ${kerndir}/pl/vectors.S: ${kerndir}/pl/vectors.pl
 
 ${tooldir}/mkfs: ${tooldir}/mkfs.c ${kerndir}/
 	build/version.sh
-	$(CPP) -o ${tooldir}/mkfs ${tooldir}/mkfs.c
+	#$(CPP) -o ${tooldir}/mkfs ${tooldir}/mkfs.c
 
 ${kerndir}/fs.img: ${tooldir}/mkfs
 	build/build.sh
-	${tooldir}/mkfs ${kerndir}/fs.img root
+	#${tooldir}/mkfs ${kerndir}/fs.img root
 
 -include *.d
 
 clean:
 	find ${kerndir} drivers/. -type f \( -name '*.o' -o -name '*.asm' -o -name '*.sym' -o -name '*.d' \) -delete
-	rm -rf ${kerndir}/pl/vectors.S ${kerndir}/${kernel} xv6.img ${kerndir}/fs.img \
+	rm -rf ${kerndir}/pl/vectors.S ${kerndir}/${kernel} xv6.img \
 	${tooldir}/mkfs ${iso}
 	rm -rf isotree/
 	rm -f include/version.h

@@ -12,9 +12,97 @@
 #include <kernel/err.h>
 #include <config/config.h>
 
+// On-disk inode structure
+struct xv6fs_dinode {
+	unsigned int mode;	// File type
+	unsigned int atime;	// last access time
+	unsigned int mtime;	// last modification time
+	unsigned int dev;	// Device's MAJOR/MINOR
+	short nlink;	// Number of links to inode in file system
+	unsigned int size;	// Size of file (bytes)
+	unsigned int addrs[NDIRECT+1];	// Data block addresses
+	unsigned int uid;
+	unsigned int gid;
+};
+
+struct xv6fs_sb_info {
+	unsigned int size;         // Size of file system image (blocks)
+	unsigned int nblocks;      // Number of data blocks
+	unsigned int ninodes;      // Number of inodes.
+	unsigned int nlog;         // Number of log blocks
+	unsigned int logstart;     // Block number of first log block
+	unsigned int inodestart;   // Block number of first inode block
+	unsigned int bmapstart;    // Block number of first free map block
+};
+
+struct xv6fs_sb_info *XV6FS_SB(struct superblock *sb) {
+	return (struct xv6fs_sb_info *)sb->fs_info;
+}
+
+#define MAXFILE (NDIRECT + NINDIRECT)
+
+// Inodes per block.
+#define IPB           (XV6_BSIZE / sizeof(struct xv6fs_dinode))
+// Block containing inode i
+#define IBLOCK(i, sb)     ((i) / IPB + XV6FS_SB(sb)->inodestart)
+
+// Bitmap bits per block
+#define BPB           (XV6_BSIZE*8)
+
+// Block of free map containing bit for block b
+#define BBLOCK(b, sb) (b/BPB + XV6FS_SB(sb)->bmapstart)
+
+void xv6fs_bzero(int dev, int bno){
+	struct buf *bp;
+
+	bp = buffer_read(dev, bno);
+	memset(bp->data, 0, XV6_BSIZE);
+	log_write(bp);
+	buffer_release(bp);
+}
+
+uint32_t xv6fs_balloc(uint32_t dev){
+	int b, bi, m;
+	struct buf *bp;
+	struct superblock *sb = get_superblock(dev);
+	struct xv6fs_sb_info *info = XV6FS_SB(sb);
+
+	bp = 0;
+	for (b = 0; b < info->size; b += BPB){
+		bp = buffer_read(dev, BBLOCK(b, sb));
+		for (bi = 0; bi < BPB && b + bi < info->size; bi++){
+			m = 1 << (bi % 8);
+			if ((bp->data[bi/8] & m) == 0){	// Is block free?
+				bp->data[bi/8] |= m;	// Mark block in use.
+				log_write(bp);
+				buffer_release(bp);
+				sb->ops->bzero(dev, b + bi);
+				return b + bi;
+			}
+		}
+		buffer_release(bp);
+	}
+	panic("balloc: out of blocks");
+}
+
+void xv6fs_bfree(int dev, uint32_t b){
+	struct buf *bp;
+	struct superblock *sb = get_superblock(dev);
+	int bi, m;
+
+	bp = buffer_read(dev, BBLOCK(b, sb));
+	bi = b % BPB;
+	m = 1 << (bi % 8);
+	if ((bp->data[bi/8] & m) == 0)
+		panic("freeing free block");
+	bp->data[bi/8] &= ~m;
+	log_write(bp);
+	buffer_release(bp);
+}
+
 void xv6fs_ilock(struct inode *ip){
     struct buf *bp;
-    struct dinode *dip;
+    struct xv6fs_dinode *dip;
     struct superblock *sb;
 
     sb = get_superblock(ip->mount);
@@ -26,7 +114,7 @@ void xv6fs_ilock(struct inode *ip){
 
     if (ip->valid == 0){
         bp = buffer_read(ip->mount, IBLOCK(ip->inum, sb));
-        dip = (struct dinode*)bp->data + ip->inum%IPB;
+        dip = (struct xv6fs_dinode*)bp->data + ip->inum%IPB;
         ip->mode = dip->mode;
         ip->mtime = dip->mtime;
         ip->atime = dip->atime;
@@ -45,13 +133,13 @@ void xv6fs_ilock(struct inode *ip){
 
 void xv6fs_iupdate(struct inode *ip){
     struct buf *bp;
-    struct dinode *dip;
+    struct xv6fs_dinode *dip;
     struct superblock *sb;
 
     sb = get_superblock(ip->mount);
 
     bp = buffer_read(ip->mount, IBLOCK(ip->inum, sb));
-    dip = (struct dinode*)bp->data + ip->inum%IPB;
+    dip = (struct xv6fs_dinode*)bp->data + ip->inum%IPB;
     dip->mode = ip->mode;
     dip->mtime = ip->mtime;
     dip->dev = ip->dev;
@@ -126,10 +214,12 @@ int xv6fs_writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
         return device_inode_table[MAJOR(ip->dev)].write(MINOR(ip->dev), ip, src, n, off);
     }
 
-    if (off > ip->size || off + n < off)
-        return -1;
+    /* TODO: This technically works, but should zero out to avoid stale file contents */
+//  if (off > ip->size || off + n < off)
+//      return -1;
+
     if (off + n > MAXFILE*XV6_BSIZE)
-        return -1;
+        return -EFBIG;
 
     for (tot=0; tot<n; tot+=m, off+=m, src+=m){
         bp = buffer_read(ip->mount, bmap(ip, off/XV6_BSIZE));
@@ -181,11 +271,11 @@ struct inode* xv6fs_ialloc(uint32_t dev, short type){
     int inum;
     struct buf *bp;
     struct superblock * sb = get_superblock(dev);
-    struct dinode *dip;
+    struct xv6fs_dinode *dip;
 
-    for (inum = 1; inum < sb->ninodes; inum++){
+    for (inum = 1; inum < XV6FS_SB(sb)->ninodes; inum++){
         bp = buffer_read(dev, IBLOCK(inum, sb));
-        dip = (struct dinode*)bp->data + inum%IPB;
+        dip = (struct xv6fs_dinode*)bp->data + inum%IPB;
         if (dip->mode == 0){	// a free inode
             memset(dip, 0, sizeof(*dip));
             dip->mode = type;
@@ -200,6 +290,9 @@ struct inode* xv6fs_ialloc(uint32_t dev, short type){
 }
 
 struct filesystem_ops xv6fs_inode_fops = {
+	.bzero = xv6fs_bzero,
+	.balloc = xv6fs_balloc,
+	.bfree = xv6fs_bfree,
     .ilock = xv6fs_ilock,
     .iupdate = xv6fs_iupdate,
     .itrunc = xv6fs_itrunc,
@@ -210,23 +303,30 @@ struct filesystem_ops xv6fs_inode_fops = {
 };
 
 int xv6fs_read_super(int dev, struct superblock *sb){
+    struct xv6fs_sb_info *info = (struct xv6fs_sb_info *)kalloc();
     struct buf *bp;
 
-    bp = buffer_read(dev, 1);
-    memmove(sb, bp->data, sizeof(*sb));
-    buffer_release(bp);
-    sb->ops = &xv6fs_inode_fops;
-    sb->fs_info = 0;
-
-    if (sb->size == 0 || sb->nblocks == 0)
+    if (!info)
         return -1;
 
-    debug("size       : %d\n", sb->size);
-    debug("nblocks    : %d\n", sb->nblocks);
-    debug("ninodes    : %d\n", sb->ninodes);
-    debug("nlog       : %d\n", sb->nlog);
-    debug("logstart   : %d\n", sb->logstart);
-    debug("inodestart : %d\n", sb->inodestart);
-    debug("bmap start : %d\n", sb->bmapstart);
+    bp = buffer_read(dev, 1);
+    memmove(info, bp->data, sizeof(*info));
+    buffer_release(bp);
+
+    if (info->size == 0 || info->nblocks == 0){
+        //kfree(info);
+        return -1;
+    }
+
+    sb->ops = &xv6fs_inode_fops;
+    sb->fs_info = info;
+
+    debug("size       : %d\n", XV6FS_SB(sb)->size);
+    debug("nblocks    : %d\n", XV6FS_SB(sb)->nblocks);
+    debug("ninodes    : %d\n", XV6FS_SB(sb)->ninodes);
+    debug("nlog       : %d\n", XV6FS_SB(sb)->nlog);
+    debug("logstart   : %d\n", XV6FS_SB(sb)->logstart);
+    debug("inodestart : %d\n", XV6FS_SB(sb)->inodestart);
+    debug("bmap start : %d\n", XV6FS_SB(sb)->bmapstart);
     return 0;
 }

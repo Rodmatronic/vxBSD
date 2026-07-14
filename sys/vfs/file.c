@@ -156,7 +156,7 @@ int file_read(struct file *f, char *addr, int n){
 
 // Write to file f.
 int file_write(struct file *f, char *addr, int n){
-	int r;
+	int r = 0;
 
 	if (f == NULL)
 		return -EBADF;
@@ -207,7 +207,7 @@ int file_write(struct file *f, char *addr, int n){
 				panic("short filewrite");
 			i += r;
 		}
-		return i == n ? n : -1;
+		return i == n ? n : r;
 	}
 	panic("filewrite");
 }

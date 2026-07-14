@@ -148,11 +148,11 @@ void swapper(void){
 
 	if (!vfs_mount_root())
 		panic("cannot mount root device %s", DEVTONAME(config.rootdev));
-	init_log(config.rootdev);
+	//init_log(config.rootdev);
 
 	// paranoia
-	sys_chmod("/", 0755);
-	sys_chown("/", 0, 0);
+	//sys_chmod("/", 0755);
+	//sys_chown("/", 0, 0);
 
 	sys_setsid(); // needed for shells to be ran as init, otherwise sysvinit handles this
 	if ((ret = sys_open("/dev/tty1", O_RDWR, 0)) < 0) // ^
