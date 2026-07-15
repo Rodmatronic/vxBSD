@@ -341,7 +341,7 @@ int sys_mknod(char * path, int mode, int dev){
 	}
 
 	if ((mode & S_IFMT) == S_IFBLK)
-		ip->size = FSSIZE * XV6_BSIZE;
+		ip->size = fs_size * block_size;
 
 	iunlockput(ip);
 	end_op();
@@ -1268,46 +1268,37 @@ int sys__llseek(int fd, unsigned long offset_high, unsigned long offset_low, uin
 int sys_getdents(int fd, struct dirent *dp, size_t count){
 	struct file *f;
 	struct inode *ip;
-	int n = 0;
 	struct dirent de;
+	struct superblock *sb;
+	int n = 0;
 
 	if (verify_fd(fd) == false)
 		return -EBADF;
 
-	if (fd < 0 || fd >= NOFILE)
-		return -1;
-
 	f = myproc()->ofile[fd];
-	if (f == 0)
-		return -1;
-
 	ip = f->ip;
 	if (ip == 0 || !(ip->mode & S_IFDIR))
-		return -1;
+		return -ENOENT;
 
+	sb = get_superblock(ip->mount);
 	ilock(ip);
-
 	while (f->off < ip->size){
 		if (count - n < sizeof(struct dirent))
 			break;
 
-		if (readi(ip, (char*)&de, f->off, sizeof(de)) != sizeof(de))
-			break;
-		f->off += sizeof(de);
-
-		if (de.d_ino == 0)
+		int ret = sb->ops->getdents(ip, &f->off, &de);
+		if (ret < 0)
+			return -ENOENT;
+		if (ret == 0)
 			continue;
-		de.d_off = f->off;
-		de.d_reclen = sizeof(struct dirent);
 
 		if (copyout(myproc()->pgdir, (uint32_t)dp + n, (char*)&de, sizeof(de)) < 0){
 			iunlock(ip);
-			return -1;
+			return -ENOMEM;
 		}
 
 		n += sizeof(struct dirent);
 	}
-
 	iunlock(ip);
 	return n;
 }
@@ -2026,14 +2017,14 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	memset(&stxbuf, 0, sizeof(stxbuf));
 
 	stxbuf.stx_mask = mask;
-	stxbuf.stx_blksize = XV6_BSIZE;
+	stxbuf.stx_blksize = block_size;
 	stxbuf.stx_nlink = st.st_nlink;
 	stxbuf.stx_uid = st.st_uid;
 	stxbuf.stx_gid = st.st_gid;
 	stxbuf.stx_mode = st.st_mode;
 	stxbuf.stx_ino = st.st_ino;
 	stxbuf.stx_size = st.st_size;
-	stxbuf.stx_blocks = (st.st_size + XV6_BSIZE -1) / XV6_BSIZE;
+	stxbuf.stx_blocks = (st.st_size + block_size -1) / block_size;
 	stxbuf.stx_ctime.tv_sec = st.st_atime;
 	stxbuf.stx_ctime.tv_nsec = 0;
 	stxbuf.stx_mtime.tv_sec = st.st_mtime;

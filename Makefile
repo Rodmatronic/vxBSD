@@ -8,7 +8,6 @@ iso=vxbsd-bootable.iso
 TOOLPREFIX ?= i386-elf-
 QEMU ?= qemu-system-i386
 CC := $(TOOLPREFIX)gcc
-CPP := cc
 AS := $(TOOLPREFIX)gas
 LD := $(TOOLPREFIX)ld
 OBJCOPY := $(TOOLPREFIX)objcopy
@@ -45,13 +44,8 @@ ${kerndir}/${kernel}: $(OBJS) ${kerndir}/boot/asm/entry.o ${kerndir}/boot/kernel
 ${kerndir}/pl/vectors.S: ${kerndir}/pl/vectors.pl
 	${kerndir}/pl/vectors.pl > ${kerndir}/pl/vectors.S
 
-${tooldir}/mkfs: ${tooldir}/mkfs.c ${kerndir}/
+${kerndir}/fs.img: include/version.h
 	build/version.sh
-	#$(CPP) -o ${tooldir}/mkfs ${tooldir}/mkfs.c
-
-${kerndir}/fs.img: ${tooldir}/mkfs
-	build/build.sh
-	#${tooldir}/mkfs ${kerndir}/fs.img root
 
 -include *.d
 

@@ -1,5 +1,5 @@
-//#ifndef _DIRENT_H // not guarded because of mkfs
-//#define _DIRENT_H
+#ifndef _DIRENT_H
+#define _DIRENT_H
 
 // Directory is a file containing a sequence of dirent structures.
 #define DIRSIZ 64
@@ -13,4 +13,4 @@ struct dirent {
     char _pad[10];
 };
 
-//#endif
+#endif

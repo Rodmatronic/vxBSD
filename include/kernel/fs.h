@@ -5,7 +5,6 @@
 #define _FS_H
 
 #define ROOTINO 1  // root i-number
-#define XV6_BSIZE 6144  // block size
 
 #define MAJOR(a) (int)((unsigned short)(a) >> 8)
 #define MINOR(a) (int)((unsigned short)(a) & 0xFF)
@@ -19,17 +18,13 @@
 #define	SEEK_CUR	1	/* set file offset to current plus offset */
 #define	SEEK_END	2	/* set file offset to EOF plus offset */
 
-// xv6fs Disk layout:
-// [ boot block | super block | log | inode blocks | free bit map | data blocks  ]
-//
-// mkfs computes the super block and builds an initial file system. The
-// super block describes the disk layout:
+// The super block describes the disk layout:
 struct superblock {
 	struct filesystem_ops *ops; // FOPS for this filesystem
 	void *fs_info;             // Per-filesystem data
 };
 
-#define NDIRECT 11
-#define NINDIRECT (XV6_BSIZE / sizeof(unsigned int))
+extern int block_size;
+extern int fs_size; // size of file system in blocks
 
 #endif

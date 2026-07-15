@@ -12,6 +12,8 @@
 
 struct icache icache;	// should reaaaaalllyyyyy be per-fs
 struct mount mounts[NMOUNT];
+int block_size = 0;
+int fs_size = 0;
 
 char* device_strings[] = {
 	"hd",
@@ -84,8 +86,7 @@ char * DEVTONAME(int dev){
 }
 
 struct file_system_type filesystems[] = {
-        {xv6fs_read_super, "xv6fs"},
-		{ustar_read_super, "ustar"},
+		{minix_read_super, "minix"},
         {0, 0}
 };
 
@@ -125,6 +126,7 @@ int mount(int dev, char * src, char * dest, char * type, char * flags, struct su
 int vfs_mount_root(void){
 	int i = 0;
 
+	printf("boot device: %s\n", DEVTONAME(config.rootdev));
 	initlock(&icache.lock, "icache");
 	for (i = 0; i < NINODE; i++)
 		initsleeplock(&icache.inode[i].lock, "inode");

@@ -142,6 +142,9 @@ void		log_write(struct buf*);
 void		begin_op();
 void		end_op();
 
+// minixfs.c
+int			minix_read_super(int dev, struct superblock *sb);
+
 // mmap.c
 int         do_mmap(struct file * file, uint32_t addr, uint32_t length, uint32_t prot, uint32_t flags, uint32_t pgoffset);
 int         do_munmap(uint32_t addr, uint32_t size);

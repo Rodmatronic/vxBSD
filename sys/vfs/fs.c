@@ -274,31 +274,8 @@ void iunlockput(struct inode *ip){
 // Return the disk block address of the nth block in inode ip.
 // If there is no such block, bmap allocates one.
 uint32_t bmap(struct inode *ip, uint32_t bn){
-	uint32_t addr, *a;
-	struct buf *bp;
-
-	if (bn < NDIRECT){
-		if ((addr = ip->addrs[bn]) == 0)
-			ip->addrs[bn] = addr = balloc(ip->mount);
-		return addr;
-	}
-	bn -= NDIRECT;
-
-	if (bn < NINDIRECT){
-		// Load indirect block, allocating if necessary.
-		if ((addr = ip->addrs[NDIRECT]) == 0)
-			ip->addrs[NDIRECT] = addr = balloc(ip->mount);
-		bp = buffer_read(ip->mount, addr);
-		a = (uint32_t*)bp->data;
-		if ((addr = a[bn]) == 0){
-			a[bn] = addr = balloc(ip->mount);
-			log_write(bp);
-		}
-		buffer_release(bp);
-		return addr;
-	}
-
-	panic("bmap: out of range");
+	struct superblock *sb = get_superblock(ip->mount);
+	return sb->ops->bmap(ip, bn);
 }
 
 // Copy stat information from inode.
@@ -323,31 +300,8 @@ int namecmp(const char *s, const char *t){
 
 // Write a new directory entry (name, inum) into the directory dp.
 int dirlink(struct inode *dp, char *name, uint32_t inum){
-	int off;
-	static struct dirent de;
-	struct inode *ip;
 	struct superblock *sb = get_superblock(dp->mount);
-
-	// Check that name is not present.
-	if ((ip = sb->ops->dirlookup(dp, name, 0)) != 0){
-		iput(ip);
-		return -1;
-	}
-
-	// Look for an empty dirent.
-	for (off = 0; off < dp->size; off += sizeof(de)){
-		if (readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
-			panic("dirlink read");
-		if (de.d_ino == 0)
-			break;
-	}
-
-	strncpy(de.d_name, name, DIRSIZ);
-	de.d_ino = inum;
-	if (writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
-		panic("dirlink");
-
-	return 0;
+	return sb->ops->dirlink(dp, name, inum);
 }
 
 // Paths

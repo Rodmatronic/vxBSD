@@ -1,0 +1,386 @@
+// all FOPS for the XV6FS filesystem
+
+#include <kernel/types.h>
+#include <kernel/kernel.h>
+#include <kernel/param.h>
+#include <kernel/fs.h>
+#include <kernel/stat.h>
+#include <kernel/file.h>
+#include <kernel/buffer.h>
+#include <kernel/errno.h>
+#include <kernel/dirent.h>
+#include <kernel/err.h>
+#include <config/config.h>
+#include <kernel/minix_fs.h>
+
+void minix_bzero(int dev, int bno){
+	struct buf *bp;
+
+	bp = buffer_read(dev, bno);
+	memset(bp->data, 0, MINIX_BSIZE);
+	log_write(bp);
+	buffer_release(bp);
+}
+
+uint32_t minix_balloc(uint32_t dev){
+	int b, bi, m;
+	struct buf *bp;
+	struct superblock *sb = get_superblock(dev);
+	struct minix_sb_info *info = MINIX_SB(sb);
+
+	bp = 0;
+	for (b = 0; b < (info->s_max_size / MINIX_BSIZE); b += MINIX_BPB){
+		bp = buffer_read(dev, MINIX_BBLOCK(b, sb));
+		for (bi = 0; bi < MINIX_BPB && b + bi < (info->s_max_size / MINIX_BSIZE); bi++){
+			m = 1 << (bi % 8);
+			if ((bp->data[bi/8] & m) == 0){	// Is block free?
+				bp->data[bi/8] |= m;	// Mark block in use.
+				log_write(bp);
+				buffer_release(bp);
+				sb->ops->bzero(dev, b + bi);
+				return b + bi;
+			}
+		}
+		buffer_release(bp);
+	}
+	panic("balloc: out of blocks");
+}
+
+void minix_bfree(int dev, uint32_t b){
+	struct buf *bp;
+	struct superblock *sb = get_superblock(dev);
+	int bi, m;
+
+	bp = buffer_read(dev, MINIX_BBLOCK(b, sb));
+	bi = b % MINIX_BPB;
+	m = 1 << (bi % 8);
+	if ((bp->data[bi/8] & m) == 0)
+		panic("freeing free block");
+	bp->data[bi/8] &= ~m;
+	log_write(bp);
+	buffer_release(bp);
+}
+
+void minix_ilock(struct inode *ip){
+	struct buf *bp;
+	struct minix_dinode *dip;
+	struct superblock *sb;
+
+	sb = get_superblock(ip->mount);
+
+	if (ip == 0 || ip->ref < 1)
+		panic("invalid inode reference in xv6fs ilock!");
+
+	acquiresleep(&ip->lock);
+
+	if (ip->valid == 0){
+		bp = buffer_read(ip->mount, MINIX_IBLOCK(ip->inum, sb));
+		dip = (struct minix_dinode*)bp->data + (ip->inum - 1) % MINIX_IPB;
+        debug("inum=%u MINIX_IPB=%u block=%u slot=%u\n", ip->inum, MINIX_IPB, MINIX_IBLOCK(ip->inum, sb), (ip->inum - 1) % MINIX_IPB);
+		ip->mode = dip->mode;
+		//ip->mtime = dip->mtime;
+		//ip->atime = dip->atime;
+		ip->nlink = dip->nlink;
+		ip->size = dip->size;
+		ip->uid = dip->uid;
+		ip->gid = dip->gid;
+        memset(ip->addrs, 0, sizeof(ip->addrs));
+        for (int i = 0; i < 8; i++)
+            ip->addrs[i] = dip->addrs[i];
+		// addrs[0] is the dev
+        if (S_ISCHR(ip->mode) || S_ISBLK(ip->mode))
+            ip->dev = dip->addrs[0];
+		buffer_release(bp);
+		ip->valid = 1;
+		if (ip->mode == 0)
+			panic("ilock on xv6fs: no mode");
+	}
+}
+
+void minix_iupdate(struct inode *ip){
+	struct buf *bp;
+	struct minix_dinode *dip;
+	struct superblock *sb;
+
+	sb = get_superblock(ip->mount);
+
+	bp = buffer_read(ip->mount, MINIX_IBLOCK(ip->inum, sb));
+	dip = (struct minix_dinode*)bp->data + (ip->inum - 1) % MINIX_IPB;
+	dip->mode = ip->mode;
+	//dip->mtime = ip->mtime;
+	//dip->dev = ip->dev;
+	dip->nlink = ip->nlink;
+	dip->size = ip->size;
+	dip->uid = ip->uid;
+	dip->gid = ip->gid;
+
+    // addrs[0] is for device dev
+    for (int i = 0; i < 7; i++)
+        dip->addrs[i] = (unsigned short)ip->addrs[i];
+    if (S_ISCHR(ip->mode) || S_ISBLK(ip->mode)) {
+        dip->addrs[0] = (unsigned short)ip->dev;
+        for (int i = 1; i < 8; i++)
+            dip->addrs[i] = 0;
+    } else {
+        for (int i = 0; i < 8; i++)
+        dip->addrs[i] = (unsigned short)ip->addrs[i];
+    }
+	log_write(bp);
+	buffer_release(bp);
+}
+
+void minix_itrunc(struct inode *ip){
+	int i, j;
+	struct buf *bp;
+	uint32_t *a;
+
+	for (i = 0; i < MINIX_NDIRECT; i++){
+		if (ip->addrs[i]){
+			bfree(ip->mount, ip->addrs[i]);
+			ip->addrs[i] = 0;
+		}
+	}
+
+	if (ip->addrs[MINIX_NDIRECT]){
+		bp = buffer_read(ip->mount, ip->addrs[MINIX_NDIRECT]);
+		a = (uint32_t*)bp->data;
+		for (j = 0; j < MINIX_NINDIRECT; j++){
+			if (a[j])
+				bfree(ip->mount, a[j]);
+		}
+		buffer_release(bp);
+		bfree(ip->mount, ip->addrs[MINIX_NDIRECT]);
+		ip->addrs[MINIX_NDIRECT] = 0;
+	}
+
+	ip->size = 0;
+	iupdate(ip);
+}
+
+int minix_readi(struct inode *ip, char *dst, uint32_t off, uint32_t n){
+	uint32_t tot, m;
+	struct buf *bp;
+
+	if (((ip->mode & S_IFMT) == S_IFCHR) || ((ip->mode & S_IFMT) == S_IFBLK)){
+		if (MAJOR(ip->dev) < 0 || MAJOR(ip->dev) >= NDEV || !device_inode_table[MAJOR(ip->dev)].read)
+			return -ENXIO;
+		return device_inode_table[MAJOR(ip->dev)].read(MINOR(ip->dev), ip, dst, n, off);
+	}
+
+	if (off > ip->size || off + n < off)
+		return -1;
+	if (off + n > ip->size)
+		n = ip->size - off;
+
+	for (tot=0; tot<n; tot+=m, off+=m, dst+=m){
+		bp = buffer_read(ip->mount, bmap(ip, off/MINIX_BSIZE));
+		m = min(n - tot, MINIX_BSIZE - off%MINIX_BSIZE);
+		memmove(dst, bp->data + off%MINIX_BSIZE, m);
+		buffer_release(bp);
+	}
+	return n;
+}
+
+int minix_writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
+	uint32_t tot, m;
+	struct buf *bp;
+
+	if (ip->mode & S_IFCHR){
+		if (MAJOR(ip->dev) < 0 || MAJOR(ip->dev) >= NDEV || !device_inode_table[MAJOR(ip->dev)].write)
+			return -1;
+		return device_inode_table[MAJOR(ip->dev)].write(MINOR(ip->dev), ip, src, n, off);
+	}
+
+	/* TODO: This technically works, but should zero out to avoid stale file contents */
+	//  if (off > ip->size || off + n < off)
+	//      return -1;
+
+	if (off + n > MINIX_MAXFILE*MINIX_BSIZE)
+		return -EFBIG;
+
+	for (tot=0; tot<n; tot+=m, off+=m, src+=m){
+		bp = buffer_read(ip->mount, bmap(ip, off/MINIX_BSIZE));
+		m = min(n - tot, MINIX_BSIZE - off%MINIX_BSIZE);
+		memmove(bp->data + off%MINIX_BSIZE, src, m);
+		log_write(bp);
+		buffer_release(bp);
+	}
+
+	if (n > 0 && off > ip->size){
+		ip->size = off;
+
+		if (!S_ISCHR(ip->mode)){
+			//ip->atime = epoch_mktime();
+			//ip->mtime = epoch_mktime();
+			iupdate(ip);
+		}
+	}
+	return n;
+}
+
+struct inode* minix_dirlookup(struct inode *dp, char *name, uint32_t *poff){
+	uint32_t off, inum;
+	struct minix_dirent de;
+
+	if ((dp->mode & S_IFMT) != S_IFDIR)
+		panic("dirlookup not DIR");
+
+	for (off = 0; off < dp->size; off += sizeof(de)){
+		if (readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de)){
+			printf("!!WARNING!!: corrupt directory \"%s\"\n", name);
+			return 0;
+		}
+		if (de.d_ino == 0)
+			continue;
+		if (namecmp(name, de.d_name) == 0){
+			// entry matches path element
+			if (poff)
+				*poff = off;
+			inum = de.d_ino;
+            debug("lookup %s -> inode %u\n", name, inum);
+			return iget(dp->mount, inum);
+		}
+	}
+
+	return 0;
+}
+
+struct inode* minix_ialloc(uint32_t dev, short type){
+	int inum;
+	struct buf *bp;
+	struct superblock * sb = get_superblock(dev);
+	struct minix_dinode *dip;
+
+	for (inum = 1; inum < MINIX_SB(sb)->s_ninodes; inum++){
+		bp = buffer_read(dev, MINIX_IBLOCK(inum, sb));
+		dip = (struct minix_dinode*)bp->data + (inum - 1) % MINIX_IPB;
+		if (dip->mode == 0){	// a free inode
+			memset(dip, 0, sizeof(*dip));
+			dip->mode = type;
+			//dip->atime = epoch_mktime();
+			log_write(bp);	 // mark it allocated on the disk
+			buffer_release(bp);
+			return iget(dev, inum);
+		}
+		buffer_release(bp);
+	}
+	return ERR_PTR(-ENOSPC);
+}
+
+uint32_t minix_bmap(struct inode *ip, uint32_t bn){
+    uint32_t addr;
+    unsigned short *a;
+    struct buf *bp;
+
+    if (bn < MINIX_NDIRECT){
+        if ((addr = ip->addrs[bn]) == 0)
+            ip->addrs[bn] = addr = minix_balloc(ip->mount);
+        return addr;
+    }
+    bn -= MINIX_NDIRECT;
+
+    if (bn < MINIX_NINDIRECT){
+        // Load indirect block, allocating if necessary.
+        if ((addr = ip->addrs[MINIX_NDIRECT]) == 0)
+            ip->addrs[MINIX_NDIRECT] = addr = minix_balloc(ip->mount);
+        bp = buffer_read(ip->mount, addr);
+        a = (unsigned short*)bp->data;
+        if ((addr = a[bn]) == 0){
+            a[bn] = addr = minix_balloc(ip->mount);
+            log_write(bp);
+        }
+        buffer_release(bp);
+        return addr;
+    }
+
+    panic("bmap: out of range");
+}
+
+// fill out standard dirent with minix dirent
+int minix_getdents(struct inode *ip, uint32_t  *off, struct dirent *de){
+	struct minix_dirent entry;
+
+	if (minix_readi(ip, (char*)&entry, *off, sizeof(entry)) != sizeof(entry))
+		return -1;
+	*off += sizeof(entry);
+	if (entry.d_ino == 0)
+		return 0;
+
+	de->d_ino = entry.d_ino;
+	memmove(de->d_name, entry.d_name, strlen(entry.d_name));
+	de->d_name[strlen(entry.d_name)] = '\0';
+	de->d_off = *off;
+	de->d_reclen = sizeof(struct dirent);
+	return 1;
+}
+
+int minix_dirlink(struct inode *dp, char *name, uint32_t inum){
+    int off;
+    struct minix_dirent de;
+    struct inode *ip;
+    struct superblock *sb = get_superblock(dp->mount);
+
+    // Check that name is not present.
+    if ((ip = sb->ops->dirlookup(dp, name, 0)) != 0){
+        iput(ip);
+        return -1;
+    }
+
+    // Look for an empty dirent.
+    for (off = 0; off < dp->size; off += sizeof(de)){
+        if (readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
+            panic("dirlink read");
+        if (de.d_ino == 0)
+            break;
+    }
+
+    strncpy(de.d_name, name, DIRSIZ);
+    de.d_ino = inum;
+    if (writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
+        panic("dirlink");
+
+    return 0;
+}
+
+struct filesystem_ops minix_inode_fops = {
+    .bmap = minix_bmap,
+	.bzero = minix_bzero,
+	.balloc = minix_balloc,
+	.bfree = minix_bfree,
+	.ilock = minix_ilock,
+	.iupdate = minix_iupdate,
+	.itrunc = minix_itrunc,
+	.readi = minix_readi,
+	.writei = minix_writei,
+	.dirlookup = minix_dirlookup,
+	.ialloc = minix_ialloc,
+    .dirlink = minix_dirlink,
+	.getdents = minix_getdents,
+};
+
+int minix_read_super(int dev, struct superblock *sb){
+	struct minix_sb_info *info = (struct minix_sb_info *)kalloc();
+	struct buf *bp;
+
+	if (!info)
+		return -1;
+
+	// HACK: this should be done per-mount, NOT like this
+	fs_size = MINIX_MAXFILE;
+	block_size = MINIX_BSIZE;
+
+	bp = buffer_read(dev, 1);
+	memmove(info, bp->data, sizeof(*info));
+	buffer_release(bp);
+	debug("s_ninodes %x\ns_nzones %x\ns_imap_blocks %x\ns_zmap_blocks %x\ns_firstdatazone %x\ns_log_zone_size %x\ns_max_size %x\ns_magic %x\ns_state %x\n", info->s_ninodes, info->s_nzones, info->s_imap_blocks, info->s_zmap_blocks, info->s_firstdatazone, info->s_log_zone_size, info->s_max_size, info->s_magic, info->s_state);
+
+	if (info->s_magic != MINIX_SUPER_MAGIC2){
+		//kfree(info);
+		return -1;
+	}
+
+	sb->ops = &minix_inode_fops;
+	sb->fs_info = info;
+
+	return 0;
+}

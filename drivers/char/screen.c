@@ -24,7 +24,7 @@ int screen_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
         case 0: // Framebuffer display 0
             addr = (real_framebuffer_address + off);
             if (off >= SCREEN_WIDTH * SCREEN_HEIGHT * SCREEN_BYTE_PP || off + n > SCREEN_WIDTH * SCREEN_HEIGHT * SCREEN_BYTE_PP )
-                return -E2BIG;
+                return -ENOSPC;
 
             memmove((void*)addr, src, n);
             return n;

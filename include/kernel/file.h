@@ -4,6 +4,7 @@
 #include <kernel/sleeplock.h>
 #include <kernel/spinlock.h>
 #include <kernel/fs.h>
+#include <kernel/dirent.h>
 #include <net/socket.h>
 
 struct file {
@@ -25,6 +26,7 @@ struct file {
  * `~--~\ )___,)/'
  *    (/\\_  (/\\_    */
 struct filesystem_ops {
+	uint32_t (*bmap)(struct inode *ip, uint32_t bn);
 	void (*bzero)(int dev, int bno);
 	uint32_t (*balloc)(uint32_t dev);
 	void (*bfree)(int dev, uint32_t b);
@@ -35,6 +37,8 @@ struct filesystem_ops {
 	int (*writei)(struct inode *ip, char *src, uint32_t off, uint32_t n);
 	struct inode *(*dirlookup)(struct inode *dp, char *name, uint32_t *poff);
 	struct inode *(*ialloc)(uint32_t dev, short type);
+	int (*dirlink)(struct inode *dp, char *name, uint32_t inum);
+	int (*getdents)(struct inode *ip, uint32_t  *off, struct dirent *de);
 };
 
 /*
@@ -57,7 +61,7 @@ struct inode {
 	unsigned int dev;	// Device's Major/Minor (if we are a device)
 	short nlink;		// Number of links to inode
 	unsigned int size;	// Size of the inode in bytes
-	unsigned int addrs[NDIRECT+1];
+	unsigned int addrs[32]; // Larger than needed, just in case.
 	unsigned int uid;	// UID permissions
 	unsigned int gid;	// GID permissions
 };
