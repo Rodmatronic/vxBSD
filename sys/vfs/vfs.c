@@ -12,8 +12,6 @@
 
 struct icache icache;	// should reaaaaalllyyyyy be per-fs
 struct mount mounts[NMOUNT];
-int block_size = 0;
-int fs_size = 0;
 
 char* device_strings[] = {
 	"hd",
@@ -120,6 +118,17 @@ int mount(int dev, char * src, char * dest, char * type, char * flags, struct su
 	return -1;
 }
 
+int umount(int dev){
+	for (int i = 0; i < NMOUNT; i++){
+		if (mounts[i].dev == dev){
+			mounts[i].dev = 0;
+			printf("unmounted %s\n", DEVTONAME(dev));
+			return i;
+		}
+	}
+	return -1;
+}
+
 /*
  * Try and find a usable filesystem on rootdev
  */
@@ -135,11 +144,12 @@ int vfs_mount_root(void){
 		while (getchar() != '\n');
 	}
 	for (int f = 0; filesystems[f].name != 0; f++){
-		printf("registered filesystem %s\n", filesystems[f].name);
-		if (filesystems[f].read_super(config.rootdev, &mounts[0].sb) == 0){
-			mount(config.rootdev, DEVTONAME(config.rootdev), "/", filesystems[f].name, "rw", &mounts[0].sb);	// 0 is always root
+		printf("trying filesystem %s\n", filesystems[f].name);
+		mount(config.rootdev, DEVTONAME(config.rootdev), "/", filesystems[f].name, "rw", &mounts[0].sb);
+		if (filesystems[f].read_super(config.rootdev, &mounts[0].sb) == 0)
 			return 1;
-		}
+		else
+			umount(config.rootdev);
 	}
 	return 0;
 }

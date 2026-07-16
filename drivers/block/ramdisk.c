@@ -12,6 +12,9 @@
 #include <config/config.h>
 
 int ramdisk_block_read(int minor, struct buf *b){
+	struct superblock * sb;
+	sb = get_superblock(b->dev);
+
 	if(!holdingsleep(&b->lock))
 		panic("ramdisk read: buf not locked");
 	if((b->flags & (B_VALID|B_DIRTY)) == B_VALID)
@@ -24,7 +27,7 @@ int ramdisk_block_read(int minor, struct buf *b){
 
 			memdisk = P2V(mod->mod_start);
 			if (memdisk != 0)
-				memmove(b->data, memdisk + (b->blockno * block_size), block_size);
+				memmove(b->data, memdisk + (b->blockno * sb->block_size), sb->block_size);
 			else
 				return -1;
             return 0;

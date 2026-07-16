@@ -365,9 +365,7 @@ int minix_read_super(int dev, struct superblock *sb){
 	if (!info)
 		return -1;
 
-	// HACK: this should be done per-mount, NOT like this
-	fs_size = MINIX_MAXFILE;
-	block_size = MINIX_BSIZE;
+	sb->block_size = MINIX_BSIZE;
 
 	bp = buffer_read(dev, 1);
 	memmove(info, bp->data, sizeof(*info));
@@ -379,6 +377,7 @@ int minix_read_super(int dev, struct superblock *sb){
 		return -1;
 	}
 
+	sb->fs_size = info->s_max_size;
 	sb->ops = &minix_inode_fops;
 	sb->fs_info = info;
 

@@ -7,7 +7,7 @@
 
 struct buf {
   int flags;
-  unsigned int dev;
+  unsigned int dev; // device we are on
   unsigned int blockno;
   struct sleeplock lock;
   unsigned int refcnt;

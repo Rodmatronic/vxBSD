@@ -328,6 +328,7 @@ int sys_time(time_t tloc){
 
 int sys_mknod(char * path, int mode, int dev){
 	struct inode *ip;
+	struct superblock * sb;
 
 	if (!suser())
 		return -EPERM;
@@ -340,8 +341,10 @@ int sys_mknod(char * path, int mode, int dev){
 		return PTR_ERR(ip);
 	}
 
-	if ((mode & S_IFMT) == S_IFBLK)
-		ip->size = fs_size * block_size;
+	if ((mode & S_IFMT) == S_IFBLK){
+		sb = get_superblock(ip->mount);
+		ip->size = sb->fs_size * sb->block_size;
+	}
 
 	iunlockput(ip);
 	end_op();
@@ -1991,6 +1994,7 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	struct statx stxbuf;
 	struct inode *ip;
 	struct stat st;
+	struct superblock *sb;
 	char decoded_path[DIRSIZ];
 
 	if (pathname == NULL || pathname[0] == '\0'){
@@ -2016,15 +2020,16 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	stati(ip, &st);
 	memset(&stxbuf, 0, sizeof(stxbuf));
 
+	sb = get_superblock(ip->mount);
 	stxbuf.stx_mask = mask;
-	stxbuf.stx_blksize = block_size;
+	stxbuf.stx_blksize = sb->block_size;
 	stxbuf.stx_nlink = st.st_nlink;
 	stxbuf.stx_uid = st.st_uid;
 	stxbuf.stx_gid = st.st_gid;
 	stxbuf.stx_mode = st.st_mode;
 	stxbuf.stx_ino = st.st_ino;
 	stxbuf.stx_size = st.st_size;
-	stxbuf.stx_blocks = (st.st_size + block_size -1) / block_size;
+	stxbuf.stx_blocks = (st.st_size + sb->block_size -1) / sb->block_size;
 	stxbuf.stx_ctime.tv_sec = st.st_atime;
 	stxbuf.stx_ctime.tv_nsec = 0;
 	stxbuf.stx_mtime.tv_sec = st.st_mtime;

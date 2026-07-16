@@ -22,9 +22,10 @@
 struct superblock {
 	struct filesystem_ops *ops; // FOPS for this filesystem
 	void *fs_info;             // Per-filesystem data
+	unsigned int block_size;
+	unsigned int fs_size;
 };
 
-extern int block_size;
 extern int fs_size; // size of file system in blocks
 
 #endif
