@@ -334,7 +334,7 @@ int minix_dirlink(struct inode *dp, char *name, uint32_t inum){
             break;
     }
 
-    strncpy(de.d_name, name, DIRSIZ);
+    strncpy(de.d_name, name, MINIX_DIRSZ);
     de.d_ino = inum;
     if (writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
         panic("dirlink");

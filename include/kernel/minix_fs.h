@@ -18,6 +18,7 @@
 #define MINIX_SUPER_MAGIC2 0x138F /* minix fs, 30 char names */
 #define MINIX_BSIZE 1024  // block size
 #define MINIX_INODESTART 2
+#define MINIX_DIRSZ 30
 
 #define MINIX_NDIRECT 7
 #define MINIX_NINDIRECT (MINIX_BSIZE / sizeof(unsigned short))
