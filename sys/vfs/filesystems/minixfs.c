@@ -78,8 +78,7 @@ void minix_ilock(struct inode *ip){
 		dip = (struct minix_dinode*)bp->data + (ip->inum - 1) % MINIX_IPB;
         debug("inum=%u MINIX_IPB=%u block=%u slot=%u\n", ip->inum, MINIX_IPB, MINIX_IBLOCK(ip->inum, sb), (ip->inum - 1) % MINIX_IPB);
 		ip->mode = dip->mode;
-		//ip->mtime = dip->mtime;
-		//ip->atime = dip->atime;
+		ip->mtime = dip->time;
 		ip->nlink = dip->nlink;
 		ip->size = dip->size;
 		ip->uid = dip->uid;
@@ -107,8 +106,7 @@ void minix_iupdate(struct inode *ip){
 	bp = buffer_read(ip->mount, MINIX_IBLOCK(ip->inum, sb));
 	dip = (struct minix_dinode*)bp->data + (ip->inum - 1) % MINIX_IPB;
 	dip->mode = ip->mode;
-	//dip->mtime = ip->mtime;
-	//dip->dev = ip->dev;
+	dip->time = ip->mtime;
 	dip->nlink = ip->nlink;
 	dip->size = ip->size;
 	dip->uid = ip->uid;
@@ -210,8 +208,8 @@ int minix_writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 		ip->size = off;
 
 		if (!S_ISCHR(ip->mode)){
-			//ip->atime = epoch_mktime();
-			//ip->mtime = epoch_mktime();
+			ip->atime = epoch_mktime();
+			ip->mtime = epoch_mktime();
 			iupdate(ip);
 		}
 	}
@@ -226,7 +224,7 @@ struct inode* minix_dirlookup(struct inode *dp, char *name, uint32_t *poff){
 		panic("dirlookup not DIR");
 
 	for (off = 0; off < dp->size; off += sizeof(de)){
-		if (readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de)){
+		if (minix_readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de)){
 			printf("!!WARNING!!: corrupt directory \"%s\"\n", name);
 			return 0;
 		}
@@ -257,7 +255,7 @@ struct inode* minix_ialloc(uint32_t dev, short type){
 		if (dip->mode == 0){	// a free inode
 			memset(dip, 0, sizeof(*dip));
 			dip->mode = type;
-			//dip->atime = epoch_mktime();
+			dip->time = epoch_mktime();
 			log_write(bp);	 // mark it allocated on the disk
 			buffer_release(bp);
 			return iget(dev, inum);
@@ -328,7 +326,7 @@ int minix_dirlink(struct inode *dp, char *name, uint32_t inum){
 
     // Look for an empty dirent.
     for (off = 0; off < dp->size; off += sizeof(de)){
-        if (readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
+        if (minix_readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
             panic("dirlink read");
         if (de.d_ino == 0)
             break;
@@ -336,7 +334,7 @@ int minix_dirlink(struct inode *dp, char *name, uint32_t inum){
 
     strncpy(de.d_name, name, MINIX_DIRSZ);
     de.d_ino = inum;
-    if (writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
+    if (minix_writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
         panic("dirlink");
 
     return 0;
