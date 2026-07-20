@@ -268,7 +268,7 @@ int ide_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 
 		memmove(bp->data + boff, src, count);
 
-		log_write(bp);
+		buffer_write(bp);
 		buffer_release(bp);
 
 		off += count;

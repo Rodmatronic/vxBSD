@@ -93,11 +93,8 @@ void file_close(struct file *f){
 		pipe_close(ff.pipe, ff.writable);
 	if (ff.type == FD_SOCKET)
 		sock_release(ff.sock);
-	else if (ff.type == FD_INODE){
-		begin_op();
+	else if (ff.type == FD_INODE)
 		iput(ff.ip);
-		end_op();
-	}
 }
 
 // Get metadata about file f.
@@ -142,8 +139,6 @@ int file_read(struct file *f, char *addr, int n){
 		}
 		if (!readable(f->ip)){
 			iunlock(f->ip);
-			if (!S_ISCHR(f->ip->mode))
-				end_op();
 			return -EACCES;
 		}
 		if ((r = readi(f->ip, addr, f->off, n)) > 0)
@@ -180,14 +175,9 @@ int file_write(struct file *f, char *addr, int n){
 			if (n1 > max)
 				n1 = max;
 
-			if (!S_ISCHR(f->ip->mode))
-				begin_op();
 			ilock(f->ip);
-
 			if (!writeable(f->ip)){
 				iunlock(f->ip);
-				if (!S_ISCHR(f->ip->mode))
-					end_op();
 				return -EACCES;
 			}
 			if ((r = writei(f->ip, addr + i, f->off, n1)) > 0){
@@ -198,9 +188,6 @@ int file_write(struct file *f, char *addr, int n){
 				}
 			}
 			iunlock(f->ip);
-			if (!S_ISCHR(f->ip->mode))
-				end_op();
-
 			if (r < 0)
 				break;
 			if (r != n1)

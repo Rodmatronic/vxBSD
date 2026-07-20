@@ -132,25 +132,18 @@ int do_open(char * path, mode_t omode, mode_t mode){
     struct proc *p = myproc();
     int fd;
 
-    begin_op();
-
     if (omode & O_CREAT){
         ip = create(path, S_IFREG | (mode & ~S_IFMT & ~myproc()->umask), 0);
-        if (IS_ERR(ip)){
-            end_op();
+        if (IS_ERR(ip))
             return PTR_ERR(ip);
-        }
     } else {
-        if ((ip = namei(path)) == 0){
-            end_op();
+        if ((ip = namei(path)) == 0)
             return -ENOENT;
-        }
         ilock(ip);
     }
 
     if (S_ISDIR(ip->mode) && (omode & O_WRONLY)){
         iunlockput(ip);
-        end_op();
         return -EISDIR;
     }
 
@@ -190,7 +183,6 @@ int do_open(char * path, mode_t omode, mode_t mode){
         if (f)
             file_close(f);
         iunlockput(ip);
-        end_op();
         return -EBADF;
     }
 
@@ -202,7 +194,6 @@ int do_open(char * path, mode_t omode, mode_t mode){
         f->off = 0;
     }
 
-    end_op();
     f->type = FD_INODE;
     f->ip = ip;
     f->readable = !(omode & O_WRONLY);
@@ -219,29 +210,23 @@ int do_unlink(char * path){
     char name[DIRSIZ];
     uint32_t off;
 
-    begin_op();
-    if ((dp = nameiparent(path, name)) == 0){
-        end_op();
+    if ((dp = nameiparent(path, name)) == 0)
         return -ENOENT;
-    }
 
     ilock(dp);
     if (!permission(dp, MAY_WRITE | MAY_EXEC)){
         iunlockput(dp);
-        end_op();
         return -EACCES;
     }
 
     // unlink cannot remove directories, even .. or .
     if (namecmp(name, ".") == 0 || namecmp(name, "..") == 0){
         iunlockput(dp);
-        end_op();
         return -EISDIR;
     }
 
     if ((ip = dirlookup(dp, name, &off)) == 0){
         iunlockput(dp);
-        end_op();
         return -ENOENT;
     }
 
@@ -253,7 +238,6 @@ int do_unlink(char * path){
         if (!isdirempty(ip)){
             iunlockput(ip);
             iunlockput(dp);
-            end_op();
             return -ENOTEMPTY;
         }
     }
@@ -267,8 +251,6 @@ int do_unlink(char * path){
     iupdate(dp);
     iunlockput(ip);
     iunlockput(dp);
-    end_op();
-
     return 0;
 }
 
@@ -278,14 +260,10 @@ int do_access(char * path, mode_t mode){
     int uid = myproc()->uid;
     int gid = myproc()->gid;
 
-    begin_op();
-
     mode &= 0007;
     ip = namei(path);
-    if (!ip) {
-        end_op();
+    if (!ip)
         return -EBADF;
-    }
 
     ilock(ip);
 
@@ -297,34 +275,27 @@ int do_access(char * path, mode_t mode){
 
     if ((perm & mode) == mode) {
         iunlockput(ip);
-        end_op();
         return 0;
     }
 
     iunlockput(ip);
-    end_op();
     return -EACCES;
 }
 
 int do_chmod(char * path, mode_t mode){
     struct inode *ip;
 
-    begin_op();
-    if ((ip = namei(path)) == 0) {
-        end_op();
+    if ((ip = namei(path)) == 0)
         return -ENOENT;
-    }
 
     ilock(ip);
     if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
         iunlockput(ip);
-        end_op();
         return -EACCES;
     }
     ip->mode = (ip->mode & ~07777) | (mode & 07777);
     iupdate(ip);
     iunlockput(ip);
-    end_op();
 
     return 0;
 }
@@ -332,16 +303,12 @@ int do_chmod(char * path, mode_t mode){
 int do_chown(char * path, uid_t owner, gid_t group){
     struct inode *ip;
 
-    begin_op();
-    if ((ip = namei(path)) == 0) {
-        end_op();
+    if ((ip = namei(path)) == 0)
         return -ENOENT;
-    }
 
     ilock(ip);
     if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
         iunlockput(ip);
-        end_op();
         return -EACCES;
     }
 
@@ -350,7 +317,5 @@ int do_chown(char * path, uid_t owner, gid_t group){
 
     iupdate(ip);
     iunlockput(ip);
-    end_op();
-
     return 0;
 }

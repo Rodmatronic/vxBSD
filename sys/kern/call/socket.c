@@ -48,16 +48,12 @@ int sock_bind(int sockfd, struct sockaddr *umyaddr, int addrlen){
             struct sockaddr_un *addr = (struct sockaddr_un *)umyaddr;
             debug("%s binding on %s (AF_LOCAL)\n", myproc()->name, addr->sun_path);
             if (addr->sun_path[0] != 0){
-                begin_op();
                 ip = create(addr->sun_path, S_IFSOCK | (0666 & ~S_IFMT & ~myproc()
                 ->umask), 0);
-                if (IS_ERR(ip)){
-                    end_op();
+                if (IS_ERR(ip))
                     return PTR_ERR(ip);
-                }
                 iupdate(ip);
                 iunlock(ip);
-                end_op();
                 file->off = 0;
                 file->type = FD_SOCKET;
                 file->ip = ip;

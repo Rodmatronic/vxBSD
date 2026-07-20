@@ -182,18 +182,12 @@ int sys_creat(char * path, int mode){
 	struct inode *ip;
 	struct file *f;
 
-	begin_op();
-
 	/* forced create+truncate */
 	ip = create(path,(S_IFREG|mode) & ~myproc()->umask,0);
-	if (IS_ERR(ip)){
-		end_op();
+	if (IS_ERR(ip))
 		return PTR_ERR(ip);
-	}
-	if (ip==0){
-		end_op();
+	if (ip==0)
 		return -ENOENT;
-	}
 
 	itrunc(ip);
 
@@ -203,12 +197,10 @@ int sys_creat(char * path, int mode){
 			file_close(f);
 		}
 		iunlockput(ip);
-		end_op();
 		return -ENOENT;
 	}
 
 	iunlock(ip);
-	end_op();
 
 	f->type=FD_INODE;
 	f->ip=ip;
@@ -223,11 +215,8 @@ int sys_link(char * old, char * new){
 	struct inode *dp, *ip;
 	char name[DIRSIZ];
 
-	begin_op();
-	if ((ip = namei(old)) == 0){
-		end_op();
+	if ((ip = namei(old)) == 0)
 		return -ENOENT;
-	}
 
 	ilock(ip);
 
@@ -245,8 +234,6 @@ int sys_link(char * old, char * new){
 	iunlockput(dp);
 	iput(ip);
 
-	end_op();
-
 	return 0;
 
 bad:
@@ -254,7 +241,6 @@ bad:
 	ip->nlink--;
 	iupdate(ip);
 	iunlockput(ip);
-	end_op();
 	return -ENOENT;
 }
 
@@ -269,16 +255,12 @@ int sys_execve(char * path, uint32_t uargv, uint32_t uenvp){
 	uint32_t mode, owner, group;
 	int can_exec = 0;
 
-	begin_op();
-
 	copy_strings(uargv, argv);
 	copy_strings(uenvp, envp);
 
 	ip = namei(path);
-	if (ip == 0){
-		end_op();
+	if (ip == 0)
 		return -ENOENT;
-	}
 
 	ilock(ip);
 	mode = ip->mode;
@@ -294,13 +276,10 @@ int sys_execve(char * path, uint32_t uargv, uint32_t uenvp){
 
 	if (!can_exec) {
 		iunlockput(ip);
-		end_op();
 		return -EPERM;
 	}
 
 	iunlockput(ip);
-	end_op();
-
 	return execve(path, argv, envp);
 }
 
@@ -333,13 +312,9 @@ int sys_mknod(char * path, int mode, int dev){
 	if (!suser())
 		return -EPERM;
 
-	begin_op();
-
 	ip = create(path, mode, dev);
-	if (IS_ERR(ip)){
-		end_op();
+	if (IS_ERR(ip))
 		return PTR_ERR(ip);
-	}
 
 	if ((mode & S_IFMT) == S_IFBLK){
 		sb = get_superblock(ip->mount);
@@ -347,7 +322,6 @@ int sys_mknod(char * path, int mode, int dev){
 	}
 
 	iunlockput(ip);
-	end_op();
 	return 0;
 }
 
@@ -470,13 +444,9 @@ int sys_utime(char * path){
 	struct inode *ip;
 	time_t now;
 
-	begin_op();
-
 	ip = namei(path);
-	if (ip == 0){
-		end_op();
+	if (ip == 0)
 		return -ENOENT;
-	}
 
 	ilock(ip);
 	now = epoch_mktime();
@@ -484,7 +454,6 @@ int sys_utime(char * path){
 	ip->mtime = now;
 	iupdate(ip);
 	iunlockput(ip);
-	end_op();
 	return 0;
 }
 
@@ -532,14 +501,10 @@ int sys_rename(void){
 int sys_mkdir(char * path, mode_t mode){
 	struct inode *ip;
 
-	begin_op();
 	ip = create(path, (S_IFDIR | S_IRUSR | S_IXUSR | S_IWUSR | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) & ~myproc()->umask, 0);
-	if (IS_ERR(ip)){
-		end_op();
+	if (IS_ERR(ip))
 		return PTR_ERR(ip);
-	}
 	iunlockput(ip);
-	end_op();
 	return 0;
 }
 
@@ -549,29 +514,23 @@ int sys_rmdir(char * path){
 	char name[DIRSIZ];
 	uint32_t off;
 
-	begin_op();
-	if ((dp = nameiparent(path, name)) == 0){
-		end_op();
+	if ((dp = nameiparent(path, name)) == 0)
 		return -ENOENT;
-	}
 
 	ilock(dp);
 
 	if (myproc()->uid != dp->uid) {
 		iunlockput(dp);
-		end_op();
 		return -EPERM;
 	}
 
 	if (namecmp(name, ".") == 0 || namecmp(name, "..") == 0) {
 		iunlockput(dp);
-		end_op();
 		return -EPERM;
 	}
 
 	if ((ip = dirlookup(dp, name, &off)) == 0) {
 		iunlockput(dp);
-		end_op();
 		return -ENOENT;
 	}
 	ilock(ip);
@@ -579,14 +538,12 @@ int sys_rmdir(char * path){
 	if (!S_ISDIR(ip->mode)) {
 		iunlockput(ip);
 		iunlockput(dp);
-		end_op();
 		return -ENOTDIR;
 	}
 
 	if (!isdirempty(ip)) { // ensure the directory is empty
 		iunlockput(ip);
 		iunlockput(dp);
-		end_op();
 		return -ENOTEMPTY;
 	}
 
@@ -601,9 +558,6 @@ int sys_rmdir(char * path){
 	ip->nlink--;
 	iupdate(ip);
 	iunlockput(ip);
-
-	end_op();
-
 	return 0;
 }
 
@@ -1056,30 +1010,22 @@ int sys_readlink(char * path, size_t size, char * buf){
 	struct inode *ip;
 	int n;
 
-	begin_op();
-
-	if ((ip = namei(path)) == 0){	// don't follow symlinks
-		end_op();
+	if ((ip = namei(path)) == 0) // don't follow symlinks
 		return -ENOENT;
-	}
 
 	ilock(ip);
 
 	if(!S_ISLNK(ip->mode)){
 		iunlockput(ip);
-		end_op();
 		return -EINVAL;
 	}
 
 	if((n = readi(ip, buf, 0, size)) < 0){
 		iunlockput(ip);
-		end_op();
 		return -EIO;
 	}
 
 	iunlockput(ip);
-	end_op();
-
 	return n;
 }
 
@@ -1850,17 +1796,13 @@ int sys_linkat(char * old, char * new){
 	char name[DIRSIZ];
 	struct inode *dp, *ip;
 
-	begin_op();
-	if ((ip = namei(old)) == 0){
-		end_op();
+	if ((ip = namei(old)) == 0)
 		return -ENOENT;
-	}
 
 	ilock(ip);
 
 	if (S_ISDIR(ip->mode)){
 		iunlockput(ip);
-		end_op();
 		return -EPERM;
 	}
 
@@ -1877,9 +1819,6 @@ int sys_linkat(char * old, char * new){
 	}
 	iunlockput(dp);
 	iput(ip);
-
-	end_op();
-
 	return 0;
 
 bad:
@@ -1887,7 +1826,6 @@ bad:
 	ip->nlink--;
 	iupdate(ip);
 	iunlockput(ip);
-	end_op();
 	return -ENOENT;
 }
 

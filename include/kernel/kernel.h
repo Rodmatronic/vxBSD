@@ -136,12 +136,6 @@ int		getchar(void);
 void		cmostime(struct rtcdate *r);
 void		microdelay(int);
 
-// log.c
-void		init_log(int dev);
-void		log_write(struct buf*);
-void		begin_op();
-void		end_op();
-
 // minixfs.c
 int			minix_read_super(int dev, struct superblock *sb);
 

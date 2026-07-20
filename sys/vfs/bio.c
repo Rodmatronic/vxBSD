@@ -137,6 +137,8 @@ void buffer_write(struct buf *b){
 	if (major >= NDEV || device_block_table[major].write == 0)
 		panic("Cannot write to (%d,%d): No driver", MAJOR(b->dev), MINOR(b->dev));
 	device_block_table[major].write(MINOR(b->dev), b);
+	b->flags &= ~B_DIRTY;
+	b->flags |= B_VALID;
 }
 
 // Release a locked buffer.

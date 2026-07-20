@@ -18,7 +18,7 @@ void minix_bzero(int dev, int bno){
 
 	bp = buffer_read(dev, bno);
 	memset(bp->data, 0, MINIX_BSIZE);
-	log_write(bp);
+	buffer_write(bp);
 	buffer_release(bp);
 }
 
@@ -35,7 +35,7 @@ uint32_t minix_balloc(uint32_t dev){
 			m = 1 << (bi % 8);
 			if ((bp->data[bi/8] & m) == 0){	// Is block free?
 				bp->data[bi/8] |= m;	// Mark block in use.
-				log_write(bp);
+				buffer_write(bp);
 				buffer_release(bp);
 				sb->ops->bzero(dev, b + bi);
 				return b + bi;
@@ -57,7 +57,7 @@ void minix_bfree(int dev, uint32_t b){
 	if ((bp->data[bi/8] & m) == 0)
 		panic("freeing free block");
 	bp->data[bi/8] &= ~m;
-	log_write(bp);
+	buffer_write(bp);
 	buffer_release(bp);
 }
 
@@ -123,7 +123,7 @@ void minix_iupdate(struct inode *ip){
         for (int i = 0; i < 8; i++)
         dip->addrs[i] = (unsigned short)ip->addrs[i];
     }
-	log_write(bp);
+	buffer_write(bp);
 	buffer_release(bp);
 }
 
@@ -200,7 +200,7 @@ int minix_writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 		bp = buffer_read(ip->mount, bmap(ip, off/MINIX_BSIZE));
 		m = min(n - tot, MINIX_BSIZE - off%MINIX_BSIZE);
 		memmove(bp->data + off%MINIX_BSIZE, src, m);
-		log_write(bp);
+		buffer_write(bp);
 		buffer_release(bp);
 	}
 
@@ -256,7 +256,7 @@ struct inode* minix_ialloc(uint32_t dev, short type){
 			memset(dip, 0, sizeof(*dip));
 			dip->mode = type;
 			dip->time = epoch_mktime();
-			log_write(bp);	 // mark it allocated on the disk
+			buffer_write(bp);	 // mark it allocated on the disk
 			buffer_release(bp);
 			return iget(dev, inum);
 		}
@@ -285,7 +285,7 @@ uint32_t minix_bmap(struct inode *ip, uint32_t bn){
         a = (unsigned short*)bp->data;
         if ((addr = a[bn]) == 0){
             a[bn] = addr = minix_balloc(ip->mount);
-            log_write(bp);
+            buffer_write(bp);
         }
         buffer_release(bp);
         return addr;
