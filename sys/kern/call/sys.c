@@ -130,7 +130,9 @@ prompt:
 				break;
 		}
 	} else {
-		myproc()->sigpending = SIGINT;
+		struct proc * init = find_proc(1, NULL);
+		if (init)
+			kill(init->pid, SIGINT);
 	}
 }
 
