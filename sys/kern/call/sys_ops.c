@@ -312,7 +312,8 @@ int do_chown(char * path, uid_t owner, gid_t group){
         return -EACCES;
     }
 
-    ip->uid = owner;
+    if (owner != -1)
+		ip->uid = owner;
     ip->gid = group;
 
     iupdate(ip);
