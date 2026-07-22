@@ -89,8 +89,11 @@ void ide_extra(void){
 
 // Start the request for b. Caller must hold idelock.
 static int ide_start(struct buf *b){
-	struct superblock *sb = get_superblock(b->dev);
+	struct superblock *sb;
 
+	sb = get_superblock(b->mount);
+	if (IS_ERR(sb))
+		return PTR_ERR(sb);
 	if(b == 0)
 		panic("failed to start ide (b = 0)");
 	if (sb->fs_size != 0)
@@ -101,7 +104,7 @@ static int ide_start(struct buf *b){
 	int sector = b->blockno * sector_per_block;
 	int read_cmd = (sector_per_block == 1) ? IDE_CMD_READ :	IDE_CMD_RDMUL;
 	int write_cmd = (sector_per_block == 1) ? IDE_CMD_WRITE : IDE_CMD_WRMUL;
-	int drive = MINOR(b->dev);
+	int drive = MINOR(b->mount);
 
 /* this doesn't seem to be necessary
 	if (sector_per_block > 7){
@@ -131,6 +134,7 @@ static int ide_start(struct buf *b){
 // Interrupt handler.
 void ide_interrupt(void){
 	struct buf *b;
+	struct superblock *sb;
 
 	// First queued buffer is the active request.
 	acquire(&idelock);
@@ -140,7 +144,10 @@ void ide_interrupt(void){
 		return;
 	}
 	idequeue = b->qnext;
-	struct superblock *sb = get_superblock(b->dev);
+
+	sb = get_superblock(b->mount);
+	if (IS_ERR(sb))
+		return;
 
 	// Read data if needed.
 	if(!(b->flags & B_DIRTY) && idewait(1) >= 0)
@@ -168,7 +175,7 @@ int ide_block_write(int minor, struct buf *b){
 		panic("iderw: buf not locked");
 	if((b->flags & (B_VALID|B_DIRTY)) == B_VALID)
 		panic("iderw: nothing to do");
-	if(MINOR(b->dev) != 0 && !havedisk1)
+	if(MINOR(b->mount) != 0 && !havedisk1)
 		return 1;
 
 	acquire(&idelock);	//DOC:acquire-lock
@@ -204,8 +211,12 @@ int ide_block_read(int minor, struct buf *b){
 
 int ide_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	struct buf *bp;
-	struct superblock *sb = get_superblock(ip->dev);
+	struct superblock *sb;
 	int bytes_read = 0;
+
+	sb = get_superblock(ip->dev);
+	if (IS_ERR(sb))
+		return PTR_ERR(sb);
 
 	while(n > 0) {
 		uint32_t sector = off / sb->block_size;
@@ -226,11 +237,15 @@ int ide_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 
 int ide_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	struct buf *bp;
-	struct superblock *sb = get_superblock(ip->dev);
+	struct superblock *sb;
 	int tot = 0;
 
+	sb = get_superblock(ip->dev);
+	if (IS_ERR(sb))
+		return PTR_ERR(sb);
+
 	if((ip->mode & S_IFMT) == S_IFBLK){
-		uint32_t base = MINOR(ip->dev);
+		uint32_t base = MINOR(ip->mount);
 
 		while(n > 0){
 			uint32_t sector = base + (off / sb->block_size);

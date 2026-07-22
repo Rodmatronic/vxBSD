@@ -1,3 +1,8 @@
+#ifndef _ERRNO_H
+#define _ERRNO_H
+
+#include <kernel/err.h>
+
 #define EPERM            1
 #define ENOENT           2
 #define ESRCH            3
@@ -133,3 +138,4 @@
 #define ERFKILL         132
 #define EHWPOISON       133
 
+#endif

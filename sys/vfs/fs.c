@@ -38,6 +38,8 @@ void readsb(int dev, struct superblock *sb){
 
 void bzero(int dev, int bno){
 	struct superblock *sb = get_superblock(dev);
+	if (IS_ERR(sb))
+		return;
 	sb->ops->bzero(dev, bno);
 }
 
@@ -46,12 +48,16 @@ void bzero(int dev, int bno){
 // Allocate a zeroed disk block.
 uint32_t balloc(uint32_t dev){
 	struct superblock *sb = get_superblock(dev);
+	if (IS_ERR(sb))
+		return PTR_ERR(sb);
 	return sb->ops->balloc(dev);
 }
 
 // Free a disk block.
 void bfree(int dev, uint32_t b){
 	struct superblock *sb = get_superblock(dev);
+	if (IS_ERR(sb))
+		return;
 	sb->ops->bfree(dev, b);
 }
 
@@ -129,6 +135,8 @@ void bfree(int dev, uint32_t b){
 // Returns an unlocked but allocated and referenced inode.
 struct inode* ialloc(uint32_t dev, short type){
 	struct superblock *sb = get_superblock(dev);
+	if (IS_ERR(sb))
+		return NULL;
 	return sb->ops->ialloc(dev, type);
 }
 
@@ -136,6 +144,8 @@ struct inode* ialloc(uint32_t dev, short type){
 // Reads the inode from disk if necessary.
 void ilock(struct inode *ip){
 	struct superblock *sb = get_superblock(ip->mount);
+	if (IS_ERR(sb))
+		return;
 	sb->ops->ilock(ip);
 }
 
@@ -145,6 +155,8 @@ void ilock(struct inode *ip){
 // Caller must hold ip->lock.
 void iupdate(struct inode *ip){
 	struct superblock *sb = get_superblock(ip->mount);
+	if (IS_ERR(sb))
+		return;
 	sb->ops->iupdate(ip);
 }
 
@@ -152,6 +164,8 @@ void iupdate(struct inode *ip){
 // Caller must hold ip->lock.
 int readi(struct inode *ip, char *src, uint32_t off, uint32_t n){
 	struct superblock *sb = get_superblock(ip->mount);
+	if (IS_ERR(sb))
+		return PTR_ERR(sb);
 	return sb->ops->readi(ip, src, off, n);
 }
 
@@ -159,6 +173,8 @@ int readi(struct inode *ip, char *src, uint32_t off, uint32_t n){
 // Caller must hold ip->lock.
 int writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 	struct superblock *sb = get_superblock(ip->mount);
+	if (IS_ERR(sb))
+		return PTR_ERR(sb);
 	return sb->ops->writei(ip, src, off, n);
 }
 
@@ -166,6 +182,8 @@ int writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 // If found, set *poff to byte offset of entry.
 struct inode* dirlookup(struct inode *dp, char *name, uint32_t *poff){
 	struct superblock *sb = get_superblock(dp->mount);
+	if (IS_ERR(sb))
+		return NULL;
 	return sb->ops->dirlookup(dp, name, poff);
 }
 
@@ -176,6 +194,8 @@ struct inode* dirlookup(struct inode *dp, char *name, uint32_t *poff){
 // not an open file or current directory).
 void itrunc(struct inode *ip){
 	struct superblock *sb = get_superblock(ip->mount);
+	if (IS_ERR(sb))
+		return;
 	sb->ops->itrunc(ip);
 }
 
@@ -275,6 +295,8 @@ void iunlockput(struct inode *ip){
 // If there is no such block, bmap allocates one.
 uint32_t bmap(struct inode *ip, uint32_t bn){
 	struct superblock *sb = get_superblock(ip->mount);
+	if (IS_ERR(sb))
+		return PTR_ERR(sb);
 	return sb->ops->bmap(ip, bn);
 }
 
@@ -301,6 +323,8 @@ int namecmp(const char *s, const char *t){
 // Write a new directory entry (name, inum) into the directory dp.
 int dirlink(struct inode *dp, char *name, uint32_t inum){
 	struct superblock *sb = get_superblock(dp->mount);
+	if (IS_ERR(sb))
+		return PTR_ERR(sb);
 	return sb->ops->dirlink(dp, name, inum);
 }
 

@@ -9,9 +9,9 @@
 
 struct buf {
   int flags;
-  unsigned int dev; // device we are on
   unsigned int blockno;
   struct sleeplock lock;
+  unsigned int mount; // device we are on
   unsigned int refcnt;
   struct buf *prev; // LRU cache list
   struct buf *next;

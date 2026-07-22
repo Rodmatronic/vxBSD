@@ -320,6 +320,8 @@ int sys_mknod(char * path, int mode, int dev){
 
 	if ((mode & S_IFMT) == S_IFBLK){
 		sb = get_superblock(ip->mount);
+		if (IS_ERR(sb))
+			return PTR_ERR(sb);
 		ip->size = sb->fs_size * sb->block_size;
 	}
 
@@ -1961,6 +1963,8 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	memset(&stxbuf, 0, sizeof(stxbuf));
 
 	sb = get_superblock(ip->mount);
+	if (IS_ERR(sb))
+		return PTR_ERR(sb);
 	stxbuf.stx_mask = mask;
 	stxbuf.stx_blksize = sb->block_size;
 	stxbuf.stx_nlink = st.st_nlink;
@@ -1969,7 +1973,7 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	stxbuf.stx_mode = st.st_mode;
 	stxbuf.stx_ino = st.st_ino;
 	stxbuf.stx_size = st.st_size;
-	stxbuf.stx_blocks = (st.st_size + sb->block_size -1) / sb->block_size;
+	stxbuf.stx_blocks = (st.st_size + 512) / 512; // required to be in 512-byte blocks
 	stxbuf.stx_ctime.tv_sec = st.st_atime;
 	stxbuf.stx_ctime.tv_nsec = 0;
 	stxbuf.stx_mtime.tv_sec = st.st_mtime;

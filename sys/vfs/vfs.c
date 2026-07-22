@@ -99,7 +99,7 @@ struct superblock * get_superblock(int dev){
 		if(mounts[i].dev == dev)
 			return &mounts[i].sb;
 	}
-	panic("getsb: unknown filesystem device");
+	return ERR_PTR(-ENXIO);
 }
 
 int mount(int dev, char * src, char * dest, char * type, char * flags, struct superblock *sb){

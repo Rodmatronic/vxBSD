@@ -13,8 +13,10 @@
 
 int ramdisk_block_read(int minor, struct buf *b){
 	struct superblock * sb;
-	sb = get_superblock(b->dev);
 
+	sb = get_superblock(b->mount);
+	if (IS_ERR(sb))
+		return PTR_ERR(sb);
 	if(!holdingsleep(&b->lock))
 		panic("ramdisk read: buf not locked");
 	if((b->flags & (B_VALID|B_DIRTY)) == B_VALID)
@@ -37,8 +39,10 @@ int ramdisk_block_read(int minor, struct buf *b){
 
 int ramdisk_block_write(int minor, struct buf *b){ // not implemented (yet)
 	struct superblock * sb;
-	sb = get_superblock(b->dev);
 
+	sb = get_superblock(b->mount);
+	if (IS_ERR(sb))
+		return PTR_ERR(sb);
 	if(!holdingsleep(&b->lock))
 		panic("ramdisk write: buf not locked");
 	if((b->flags & (B_VALID|B_DIRTY)) == B_VALID)

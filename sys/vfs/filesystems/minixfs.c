@@ -25,11 +25,15 @@ void minix_bzero(int dev, int bno){
 uint32_t minix_balloc(uint32_t dev){
 	int b, bi, m;
 	struct buf *bp;
-	struct superblock *sb = get_superblock(dev);
-	struct minix_sb_info *info = MINIX_SB(sb);
+	struct superblock *sb;
+	struct minix_sb_info *info;
 
+	sb = get_superblock(dev);
+	if (IS_ERR(sb))
+		return PTR_ERR(sb);
+	info = MINIX_SB(sb);
 	bp = 0;
-	for (b = 0; b < (info->s_max_size / MINIX_BSIZE); b += MINIX_BPB){
+	for (b = 0; b < (info->s_nzones - info->s_firstdatazone); b += MINIX_BPB){
 		bp = buffer_read(dev, MINIX_BBLOCK(b, sb));
 		for (bi = 0; bi < MINIX_BPB && b + bi < (info->s_max_size / MINIX_BSIZE); bi++){
 			m = 1 << (bi % 8);
@@ -43,14 +47,18 @@ uint32_t minix_balloc(uint32_t dev){
 		}
 		buffer_release(bp);
 	}
+	// no more space, should eventually return -ENOSPC in the future
 	panic("balloc: out of blocks");
 }
 
 void minix_bfree(int dev, uint32_t b){
 	struct buf *bp;
-	struct superblock *sb = get_superblock(dev);
+	struct superblock *sb;
 	int bi, m;
 
+	sb = get_superblock(dev);
+	if (IS_ERR(sb))
+		return;
 	bp = buffer_read(dev, MINIX_BBLOCK(b, sb));
 	bi = b % MINIX_BPB;
 	m = 1 << (bi % 8);
@@ -67,6 +75,8 @@ void minix_ilock(struct inode *ip){
 	struct superblock *sb;
 
 	sb = get_superblock(ip->mount);
+	if (IS_ERR(sb))
+		return;
 
 	if (ip == 0 || ip->ref < 1)
 		panic("invalid inode reference in xv6fs ilock!");
@@ -102,6 +112,8 @@ void minix_iupdate(struct inode *ip){
 	struct superblock *sb;
 
 	sb = get_superblock(ip->mount);
+	if (IS_ERR(sb))
+		return;
 
 	bp = buffer_read(ip->mount, MINIX_IBLOCK(ip->inum, sb));
 	dip = (struct minix_dinode*)bp->data + (ip->inum - 1) % MINIX_IPB;
@@ -246,8 +258,12 @@ struct inode* minix_dirlookup(struct inode *dp, char *name, uint32_t *poff){
 struct inode* minix_ialloc(uint32_t dev, short type){
 	int inum;
 	struct buf *bp;
-	struct superblock * sb = get_superblock(dev);
+	struct superblock * sb;
 	struct minix_dinode *dip;
+
+	sb = get_superblock(dev);
+	if (IS_ERR(sb))
+		return NULL;
 
 	for (inum = 1; inum < MINIX_SB(sb)->s_ninodes; inum++){
 		bp = buffer_read(dev, MINIX_IBLOCK(inum, sb));
@@ -316,7 +332,11 @@ int minix_dirlink(struct inode *dp, char *name, uint32_t inum){
     int off;
     struct minix_dirent de;
     struct inode *ip;
-    struct superblock *sb = get_superblock(dp->mount);
+    struct superblock *sb;
+
+    sb = get_superblock(dp->mount);
+    if (IS_ERR(sb))
+        return PTR_ERR(sb);
 
     // Check that name is not present.
     if ((ip = sb->ops->dirlookup(dp, name, 0)) != 0){

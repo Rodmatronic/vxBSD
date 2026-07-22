@@ -89,7 +89,7 @@ static struct buf* buffer_get(uint32_t dev, uint32_t blockno) {
 
 	// Is the block already cached?
 	for(b = bcache.head.next; b != &bcache.head; b = b->next){
-		if(b->dev == dev && b->blockno == blockno){
+		if(b->mount == dev && b->blockno == blockno){
 			b->refcnt++;
 			release(&bcache.lock);
 			acquiresleep(&b->lock);
@@ -102,7 +102,7 @@ static struct buf* buffer_get(uint32_t dev, uint32_t blockno) {
 	// because log.c has modified it but not yet committed it.
 	for(b = bcache.head.prev; b != &bcache.head; b = b->prev){
 		if(b->refcnt == 0 && (b->flags & B_DIRTY) == 0) {
-			b->dev = dev;
+			b->mount = dev;
 			b->blockno = blockno;
 			b->flags = 0;
 			b->refcnt = 1;
@@ -122,7 +122,7 @@ struct buf* buffer_read(uint32_t dev, uint32_t blockno){
 	b = buffer_get(dev, blockno);
 	if((b->flags & B_VALID) == 0) {
 		if (major >= NDEV || device_block_table[major].read == 0)
-			panic("Cannot read from (%d,%d): No driver", MAJOR(b->dev), MINOR(b->dev));
+			panic("Cannot read from (%d,%d): No driver", MAJOR(b->mount), MINOR(b->mount));
 		device_block_table[major].read(MINOR(dev), b);
 	}
 	return b;
@@ -130,13 +130,13 @@ struct buf* buffer_read(uint32_t dev, uint32_t blockno){
 
 // Write b's contents to disk.	Must be locked.
 void buffer_write(struct buf *b){
-	int major = MAJOR(b->dev);
+	int major = MAJOR(b->mount);
 	if(!holdingsleep(&b->lock))
 		panic("buffer_write");
 	b->flags |= B_DIRTY;
 	if (major >= NDEV || device_block_table[major].write == 0)
-		panic("Cannot write to (%d,%d): No driver", MAJOR(b->dev), MINOR(b->dev));
-	device_block_table[major].write(MINOR(b->dev), b);
+		panic("Cannot write to (%d,%d): No driver", MAJOR(b->mount), MINOR(b->mount));
+	device_block_table[major].write(MINOR(b->mount), b);
 	b->flags &= ~B_DIRTY;
 	b->flags |= B_VALID;
 }
