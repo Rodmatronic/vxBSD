@@ -6,6 +6,8 @@
 #include <kernel/proc.h>
 #include <kernel/file.h>
 #include <kernel/stat.h>
+#include <kernel/errno.h>
+#include <driver/uart.h>
 #include <driver/screen.h>
 
 int oct2bin(unsigned char *str, int size) {
@@ -75,6 +77,29 @@ int writeable(struct inode *ip){
         if (p->groups[i] == ip->gid) // does our group have access?
             return (ip->mode & S_IWGRP) != 0;
     return ((ip->mode & S_IWOTH) != 0); // not owner, can we write?
+}
+
+int num_to_uart(uint16_t num){
+	switch (num){
+		case 1:
+			return COM1;
+		case 2:
+			return COM2;
+		case 3:
+			return COM3;
+		case 4:
+			return COM4;
+		case 5:
+			return COM5;
+		case 6:
+			return COM6;
+		case 7:
+			return COM7;
+		case 8:
+			return COM8;
+		default:
+			return -ENODEV;
+	}
 }
 
 // TODO: Add me!

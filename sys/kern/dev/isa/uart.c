@@ -7,9 +7,9 @@
 #include <kernel/x86.h>
 #include <driver/uart.h>
 #include <kernel/errno.h>
+#include <version.h>
 
-int uart_debug = 0;
-int highest_uart = 0;
+static uint32_t com_ports[] = { COM1, COM2, COM3, COM4, COM5, COM6, COM7, COM8 };
 
 int uart_exists(int uart){
 	// Turn off the FIFO
@@ -24,73 +24,35 @@ int uart_exists(int uart){
 	outb(uart+1, 0x01);	// Enable receive interrupts.
 
 	// If status is 0xFF, no serial port.
-	if(inb(uart+5) == 0xFF) {
-		return -1;
-	}
+	if(inb(uart+5) == 0xFF)
+		return PROBE_FAILED;
 
 	// Acknowledge pre-existing interrupt conditions;
 	// enable interrupts.
 	inb(uart+2);
 	inb(uart+0);
 
-	return 0;
+	for (int c = 0; c < strlen(KERN_OSRELEASE); c++)
+		outb(uart+0, KERN_OSRELEASE[c]);
+	outb(uart+0, '\r');
+	outb(uart+0, '\n');
+
+	return PROBE_OK;
 }
 
-int uart_probe(void){
-	int i;
-
-	for (i = 1; i < 8; i++){
-		if (uart_exists(COM1))
-			highest_uart = COM1;
-		else if (uart_exists(COM2))
-			highest_uart = COM2;
-		else if (uart_exists(COM3))
-			highest_uart = COM3;
-		else if (uart_exists(COM4))
-			highest_uart = COM4;
-		else if (uart_exists(COM5))
-			highest_uart = COM5;
-		else if (uart_exists(COM6))
-			highest_uart = COM6;
-		else if (uart_exists(COM7))
-			highest_uart = COM7;
-		else if (uart_exists(COM8))
-			highest_uart = COM8;
-	}
-
-
-	pic_enable(IRQ_COM2_4);
-	pic_enable(IRQ_COM1_3);
-	return 0;
+int uart_probe(int minor){
+	if (minor >= 8)
+		return PROBE_FAILED;
+	if (uart_exists(com_ports[minor]) != PROBE_OK)
+		return PROBE_FAILED;
+	return PROBE_OK;
 }
 
-int num_to_uart(uint16_t num){
-	switch (num){
-		case 1:
-			return COM1;
-		case 2:
-			return COM2;
-		case 3:
-			return COM3;
-		case 4:
-			return COM4;
-		case 5:
-			return COM5;
-		case 6:
-			return COM6;
-		case 7:
-			return COM7;
-		case 8:
-			return COM8;
-		default:
-			return -ENODEV;
-	}
-}
-
-void uart_extra(void){
-	if (!highest_uart)
-		return;
-	printf(" <0x%x to 0x%x> @ %d baud", COM1, highest_uart, BAUD);
+void uart_attach(int minor){
+	if (minor == 0)
+		register_irq(IRQ_COM1);
+	else if (minor == 1)
+		register_irq(IRQ_COM2);
 }
 
 void uart_putc(int COM, int c){

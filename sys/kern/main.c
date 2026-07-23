@@ -35,7 +35,6 @@ int main(uint32_t addr){
 	time_init();	// Set up unix date&time
 	segment_init();	// Segment descriptors
 
-	printf("checking devices and configuration...\n");
 	autoconf(); // Setup kernel config
 	module_scan_init(); // Load all modules
 

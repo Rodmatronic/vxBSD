@@ -1,5 +1,5 @@
-#ifndef __PS2_MOUSE_H_
-#define __PS2_MOUSE_H_
+#ifndef _PS2_H_
+#define _PS2_H_
 
 #define MOUSE_CMD_RESET     0xFF
 #define MOUSE_CMD_RESEND    0xFE
@@ -13,7 +13,7 @@
 #define MOUSE_CMD_RESOLUTION    0xE8
 #define MOUSE_ACKNOWLEDGE   0xFA
 #define PS2_CMD_PORT    0x64    // read/write PS/2 command register
-#define MOUSE_DATA_PORT 0x60    // PS/2 data port register see https://wiki.osdev.org/%228042%22_PS/2_Controller
+#define PS2_DATA_PORT 0x60    // PS/2 data port register see https://wiki.osdev.org/%228042%22_PS/2_Controller
 
 #define MOUSE_ID_STANDARD   0x00
 #define MOUSE_ID_INTELLIMOUSE 0x03

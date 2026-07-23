@@ -96,7 +96,7 @@ void trap(struct trapframe *tf){
 	}
 
 	switch(tf->trapno){
-	case T_IRQ0 + IRQ_TIMER:	// Timer increment
+	case T_IRQ0 + IRQ_PIT: // Timer increment
 		// Up the timer
 		acquire(&tickslock);
 		ticks++;
@@ -121,15 +121,15 @@ void trap(struct trapframe *tf){
 		// Bochs generates spurious IDE1 interrupts.
 		break;
 	case T_IRQ0 + IRQ_KBD:
-		kbd_interrupt(0);
+		pckbd_interrupt(0);
 		break;
 	case T_IRQ0 + IRQ_MOUSE:
-		ps2_mouse_interrupt();
+		pcmouse_interrupt();
 		break;
-	case T_IRQ0 + IRQ_COM2_4:
-		//uart_interrupt_2_4();
+	case T_IRQ0 + IRQ_COM2:
+		//uart_interrupt_2();
 		break;
-	case T_IRQ0 + IRQ_COM1_3:
+	case T_IRQ0 + IRQ_COM1:
 		//uart_interrupt_1_3();
 		break;
 	case T_IRQ0 + 7:

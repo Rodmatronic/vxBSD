@@ -13,7 +13,7 @@ struct kernel_config config = {
     .ctrlaltdel         = 1,        // this indicates wether you can reboot with ctrl-alt-del:
                                     // the default is yes
     .debug_port         = COM1,
-    .diagnostic         = false,    // export diagnostic data over serial
+    .diagnostic         = true,     // export diagnostic data over serial
     .domainname         = "domainname",
     .init               = "/sbin/init",
 //  .initrd_phys_start

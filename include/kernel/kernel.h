@@ -10,6 +10,9 @@
 #define NELEM(x) (sizeof(x)/sizeof((x)[0])) // number of elements in fixed-size array
 #define min(a, b) ((a) < (b) ? (a) : (b))
 
+#define PROBE_OK 0
+#define PROBE_FAILED 1
+
 struct buf;
 struct context;
 struct file;
@@ -65,8 +68,8 @@ void		console_interrupt(int(*)(void));
 int		sprintf(char *buf, const char *fmt, ...);
 
 // cpu.c
-int         cpu_probe(void);
-void        cpu_extra(void);
+int         cpu_probe(int minor);
+void        cpu_attach(int minor);
 
 // exec.c
 int		execve(char*, char**, char**);
@@ -115,8 +118,8 @@ int         writeable(struct inode *ip);
 // ide.c
 int		ide_block_write(int minor, struct buf *b);
 int		ide_block_read(int minor, struct buf *b);
-int		ide_probe(void);
-void    ide_extra(void);
+int		ide_probe(int minor);
+void    ide_attach(int minor);
 void		ide_interrupt(void);
 
 // kalloc.c
@@ -127,9 +130,9 @@ void		kinit2(void*, void*);
 
 // kbd.c
 extern int	mouse_enable;
-void        kbd_extra(void);
-int         kbd_probe(void);
-void		kbd_interrupt(int);
+void        pckbd_attach(int minor);
+int         pckbd_probe(int minor);
+void		pckbd_interrupt(int);
 int		getchar(void);
 
 // lapic.c
@@ -143,13 +146,13 @@ int			minix_read_super(int dev, struct superblock *sb);
 int         do_mmap(struct file * file, uint32_t addr, uint32_t length, uint32_t prot, uint32_t flags, uint32_t pgoffset);
 int         do_munmap(uint32_t addr, uint32_t size);
 
-// ps2_mouse.c
+// pcmouse.c
 extern int  sigio_rec;
-void        ps2_mouse_extra(void);
-int         ps2_mouse_probe(void);
-void        ps2_mouse_interrupt(void);
-int         ps2_mouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off);
-int         ps2_mouse_write(int minor, struct inode *ip, char *src, int n, uint32_t off);
+void        pcmouse_attach(int minor);
+int         pcmouse_probe(int minor);
+void        pcmouse_interrupt(void);
+int         pcmouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off);
+int         pcmouse_write(int minor, struct inode *ip, char *src, int n, uint32_t off);
 
 
 // multiboot.c
@@ -167,13 +170,13 @@ void		panic(char *fmt, ...) __attribute__((noreturn));
 extern int	panicked;
 
 // pci.c
-int			pci_probe(void);
-void        pci_extra(void);
+int			pci_probe(int num);
+void        pci_attach(int minor);
 
 // picirq.c
 void		pic_enable(int);
-int         pic_probe(void);
-void        pic_extra(void);
+int         pic_probe(int minor);
+void        pic_attach(int minor);
 
 // pipe.c
 int         pipe_alloc(struct file**, struct file**);
@@ -284,11 +287,12 @@ void		time_init(void);
 extern time_t	system_time;
 
 // timer.c
-int         attimer_probe(void);
-void        attimer_extra(void);
+int         attimer_probe(int minor);
+void        attimer_attach(int minor);
 
 // trap.c
 void		idt_init(void);
+void		register_irq(int irq);
 extern uint32_t     ticks;
 void		trap_init();
 void		tvinit(void);
@@ -313,11 +317,10 @@ void        tty_screen_set(struct tty *tty, uint32_t x, uint32_t y, uint8_t c, u
 void        tty_sgr(struct tty *, int);
 
 // uart.c
-extern int	uart_debug;
 int         num_to_uart(uint16_t num);
-void        uart_extra(void);
+void        uart_attach(int minor);
 void		uart_interrupt(void);
-int         uart_probe(void);
+int         uart_probe(int minor);
 void		uart_putc(int, int);
 
 // ustar.c

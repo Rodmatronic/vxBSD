@@ -10,9 +10,9 @@
 #include <kernel/proc.h>
 #include <kernel/file.h>
 #include <kernel/fcntl.h>
-#include <driver/ps2_mouse.h>
+#include <driver/ps2.h>
 
-struct spinlock ps2_mouse_lock;
+struct spinlock pcmouse_lock;
 int ps2_data_ready = 0;
 uint8_t ps2_packet[4];
 int sigio_rec = 0;
@@ -43,15 +43,15 @@ void mouse_write(uint8_t data) {
     outb(PS2_CMD_PORT, 0xD4);
     mouse_wait(1);
     // finally write data to port
-    outb(MOUSE_DATA_PORT, data);
+    outb(PS2_DATA_PORT, data);
 }
 
 uint8_t mouse_read() {
     mouse_wait(0);
-    return inb(MOUSE_DATA_PORT);
+    return inb(PS2_DATA_PORT);
 }
 
-void ps2_mouse_interrupt(void){
+void pcmouse_interrupt(void){
     static uint8_t mouse_cycle = 0;
     uint8_t data = mouse_read();
 
@@ -87,67 +87,73 @@ void set_mouse_rate(uint8_t rate) {
     }
 }
 
-int ps2_mouse_probe(void){
-    mouse_wait(1);
-    outb(PS2_CMD_PORT, 0xA8);  // Enable mouse device
-    outb(PS2_CMD_PORT, 0x20);  // Read controller config
-
-    uint8_t status = inb(MOUSE_DATA_PORT);
-    status |= 0x02;            // Enable IRQ12 (mouse)
-    status |= 0x01;            // Enable IRQ1 (keyboard) - CRITICAL!
-    status &= ~0x20;           // Disable mouse clock disable
-
-    mouse_wait(1);
-    outb(PS2_CMD_PORT, 0x60);  // Write controller config
-    mouse_wait(1);
-    outb(MOUSE_DATA_PORT, status);
-
-    mouse_write(MOUSE_CMD_SET_DEFAULTS);
-    mouse_read();  // ACK
-
-    // would support intellimouse, but breaks the rate right now.
-    //set_mouse_rate(200);
-    //set_mouse_rate(100);
-    //set_mouse_rate(80);
-    set_mouse_rate(10);
-    mouse_write(0xF2);  // device ID
-    mouse_read();   // ACK
-    mouse_read();
-    mouse_packet_size = 3;
-
-    mouse_write(MOUSE_CMD_ENABLE_PACKET_STREAMING);
-    mouse_read();  // ACK
-    pic_enable(IRQ_MOUSE);
-    return 0;
+int pcmouse_probe(int minor){
+	if (minor != 0)
+		return PROBE_FAILED;
+	outb(PS2_CMD_PORT, 0xAA); // ps/2 self test command
+	if (inb(PS2_DATA_PORT) == 0x55)
+		return PROBE_OK;
+	return PROBE_FAILED;
 }
 
-void ps2_mouse_extra(void){
-    printf(" @ IRQ %d", IRQ_MOUSE);
+void pcmouse_attach(int minor){
+	mouse_wait(1);
+	outb(PS2_CMD_PORT, 0xA8);  // Enable mouse device
+
+	mouse_wait(1);
+	outb(PS2_CMD_PORT, 0x20);  // Read controller config
+
+	uint8_t status = inb(PS2_DATA_PORT);
+	status |= 0x02;            // Enable IRQ12 (mouse)
+	status |= 0x01;            // Enable IRQ1 (keyboard) - CRITICAL!
+	status &= ~0x20;           // Disable mouse clock disable
+
+	mouse_wait(1);
+	outb(PS2_CMD_PORT, 0x60);  // Write controller config
+	mouse_wait(1);
+	outb(PS2_DATA_PORT, status);
+
+	mouse_write(MOUSE_CMD_SET_DEFAULTS);
+	mouse_read();  // ACK
+
+	// would support intellimouse, but breaks the rate right now.
+	//set_mouse_rate(200);
+	//set_mouse_rate(100);
+	//set_mouse_rate(80);
+	set_mouse_rate(10);
+	mouse_write(0xF2);  // device ID
+	mouse_read();   // ACK
+	mouse_read();
+	mouse_packet_size = 3;
+
+	mouse_write(MOUSE_CMD_ENABLE_PACKET_STREAMING);
+	mouse_read();  // ACK
+	register_irq(IRQ_MOUSE);
 }
 
-int ps2_mouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+int pcmouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
     switch (minor){
         case 0:
-            acquire(&ps2_mouse_lock);
+            acquire(&pcmouse_lock);
             while (!ps2_data_ready) {
                 if (ip->flags & O_NONBLOCK){
-                    release(&ps2_mouse_lock);
+                    release(&pcmouse_lock);
                     return -EWOULDBLOCK;
                 } else {
-                    sleep(&ps2_data_ready, &ps2_mouse_lock);    // block until IRQ fires
+                    sleep(&ps2_data_ready, &pcmouse_lock);    // block until IRQ fires
                 }
             }
             int copy_n = min(n, mouse_packet_size);
             memmove(dst, (void*)ps2_packet, copy_n);
             ps2_data_ready = 0;
-            release(&ps2_mouse_lock);
+            release(&pcmouse_lock);
             return copy_n;
         default:
             return 0;
     }
 }
 
-int ps2_mouse_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
+int pcmouse_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
     switch (minor){
         case 0:
         default:

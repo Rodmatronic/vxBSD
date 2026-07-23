@@ -145,7 +145,7 @@ struct kbkeycode {
 
 #define KDSIGACCEPT     0x4B4E  /* accept kbd generated signals */
 
-struct kbd_repeat {
+struct pckbd_repeat {
         int delay;      /* in msec; <= 0: don't change */
         int period;     /* in msec; <= 0: don't change */
                         /* earlier this field was misnamed "rate" */

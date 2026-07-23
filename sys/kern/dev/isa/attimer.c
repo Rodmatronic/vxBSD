@@ -14,15 +14,16 @@
 // (TIMER_FREQ/freq) is the appropriate count
 // to generate a frequency of freq Hz.
 
-int attimer_probe(void){
+int attimer_probe(int minor){
+	if (minor != 0)
+		return PROBE_FAILED;
+	return PROBE_OK; // do we really need to check?
+}
+
+void attimer_attach(int minor){
 	// Interrupt 100 times/sec.
 	outb(TIMER_MODE, TIMER_SEL0 | TIMER_RATEGEN | TIMER_16BIT);
 	outb(IO_TIMER1, TIMER_DIV(100) % 256);
 	outb(IO_TIMER1, TIMER_DIV(100) / 256);
-	pic_enable(IRQ_TIMER);
-	return 0;
-}
-
-void attimer_extra(void){
-	printf(" @ IRQ %d", IRQ_TIMER);
+	register_irq(IRQ_PIT);
 }

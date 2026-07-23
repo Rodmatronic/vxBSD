@@ -2,33 +2,36 @@
 #include <kernel/x86.h>
 #include <kernel/kernel.h>
 #include <driver/kbd.h>
+#include <driver/ps2.h>
 #include <kernel/traps.h>
-#include <kernel/tty.h>
 #include <driver/driver.h>
 
-int kbd_probe(void);
-void kbd_interrupt(int dev);
+void pckbd_interrupt(int dev);
 
-void kbd_drain(){
-	while (inb(0x64) & 0x01) { // While output buffer full
-		inb(0x60); // Read and discard
+void pckbd_drain(){
+	while (inb(PS2_CMD_PORT) & 0x01) { // While output buffer full
+		inb(PS2_DATA_PORT); // Read and discard
 	}
 }
 
-int kbd_probe(void){
-	kbd_drain();
-	pic_enable(IRQ_KBD);
-	return 0;
+int pckbd_probe(int minor){
+	if (minor != 0)
+		return PROBE_FAILED;
+	outb(PS2_CMD_PORT, 0xAA); // ps/2 self test command
+	if (inb(PS2_DATA_PORT) == 0x55)
+		return PROBE_OK;
+	return PROBE_FAILED;
 }
 
-void kbd_extra(void){
-	printf(" @ IRQ %d", IRQ_KBD);
+void pckbd_attach(int minor){
+	pckbd_drain();
+	register_irq(IRQ_KBD);
 }
 
 int getchar(void){
 	unsigned char stat, data;
 
-	kbd_drain();
+	pckbd_drain();
 	for (;;){
 		stat = inb(0x64);
 		if ((stat & 0x01) != 0){
@@ -56,10 +59,10 @@ int keyboard_getc(void){
 	if (is_mouse_data())
 		return -1;
 
-	st = inb(KBSTATP);
+	st = inb(PS2_CMD_PORT);
 	if ((st & KBS_DIB) == 0)
 		return -1;
-	data = inb(KBDATAP);
+	data = inb(PS2_DATA_PORT);
 
 	if (data == 0xE0){
 		shift |= E0ESC;
@@ -100,6 +103,6 @@ int keyboard_getc(void){
 
 extern void tty_interrupt(int (*getc)(void));
 
-void kbd_interrupt(int dev){
+void pckbd_interrupt(int dev){
 	tty_interrupt(keyboard_getc);
 }

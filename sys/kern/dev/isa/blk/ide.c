@@ -57,34 +57,45 @@ static int idewait(int checkerr){
 	return 0;
 }
 
-int ide_probe(void){
+int ide_probe(int minor){
+	int r;
+
+	if ((r = inb(0x1F7)) == IDE_FBUS)
+		return PROBE_FAILED; // cant have PIO if floating
+
 	initlock(&idelock, "ide");
-	pic_enable(IRQ_IDE);
 
-	// Explicitly select drive 0
-	outb(0x1f6, 0xe0 | (0<<4));	// Select drive 0, LBA mode
-	if (idewait(0)){	// Wait for drive 0 to be ready
-		havedisk0 = 0;	// disk not there
-	} else {
-		havedisk0 = 1;
+	if (minor == 0){
+		// Explicitly select drive 0
+		outb(0x1f6, 0xe0 | (0<<4));	// Select drive 0, LBA mode
+		if (idewait(0)){	// Wait for drive 0 to be ready
+			havedisk0 = 0;	// disk not there
+			return PROBE_FAILED;
+		} else {
+			havedisk0 = 1;
+			return PROBE_OK;
+		}
 	}
 
-	// Check if disk 1 is present
-	outb(0x1f6, 0xe0 | (1<<4));	// Select drive 1
-	if (idewait(0) == 0){
-		havedisk1 = 1;
+	if (minor == 1){
+		// Check if disk 1 is present
+		outb(0x1f6, 0xe0 | (1<<4));	// Select drive 1
+		if (idewait(0) == 0){
+			havedisk1 = 1;
+			return PROBE_OK;
+		}
+		// Switch back to disk 0
+		outb(0x1f6, 0xe0 | (0<<4));
+		return PROBE_FAILED;
 	}
-	// Switch back to disk 0
-	outb(0x1f6, 0xe0 | (0<<4));
-
-	if (havedisk0 == 0 && havedisk1 == 0){
-		return -1;	// no IDE disks
-	}
-	return 0;
+	return PROBE_FAILED;
 }
 
-void ide_extra(void){
-	printf(" <disk 0 %s, disk 1 %s>", havedisk0 ? "available" : "not present", havedisk1 ? "available" : "not present");
+void ide_attach(int minor){
+	if (minor == 0)
+		register_irq(IRQ_IDE);
+	if (minor == 1)
+		register_irq(IRQ_IDE2);
 }
 
 // Start the request for b. Caller must hold idelock.

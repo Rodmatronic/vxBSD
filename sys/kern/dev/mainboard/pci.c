@@ -1,3 +1,6 @@
+// based on the xv6 PCI driver by Anmol Vatsa <anvatsa@cs.utah.edu>
+// TODO: most of this
+
 #include <driver/pci.h>
 #include <kernel/x86.h>
 #include <kernel/kernel.h>
@@ -177,13 +180,13 @@ static int pci_enumerate_bus(struct pci_bus *bus) {
 	return totaldev;
 }
 
-int pci_probe(void) {
+int pci_probe(int minor) {
 	static struct pci_bus root_bus;
 	memset(&root_bus, 0, sizeof(root_bus));
 	pci_enumerate_bus(&root_bus);
-	return 0;
+	return PROBE_OK;
 }
 
-void pci_extra(void){
+void pci_attach(int minor){
 	printf(" <%d devices>", totaldev);
 }
