@@ -14,7 +14,6 @@
 #define DAY	(24*HOUR)
 #define YEAR	(365*DAY)
 
-int tsc_calibrated = 1;
 time_t system_time = 0;
 
 uint8_t cmos_read(uint8_t addr){
@@ -60,7 +59,13 @@ time_t mktime(struct tm * tm){
     return res;
 }
 
-void time_init(void){
+int rtc_probe(int minor){
+    if (minor != 0)
+        return PROBE_FAILED;
+    return PROBE_OK;
+}
+
+void rtc_attach(int minor){
     int full_year;
     struct tm time;
     unsigned char century_register = 0x32;

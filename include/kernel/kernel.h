@@ -26,10 +26,8 @@ struct sleeplock;
 struct stat;
 struct superblock;
 struct multiboot_tag_framebuffer;
-extern int tsc_calibrated;
 extern uint32_t PHYSTOP;
 extern uint32_t real_framebuffer_address;
-extern uint32_t total_mem;  // total amount of memory in bytes
 
 // ansi.c
 void        enable_cursor(void);
@@ -156,6 +154,7 @@ int         pcmouse_write(int minor, struct inode *ip, char *src, int n, uint32_
 
 
 // multiboot.c
+extern unsigned int mbi_addr;
 extern char	cmdline[256];
 void		multiboot_init(unsigned long);
 void		set_memlimit(void);
@@ -280,10 +279,11 @@ int         fetchint(uint32_t, int*);
 int         fetchstr(uint32_t, char**);
 void        syscall(void);
 
-// time.c
+// rtc.c
+void		rtc_attach(int minor);
+int			rtc_probe(int minor);
 uint8_t		cmos_read(uint8_t);
 time_t		epoch_mktime(void);
-void		time_init(void);
 extern time_t	system_time;
 
 // timer.c
@@ -328,7 +328,7 @@ int         ustar_read_super(int dev, struct superblock *sb);
 
 // vesa.c
 void        put_pixel(uint32_t x, uint32_t y, uint32_t color);
-void        screen_init(struct multiboot_tag_framebuffer *);
+void        screen_init(void);
 void        vesa_scroll_up(uint16_t lines);
 void        vesa_clear_screen(uint32_t bg);
 void        vesa_putc(uint16_t x, uint16_t y, unsigned char c, uint32_t fg,

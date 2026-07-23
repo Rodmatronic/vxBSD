@@ -31,7 +31,6 @@ void tsc_init(void){
 	while(!(inb(0x61) & 0x20));
 	tsc_end = rdtsc();
 	tsc_freq_hz = (tsc_end - tsc_start) * 100;
-	tsc_calibrated = 0;
 
 	tsc_offset = rdtsc();
 

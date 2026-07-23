@@ -13,6 +13,7 @@ struct module modules[] = {
     //{"mainboard", ARCH_GENERIC, pci_probe, pci_attach, "pci"},
     {"isa", ARCH_I386, pic_probe, pic_attach, "pic"},
     {"isa", ARCH_I386, attimer_probe, attimer_attach, "attimer"},
+    {"isa", ARCH_I386, rtc_probe, rtc_attach, "rtc"},
     {"isa", ARCH_I386, uart_probe, uart_attach, "com"},
     {"isa", ARCH_I386, pckbd_probe, pckbd_attach, "pckbd"},
     {"isa", ARCH_I386, pcmouse_probe, pcmouse_attach, "pcmouse"},

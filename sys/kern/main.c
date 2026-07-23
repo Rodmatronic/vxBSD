@@ -14,25 +14,21 @@
 
 extern char end[]; // first address after kernel loaded from ELF file
 char banner[] = KERN_VERSION "\n";
-struct multiboot_tag_framebuffer *fb;
 
 // Bootstrap processor starts running C code here.
 // Allocate a real stack and switch to it, first
 // doing some setup required for memory allocator to work.
 int main(uint32_t addr){
+	mbi_addr = addr;
 	tty_init();	// done early to make kernel messages visible
-
-	multiboot_init(addr);	// Verify Multiboot2 header
+	screen_init();
+	multiboot_init(addr);	// find initrd & cmdline
 	set_memlimit();
-	fb = get_framebuffer();
-	screen_init(fb);
 	kinit1(end, P2V(8*1024*1024));	// phys page allocator
 	trap_init();	// Trap vectors
 	kvm_alloc();	// Kernel page table
-
 	printf(banner);
 	printf("real mem = %d (%dM)\n", config.total_mem, config.total_mem / 1048576 + 2);
-	time_init();	// Set up unix date&time
 	segment_init();	// Segment descriptors
 
 	autoconf(); // Setup kernel config

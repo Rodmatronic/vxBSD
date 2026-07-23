@@ -17,9 +17,13 @@ static struct multiboot_tag_framebuffer_common fb_common = { 0 };
 static void *fb;
 uint32_t real_framebuffer_address;
 
-void screen_init(struct multiboot_tag_framebuffer *tag){
+void screen_init(void){
+    struct multiboot_tag_framebuffer *tag = modget(MULTIBOOT_TAG_TYPE_FRAMEBUFFER);
+    if (!tag)
+        panic("framebuffer required!!\n");
     fb_rgb = tag->rgb;
     fb_common = tag->common;
+    real_framebuffer_address = (unsigned int)tag->common.framebuffer_addr;
     fb = (void *)(unsigned int)fb_common.framebuffer_addr;
 }
 

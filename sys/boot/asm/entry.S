@@ -78,6 +78,11 @@ entry:
 	movl	(%esi), %ecx		# total_size is first dword of MBI
 	rep movsb
 
+	# Final sanity check to see if mbi_buf is correct
+	movl	$(mbi_buf), %eax
+	testl	$7, %eax
+	jnz     bad_multiboot
+
 	# Turn on paging.
 	movl	%cr0, %eax
 	orl	$(CR0_PG|CR0_WP), %eax
@@ -97,5 +102,9 @@ entry:
 	pushl	$0
 	mov	$main, %eax
 	jmp	*%eax
+
+bad_multiboot:
+	# can't talk much here, we are screwed
+	jmp bad_multiboot
 
 .comm stack, KSTACKSIZE
