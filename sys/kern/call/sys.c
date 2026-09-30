@@ -731,18 +731,18 @@ int sys_ioctl(int fd, int req, void * arg){
 		case TIOCSPGRP:
 			tty->pgrp = *(int *)arg;
 			return 0;
-		case VT_ACTIVATE:
-			if ((int)arg == 0)
-				return change_tty((int)myproc()->tty);
-			return change_tty((int)arg);
+//		case VT_ACTIVATE:
+//			if ((int)arg == 0)
+//				return change_tty((int)myproc()->tty);
+//			return change_tty((int)arg);
 		case VT_WAITACTIVE:
 			return 0;
 		case VT_OPENQRY:
 			return 0;
-		case VT_GETMODE:
-			return tty->vc_mode;
-		case VT_SETMODE:
-			return tty->vc_mode = 1;
+//		case VT_GETMODE:
+//			return tty->vc_mode;
+//		case VT_SETMODE:
+//			return tty->vc_mode = 1;
 		case VT_GETSTATE:	// this should fill vt_stat
 			return ioctl_fill_vstat((struct vt_stat*)arg);
 		default:

@@ -101,8 +101,8 @@ int keyboard_getc(void){
 	return c;
 }
 
-extern void tty_interrupt(int (*getc)(void));
+extern void tty_interrupt(int dev, int (*getc)(void));
 
 void pckbd_interrupt(int dev){
-	tty_interrupt(keyboard_getc);
+	tty_interrupt(dev, keyboard_getc);
 }

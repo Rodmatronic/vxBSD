@@ -10,6 +10,7 @@
 #include <kernel/spinlock.h>
 #include <kernel/syscall.h>
 #include <config/config.h>
+#include <kernel/tty.h>
 
 // Interrupt descriptor table (shared by all CPUs).
 struct gatedesc idt[256];
@@ -121,7 +122,7 @@ void trap(struct trapframe *tf){
 		// Bochs generates spurious IDE1 interrupts.
 		break;
 	case T_IRQ0 + IRQ_KBD:
-		pckbd_interrupt(0);
+		pckbd_interrupt(SYSTEM_CONSOLE_TTY);
 		break;
 	case T_IRQ0 + IRQ_MOUSE:
 		pcmouse_interrupt();

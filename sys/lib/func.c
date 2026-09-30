@@ -35,22 +35,6 @@ void arch_to_name(int arch, char * string){
     }
 }
 
-void image_blit(int image[], int x, int y, uint32_t width, uint32_t height){
-    int i = 0;
-
-    if (y == -1){
-        struct tty * tty = &ttys[config.active_tty];
-        y = tty->y;
-    }
-    for (int imgy = 0; imgy < height; imgy++){
-        for (int imgx = 0; imgx < width; imgx++){
-            if (image[i] != 0x000000)
-                put_pixel(x + imgx, y + imgy, image[i]);
-            i++;
-        }
-    }
-}
-
 int readable(struct inode *ip){
     struct proc *p = myproc();
     if (p->euid == 0) // root can read

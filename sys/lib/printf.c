@@ -8,20 +8,17 @@
 int where_char = 0;
 
 void lib_putchar(int c){
-        struct tty * tty;
-        unsigned int old_bg, old_fg;
-        tty = &ttys[config.active_tty];
-        if(where_char > 0){
-                uart_putc(where_char, c);
-        } else {
-                old_fg = tty->ansi_fg;
-                old_bg = tty->ansi_bg;
-                tty->ansi_bg = config.printf_bg;        // 0x356B2C
-                tty->ansi_fg = config.printf_fg;
-                tty_putc(tty, c);
-                tty->ansi_fg = old_fg;
-                tty->ansi_bg = old_bg;
-        }
+	struct tty * tty;
+	int old_bg, old_fg;
+	tty = &ttys[config.active_tty];
+	if (where_char > 0){
+		uart_putc(where_char, c);
+	} else {
+		old_fg = tty->emul.fg, old_bg = tty->emul.bg;
+		tty->emul.bg = config.printf_bg, tty->emul.fg = config.printf_fg;
+		tty_putc(tty, c);
+		tty->emul.fg = old_fg, tty->emul.bg = old_bg;
+	}
 }
 
 /* This is the same as normal printf, but uses va_args. */

@@ -5,20 +5,14 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/file.h>
-#include <kernel/fs.h>
-#include <kernel/memlayout.h>
 #include <kernel/proc.h>
-#include <kernel/x86.h>
 #include <kernel/tty.h>
 #include <config/config.h>
 #include <kernel/errno.h>
-#include <fonts/8x16.h>
-#include <driver/screen.h>
 #include <kernel/fcntl.h>
 
-char klog_buffer[0x3FFF];
-int head = 0;
 struct tty ttys[NTTYS];
+int last_free_tty = 1;
 
 struct termios default_termios = {
 	.c_iflag = ICRNL | IXON,
@@ -49,250 +43,22 @@ struct termios default_termios = {
 };
 
 /*
- * Keypress on a tty
- */
-void tty_interrupt(int (*getc)(void)){
-	int c;
-	struct tty *tty;
-	int ttynum = config.active_tty;
-
-	if (ttynum < 0 || ttynum >= NTTYS)
-		return;
-
-	tty = &ttys[ttynum];
-	while ((c = getc()) >= 0){
-		if (c >= 0xE100 && c <= 0xE103){	// convert KBD arrows to ANSI arrows
-			char arrow_seq[3];
-			arrow_seq[0] = '\033';	// ESC
-			arrow_seq[1] = '[';
-			switch(c){
-				case 0xE100: arrow_seq[2] = 'A'; break;	// Up
-				case 0xE101: arrow_seq[2] = 'B'; break;	// Down
-				case 0xE102: arrow_seq[2] = 'D'; break;	// Left
-				case 0xE103: arrow_seq[2] = 'C'; break;	// Right
-			}
-
-			for (int i = 0; i < 3; i++){
-				if (tty->input_e - tty->input_r >= INPUT_BUF)	// buffer full
-					continue;
-				tty->input_buf[tty->input_e++ % INPUT_BUF] = arrow_seq[i];
-
-				// arrows are special guys, echo them
-				if (tty->termios.c_lflag & ECHO)
-					if (tty->attached_console)
-						tty_putc(tty, arrow_seq[i]);
-			}
-
-			if (!(tty->termios.c_lflag & ICANON) || tty->input_e == tty->input_r+INPUT_BUF){
-				tty->input_w = tty->input_e;
-				wakeup(&tty->input_r);
-			}
-			continue;
-		}
-
-		switch(c){
-		case C('U'):	// Kill line.
-			while (tty->input_e != tty->input_w && tty->input_buf[(tty->input_e-1) % INPUT_BUF] != '\n'){
-				tty->input_e--;
-				if (tty->attached_console)
-					tty_putc(tty, BACKSPACE);
-			}
-			break;
-		case C('C'):	// Interrupt (SIGINT)
-			debug("INTERRUPT: tty->pgrp %d\n", tty->pgrp);
-			if (tty->termios.c_lflag & ISIG) {
-				if (tty->pgrp > 0)
-					kill_pgrp(tty->pgrp, SIGINT);
-				if (tty->termios.c_lflag & ECHO)
-					if (tty->attached_console)
-						tty_putc(tty, c);
-				// Discard input line
-				tty->input_e = tty->input_w = tty->input_r;
-			}
-			break;
-		case C('Z'):	// Suspend (SIGTSTP)
-			debug("STOP: tty->pgrp %d\n", tty->pgrp);
-			if (tty->termios.c_lflag & ISIG) {
-				if (tty->pgrp > 0)
-					kill_pgrp(tty->pgrp, SIGTSTP);
-				if (tty->termios.c_lflag & ECHO)
-					if (tty->attached_console)
-						tty_putc(tty, c);
-				// Discard input line
-				tty->input_e = tty->input_w = tty->input_r;
-			}
-			break;
-		case C('\\'):	// Kill (SIGQUIT)
-			debug("QUIT: tty->pgrp %d\n", tty->pgrp);
-			if (tty->termios.c_lflag & ISIG) {
-				if (tty->pgrp > 0)
-					kill_pgrp(tty->pgrp, SIGQUIT);
-				if (tty->termios.c_lflag & ECHO)
-					if (tty->attached_console)
-						tty_putc(tty, c);
-				// Discard input line
-				tty->input_e = tty->input_w = tty->input_r;
-			}
-			break;
-		case C('H'): case '\x7f':	// Backspace
-			if (tty->termios.c_lflag & ICANON){
-				if (tty->input_e != tty->input_w){
-					tty->input_e--;
-					if (tty->termios.c_lflag & ECHO){
-						if ((tty->input_buf[tty->input_e % INPUT_BUF] & 0xff) < 0x20){
-							if (tty->attached_console){
-								tty_putc(tty, BACKSPACE);
-								tty_putc(tty, BACKSPACE);
-							}
-						} else {
-							if (tty->attached_console)
-								tty_putc(tty, BACKSPACE);
-						}
-					}
-				}
-			} else {
-				goto normalchar;
-				break;
-			}
-			break;
-		default:
-		normalchar:
-			if (c != 0 && tty->input_e-tty->input_r < INPUT_BUF){
-				tty->input_buf[tty->input_e++ % INPUT_BUF] = c;
-				if (tty->termios.c_lflag & ECHO)
-					if (tty->attached_console)
-						tty_putc(tty, c);
-				if (!(tty->termios.c_lflag & ICANON) || c == '\n' || c == C('D') || tty->input_e == tty->input_r+INPUT_BUF){
-					tty->input_w = tty->input_e;
-					wakeup(&tty->input_r);
-				}
-			}
-			break;
-		}
-	}
-}
-
-/*
- * Switch over the context to another virtual TTY
- */
-/*
- * TODO: finish me!
- */
-int change_tty(int num){
-	if (num > NTTYS - 1)	// very important
-		return -EINVAL;
-	if (num <= -1)
-		return -ENOTTY;
-
-	struct tty *new = &ttys[num];
-
-	vesa_clear_screen(0x000000);
-	config.active_tty = num;
-
-	int i = 0;
-	for (int y = 0; y <= SCREEN_HEIGHT; y+=FONT_HEIGHT){
-		for (int x = 0; x <= SCREEN_WIDTH; x+=FONT_WIDTH){
-			vesa_putc(x, y, new->screen_chars[i], 0xaaaaaa, 0x000000);
-			i++;
-		}
-		i--;
-	}
-	return 0;
-}
-
-// get a character from tty's screen buffer
-uint8_t tty_screen_get(struct tty *tty, uint32_t x, uint32_t y){
-	return tty->screen_chars[(y / FONT_HEIGHT) * SCREEN_COLS + (x / FONT_WIDTH)];
-}
-
-// dual-purpose: write to screen on tty and vesa
-void tty_screen_set(struct tty *tty, uint32_t x, uint32_t y, uint8_t c, uint32_t fg, uint32_t bg){
-	tty->screen_chars[(y / FONT_HEIGHT) * SCREEN_COLS + (x / FONT_WIDTH)] = c;
-	if (on_display(tty))
-		vesa_putc(x, y, c, tty->ansi_fg, tty->ansi_bg);
-}
-
-/*
- * Output to the TTY or VGA console if available.
+ * generic tty read/intr ops
  */
 void tty_putc(struct tty *tty, int c){
-	switch(c) {
-	case('\n'):	// newline
-		if (on_display(tty)){
-			tty->x = 0;
-			tty->y += FONT_HEIGHT;
-		}
-		break;
-	case('\r'):	// carriage return
-		if (on_display(tty)){
-			tty->x = 0;
-		}
-		break;
-	case(BACKSPACE):	// backspace if not handled
-		if (on_display(tty)){
-			tty->x-=FONT_WIDTH;
-			tty_screen_set(tty, tty->x, tty->y, ' ', tty->ansi_fg, tty->ansi_bg);
-		}
-		break;
-	case 0x08:	// ^H
-	case 0x7f:	// DEL
-		if (on_display(tty)){
-			if (tty->x != 0)
-				tty->x-=FONT_WIDTH;
-		}
-		break;
-	case 0x0F:	// ^O
-	case 0x07:	// ^G BEL
-		break;
-	default:
-		if ((c == 0x00))
-			break;
-		if ((c & 0xff) < 0x20){	// special characters
-			if (tty->attached_console && tty->num == config.active_tty){
-				tty_screen_set(tty, tty->x, tty->y, '^', tty->ansi_fg, tty->ansi_bg);
-				tty->x+=FONT_WIDTH;
-				tty_screen_set(tty, tty->x, tty->y, ((c & 0xff) + '@'), tty->ansi_fg, tty->ansi_bg);
-				tty->x+=FONT_WIDTH;
-			}
-		} else {	// normal characters
-			if (on_display(tty)){
-				if ((tty->x > SCREEN_WIDTH)){
-					tty->x = 0;
-					tty->y += FONT_HEIGHT;
-				}
-			}
-
-			if (on_display(tty)){
-				tty_screen_set(tty, tty->x, tty->y, c, tty->ansi_fg, tty->ansi_bg);
-				tty->x+=FONT_WIDTH;
-			}
-		}
-		break;
-	}
-
-	// scroll the screen!
-	if (on_display(tty)){
-		if (tty->y >= SCREEN_HEIGHT){
-			vesa_scroll_up(1);
-			memmove(tty->screen_chars, tty->screen_chars + SCREEN_COLS, (SCREEN_ROWS - 1) * SCREEN_COLS);	// push tty screen up
-			memset(tty->screen_chars + (SCREEN_ROWS - 1) * SCREEN_COLS, 0, SCREEN_COLS);	// last row of tty screen
-			tty->y = SCREEN_HEIGHT - FONT_HEIGHT;
-			if (tty->old_y >= FONT_HEIGHT)
-				tty->old_y -= FONT_HEIGHT;
-		}
-		if (tty->ansi_cursor_enabled == true){
-			vesa_putc(tty->old_x, tty->old_y, tty_screen_get(tty, tty->old_x, tty->old_y), tty->ansi_fg, tty->ansi_bg);	// clear the previous cursor position
-			for (int y = tty->y; y < tty->y + FONT_HEIGHT; y++)
-				for (int x = tty->x; x < tty->x + FONT_WIDTH; x++)
-					put_pixel(x, y, tty->ansi_fg);
-		}
-		tty->old_x = tty->x;
-		tty->old_y = tty->y;
-	}
-
-	// TODO: If this is a PTY, write to master side
+	if (tty->configured)
+		tty->write(tty, c);
 }
 
+void tty_interrupt(int dev, int (*getc)(void)){
+	struct tty *tty = &ttys[dev];
+	if (tty->configured)
+		tty->intr(tty, getc);
+}
+
+/*
+ * generic tty FOPS
+ */
 int tty_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	struct tty *tty;
 	struct proc * p = myproc();
@@ -312,7 +78,7 @@ int tty_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	for (int i = 0; i < n; i++){
 		if (p->sigpending)
 			break;
-		termio_putc(tty, src[i] & 0xff);
+		tty_putc(tty, src[i] & 0xff); // & 0xff feels unneeded but i am keeping it anyways
 	}
 
 	return n;
@@ -373,29 +139,38 @@ int tty_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	return target - n;
 }
 
+int tty_register(void (*write)(struct tty *tty, int c), void (*intr)(struct tty *tty, int (*getc)(void)), int baud){
+	ttys[last_free_tty].write = write;
+	ttys[last_free_tty].intr = intr;
+	ttys[last_free_tty].configured = 1;
+	ttys[last_free_tty].termios.__c_ispeed = baud;
+	ttys[last_free_tty].termios.__c_ospeed = baud;
+	return last_free_tty++;
+}
+
 /*
- * initialize the index of virtual terminals
+ * initialize the index of ttys
  */
 void tty_init(void){
+	extern void wscons_pc_write(struct tty *tty, int c);
+	extern void wscons_pc_intr(struct tty *tty, int (*getc)(void));
+
 	for (int i = 0; i < NTTYS; i++){
+		ttys[i].configured = 0;	// not configured yet
 		ttys[i].num = i;
 		ttys[i].pgrp = 0;
 		ttys[i].input_r = ttys[i].input_w = ttys[i].input_e = 0;
-		ttys[i].attached_console = 1;
-		ttys[i].vc_mode = 0;
 		ttys[i].winsize.ws_row = SCREEN_HEIGHT / FONT_HEIGHT;
 		ttys[i].winsize.ws_col = SCREEN_WIDTH / FONT_WIDTH;
 		ttys[i].winsize.ws_xpixel = 0;
 		ttys[i].winsize.ws_ypixel = 0;
-		ttys[i].ansi_bg = 0x000000;
-		ttys[i].ansi_fg = 0xaaaaaa;
-		ttys[i].ansi_param_count = 0;
-		ttys[i].ansi_private = 0;
-		ttys[i].ansi_cursor_enabled = true;
+		ttys[i].emul.x = 0;
+		ttys[i].emul.y = 0;
+		ttys[i].emul.fg = 0xaaaaaa;
+		ttys[i].emul.bg = 0x000000;
 		ttys[i].termios = default_termios;
-		ttys[i].x = 0;
-		ttys[i].y = 0;
-		ttys[i].old_x = 0;
-		ttys[i].old_y = 0;
 	}
+	// is this a hack? force tty1 (console) to be the default screen
+	// so boot messages can work
+	tty_register(wscons_pc_write, wscons_pc_intr, B9600);
 }
