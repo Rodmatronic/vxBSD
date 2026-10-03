@@ -1,18 +1,52 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/tty.h>
+#include <driver/uart.h>
+#include <kernel/x86.h>
 #include <config/config.h>
 
 #define TO_CONSOLE 0
 
 int where_char = 0;
 
+// just put it to com1
+void debug_putc(int c){
+	int i;
+
+        for(i = 0; i < 128 && !(inb(COM1+5) & 0x20); i++)
+                microdelay(10);
+
+        switch(c){
+                case(0x00):
+                        return;
+                case(0x100):
+                case('\b'):
+                case(0x7f):
+                        outb(COM1+0, '\b');
+                        outb(COM1+0, ' ');
+                        outb(COM1+0, '\b');
+                        return;
+
+                case('\n'):
+                        outb(COM1+0, '\r');
+                        outb(COM1+0, '\n');
+                        return;
+
+                case('\t'):
+                        for(int j = 0; j < 8; j++)
+                                outb(COM1+0, ' ');
+                        return;
+                }
+
+        outb(COM1+0, c & 0xff);
+}
+
 void lib_putchar(int c){
 	struct tty * tty;
 	int old_bg, old_fg;
 	tty = &ttys[config.active_tty];
 	if (where_char > 0){
-		uart_putc(where_char, c);
+		debug_putc(c);
 	} else {
 		old_fg = tty->emul.fg, old_bg = tty->emul.bg;
 		tty->emul.bg = config.printf_bg, tty->emul.fg = config.printf_fg;

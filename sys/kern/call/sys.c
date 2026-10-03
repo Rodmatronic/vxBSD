@@ -692,16 +692,9 @@ int sys_ioctl(int fd, int req, void * arg){
 		return -EBADF;
 
 	tty_num = MINOR(file->ip->dev);
+	if (tty_num == CURRENT_TTY)
+		tty_num = p->tty;
 
-	// tty 0 routes to the current tty. We must determine the correct
-	// number to output. First try the process's tty, then the active
-	// tty.
-	if (tty_num == 0) {
-		if (p->tty > 0)
-			tty_num = p->tty;
-		else
-			tty_num = config.active_tty;
-	}
 	tty = &ttys[tty_num];
 	switch(req){
 		case FBIOGET_FSCREENINFO:

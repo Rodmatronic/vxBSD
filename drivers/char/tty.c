@@ -12,7 +12,7 @@
 #include <kernel/fcntl.h>
 
 struct tty ttys[NTTYS];
-int last_free_tty = 1;
+int last_free_tty = 0;
 
 struct termios default_termios = {
 	.c_iflag = ICRNL | IXON,
@@ -45,9 +45,13 @@ struct termios default_termios = {
 /*
  * generic tty read/intr ops
  */
-void tty_putc(struct tty *tty, int c){
+int tty_putc(struct tty *tty, int c){
+	int errno = 0;
 	if (tty->configured)
-		tty->write(tty, c);
+		errno = tty->write(tty, c);
+	else
+		errno = -ENXIO;
+	return errno;
 }
 
 void tty_interrupt(int dev, int (*getc)(void)){
@@ -56,19 +60,26 @@ void tty_interrupt(int dev, int (*getc)(void)){
 		tty->intr(tty, getc);
 }
 
+int tty_dummy_write(struct tty *tty, int c){
+	return -ENXIO;
+}
+
+void tty_dummy_intr(struct tty *tty, int (*getc)(void)){
+}
+
 /*
  * generic tty FOPS
  */
 int tty_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	struct tty *tty;
 	struct proc * p = myproc();
-	int target;
+	int target, errno = 0;
 
-	if (minor == 0){	// /dev/tty
-		if (p->tty < 0)
+	if (minor == CURRENT_TTY){	// /dev/tty
+		if (p->tty < 0 || p->tty > NTTYS-1)
 			return -ENXIO;
 		target = p->tty;
-	} else if (minor >= 1 && minor < NTTYS -1){
+	} else if (minor >= 0 && minor < NTTYS -1){
 		target = minor;
 	} else {
 		return -ENXIO;
@@ -78,7 +89,9 @@ int tty_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	for (int i = 0; i < n; i++){
 		if (p->sigpending)
 			break;
-		tty_putc(tty, src[i] & 0xff); // & 0xff feels unneeded but i am keeping it anyways
+		errno = tty_putc(tty, src[i] & 0xff); // & 0xff feels unneeded but i am keeping it anyways
+		if (errno) // short write from error
+			return errno;
 	}
 
 	return n;
@@ -90,11 +103,11 @@ int tty_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	int target;
 	int c;
 	
-	if (minor == 0){ // /dev/tty
-		if (p->tty < 0)
+	if (minor == CURRENT_TTY){ // /dev/tty
+		if (p->tty < 0 || p->tty > NTTYS-1)
 			return -ENXIO;
 		target = p->tty;
-	} else if (minor >= 1 && minor < NTTYS - 1){
+	} else if (minor >= 0 && minor < NTTYS-1){
 		target = minor;
 	} else {
 		return -ENXIO;
@@ -139,38 +152,46 @@ int tty_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	return target - n;
 }
 
-int tty_register(void (*write)(struct tty *tty, int c), void (*intr)(struct tty *tty, int (*getc)(void)), int baud){
-	ttys[last_free_tty].write = write;
-	ttys[last_free_tty].intr = intr;
-	ttys[last_free_tty].configured = 1;
-	ttys[last_free_tty].termios.__c_ispeed = baud;
-	ttys[last_free_tty].termios.__c_ospeed = baud;
-	return last_free_tty++;
+void tty_register(int num, int (*write)(struct tty *tty, int c), void (*intr)(struct tty *tty, int (*getc)(void)), int baud){
+	ttys[num].write = write;
+	ttys[num].intr = intr;
+	ttys[num].configured = 1;
+	ttys[num].termios.__c_ispeed = baud;
+	ttys[num].termios.__c_ospeed = baud;
+}
+
+void tty_sane_defaults(struct tty * tty, int num){
+	tty->configured = 0; // not configured yet
+	tty->num = num;
+	tty->pgrp = 0;
+	tty->input_r = ttys[num].input_w = ttys[num].input_e = 0;
+	tty->winsize.ws_row = SCREEN_HEIGHT / FONT_HEIGHT;
+	tty->winsize.ws_col = SCREEN_WIDTH / FONT_WIDTH;
+	tty->winsize.ws_xpixel = 0;
+	tty->winsize.ws_ypixel = 0;
+	tty->emul.x = 0;
+	tty->emul.y = 0;
+	tty->emul.fg = 0xaaaaaa;
+	tty->emul.bg = 0x000000;
+	tty->termios = default_termios;
+	tty->write = tty_dummy_write;
+	tty->intr = tty_dummy_intr;
 }
 
 /*
- * initialize the index of ttys
+ * initialize the index of ttys (see tty.h)
  */
 void tty_init(void){
-	extern void wscons_pc_write(struct tty *tty, int c);
+	extern int wscons_pc_write(struct tty *tty, int c);
 	extern void wscons_pc_intr(struct tty *tty, int (*getc)(void));
 
-	for (int i = 0; i < NTTYS; i++){
-		ttys[i].configured = 0;	// not configured yet
-		ttys[i].num = i;
-		ttys[i].pgrp = 0;
-		ttys[i].input_r = ttys[i].input_w = ttys[i].input_e = 0;
-		ttys[i].winsize.ws_row = SCREEN_HEIGHT / FONT_HEIGHT;
-		ttys[i].winsize.ws_col = SCREEN_WIDTH / FONT_WIDTH;
-		ttys[i].winsize.ws_xpixel = 0;
-		ttys[i].winsize.ws_ypixel = 0;
-		ttys[i].emul.x = 0;
-		ttys[i].emul.y = 0;
-		ttys[i].emul.fg = 0xaaaaaa;
-		ttys[i].emul.bg = 0x000000;
-		ttys[i].termios = default_termios;
-	}
-	// is this a hack? force tty1 (console) to be the default screen
-	// so boot messages can work
-	tty_register(wscons_pc_write, wscons_pc_intr, B9600);
+	for (int i = 0; i < NTTYS; i++)
+		tty_sane_defaults(&ttys[i], i);
+
+        for (int n = 1; n <= 8; n++)	// special wscons need special numbering
+                tty_sane_defaults(&ttys[(NTTYS-WSCONS_OFFSET)+n], n);
+
+	// is this a hack? force wscons (console) to be the default
+	// screen so boot messages can work
+	tty_register(NTTYS-WSCONS_OFFSET, wscons_pc_write, wscons_pc_intr, B9600);
 }

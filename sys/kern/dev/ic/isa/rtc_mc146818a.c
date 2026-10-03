@@ -59,13 +59,13 @@ time_t mktime(struct tm * tm){
     return res;
 }
 
-int rtc_probe(int minor){
+int rtc_mc146818a_probe(int minor){
     if (minor != 0)
         return PROBE_FAILED;
     return PROBE_OK;
 }
 
-void rtc_attach(int minor){
+void rtc_mc146818a_attach(int minor){
     int full_year;
     struct tm time;
     unsigned char century_register = 0x32;

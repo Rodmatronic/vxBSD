@@ -65,21 +65,21 @@ int writeable(struct inode *ip){
 
 int num_to_uart(uint16_t num){
 	switch (num){
-		case 1:
+		case 0:
 			return COM1;
-		case 2:
+		case 1:
 			return COM2;
-		case 3:
+		case 2:
 			return COM3;
-		case 4:
+		case 3:
 			return COM4;
-		case 5:
+		case 4:
 			return COM5;
-		case 6:
+		case 5:
 			return COM6;
-		case 7:
+		case 6:
 			return COM7;
-		case 8:
+		case 7:
 			return COM8;
 		default:
 			return -ENODEV;

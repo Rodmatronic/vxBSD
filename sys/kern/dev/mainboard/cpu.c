@@ -31,6 +31,6 @@ void cpu_attach(int minor){
 	// should already be null-terminated
 	memmove(brand_string, registers, sizeof(registers));
 	safestrcpy(config.cpu, trim_whitespace(brand_string), sizeof(brand_string));
-    printf(" model %s", config.cpu);
-    tsc_init();
+	printf(" model %s", config.cpu);
+	tsc_init();
 }

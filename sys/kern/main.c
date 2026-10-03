@@ -31,8 +31,8 @@ int main(uint32_t addr){
 	printf("real mem = %d (%dM)\n", config.total_mem, config.total_mem / 1048576 + 2);
 	segment_init();	// Segment descriptors
 
-	autoconf(); // Setup kernel config
-	module_scan_init(); // Load all modules
+	cmdline_apply(); // Setup kernel config from cmdline
+	autoconf(); // Autoconfigure devices
 
 	buffer_init();	// Buffer cache
 	file_init();	// File table

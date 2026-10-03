@@ -1,11 +1,10 @@
+// Intel 8042 PS/2 (mouse) controller
+
 #include <kernel/types.h>
-#include <kernel/x86.h>
 #include <kernel/kernel.h>
 #include <kernel/traps.h>
-#include <kernel/tty.h>
-#include <driver/driver.h>
+#include <driver/module.h>
 #include <kernel/errno.h>
-#include <driver/screen.h>
 #include <kernel/signal.h>
 #include <kernel/proc.h>
 #include <kernel/file.h>
@@ -87,7 +86,7 @@ void set_mouse_rate(uint8_t rate) {
     }
 }
 
-int pcmouse_probe(int minor){
+int pcmouse_i8042_probe(int minor){
 	if (minor != 0)
 		return PROBE_FAILED;
 	outb(PS2_CMD_PORT, 0xAA); // ps/2 self test command
@@ -96,7 +95,7 @@ int pcmouse_probe(int minor){
 	return PROBE_FAILED;
 }
 
-void pcmouse_attach(int minor){
+void pcmouse_i8042_attach(int minor){
 	mouse_wait(1);
 	outb(PS2_CMD_PORT, 0xA8);  // Enable mouse device
 

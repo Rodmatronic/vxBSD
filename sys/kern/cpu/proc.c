@@ -155,8 +155,8 @@ void swapper(void){
 	//sys_chown("/", 0, 0);
 
 	sys_setsid(); // needed for shells to be ran as init, otherwise sysvinit handles this
-	if ((ret = sys_open("/dev/tty1", O_RDWR, 0)) < 0) // ^
-		printf("swapper: could not open /dev/tty1: error %d\n", ret);
+	if ((ret = sys_open("/dev/ttyE1", O_RDWR, 0)) < 0) // ^
+		printf("swapper: could not open /dev/ttyE1: error %d\n", ret);
 	else {
 		sys_dup(0);
 		sys_dup(0);

@@ -1,3 +1,5 @@
+// graphical workstation tty
+
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/file.h>
@@ -8,6 +10,7 @@
 #include <fonts/8x16.h>
 #include <driver/screen.h>
 
+// I despise this function
 void wscons_pc_intr(struct tty * tty, int (*getc)(void)){
 	int c;
 	int ttynum = config.active_tty;
@@ -128,7 +131,7 @@ void wscons_pc_intr(struct tty * tty, int (*getc)(void)){
 	}
 }
 
-void wscons_pc_write(struct tty *tty, int c){	// writing to graphical PC console
+int wscons_pc_write(struct tty *tty, int c){	// writing to graphical PC console
 	switch(c) {
 	case('\n'):	// newline
 		tty->emul.x = 0;
@@ -179,4 +182,5 @@ void wscons_pc_write(struct tty *tty, int c){	// writing to graphical PC console
 //					put_pixel(x, y, tty->ansi_fg);
 //		}
 	}
+	return 0;
 }

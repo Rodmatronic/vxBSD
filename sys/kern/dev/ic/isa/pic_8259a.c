@@ -24,14 +24,14 @@ void pic_enable(int irq){
 	pic_set_mask(irqmask & ~(1<<irq));
 }
 
-int pic_probe(int minor){
+int pic_8259a_probe(int minor){
 	if (minor != 0)
 		return PROBE_FAILED;
 	return PROBE_OK; // surely we have a PIC on an X86 target(?)
 }
 
 // Initialize the 8259A interrupt controllers.
-void pic_attach(int minor){
+void pic_8259a_attach(int minor){
 	// mask all interrupts
 	outb(IO_PIC1+1, 0xFF);
 	outb(IO_PIC2+1, 0xFF);

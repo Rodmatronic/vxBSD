@@ -2,11 +2,12 @@
 
 #include <kernel/types.h>
 #include <kernel/kernel.h>
+#include <kernel/tty.h>
 #include <config/config.h>
 #include <driver/uart.h>
 
 struct kernel_config config = {
-    .active_tty         = 1,        // default tty of 1
+    .active_tty         = NTTYS-WSCONS_OFFSET,        // default tty of emulated tty 1
     .arch               = ARCH_I386,      // target platform
 //  .cmdline
     .cpu                = "unk",    // cpu model

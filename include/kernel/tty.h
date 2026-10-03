@@ -8,13 +8,17 @@
 #include <driver/screen.h>
 #include <fonts/8x16.h>
 
-#define INPUT_BUF 128
+#define INPUT_BUF 64
 #define C(x)	((x)-'@')	// Control-x
 #define BACKSPACE 0x100
 
-#define SYSTEM_CONSOLE_TTY 1
+#define WSCONS_OFFSET 9
+#define SYSTEM_CONSOLE_TTY NTTYS-WSCONS_OFFSET
+#define CURRENT_TTY NTTYS // last entry
 
 extern int last_free_tty;
+
+void tty_register(int num, int (*write)(struct tty *tty, int c), void (*intr)(struct tty *tty, int (*getc)(void)), int baud);
 
 struct winsize {
 	unsigned short ws_row;
@@ -26,13 +30,13 @@ struct winsize {
 // parameters for emulated ttys
 struct tty_emul {
 	int x, y;	// position
-	int fg, bg;
+	int fg, bg;	// colour
 };
 
 // structure for fake and real ttys
 struct tty {
 	char configured;	// are we set up??
-	int num;	// TTY minor number
+	uint8_t num;	// TTY minor number
 	int pgrp;	// TTY program group
 	struct termios termios;	// TTY specific termios struct
 	struct spinlock lock;	// TTY lock
@@ -43,10 +47,11 @@ struct tty {
 	uint32_t input_e;	// Edit index
 
 	struct tty_emul emul;
-	void (*write)(struct tty *tty, int c);	// device-specific write
+	int (*write)(struct tty *tty, int c);	// device-specific write
 	void (*intr)(struct tty *tty, int (*getc)(void));	// device interrupt on keypress
 };
 
-extern struct tty ttys[NTTYS];	// TTY index
+// TTY indicies
+extern struct tty ttys[NTTYS];
 
 #endif

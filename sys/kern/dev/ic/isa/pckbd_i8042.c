@@ -1,10 +1,12 @@
+// Intel 8042 PS/2 (keyboard) controller
+
 #include <kernel/types.h>
 #include <kernel/x86.h>
 #include <kernel/kernel.h>
 #include <driver/kbd.h>
 #include <driver/ps2.h>
 #include <kernel/traps.h>
-#include <driver/driver.h>
+#include <driver/module.h>
 
 void pckbd_interrupt(int dev);
 
@@ -14,7 +16,7 @@ void pckbd_drain(){
 	}
 }
 
-int pckbd_probe(int minor){
+int pckbd_i8042_probe(int minor){
 	if (minor != 0)
 		return PROBE_FAILED;
 	outb(PS2_CMD_PORT, 0xAA); // ps/2 self test command
@@ -23,7 +25,7 @@ int pckbd_probe(int minor){
 	return PROBE_FAILED;
 }
 
-void pckbd_attach(int minor){
+void pckbd_i8042_attach(int minor){
 	pckbd_drain();
 	register_irq(IRQ_KBD);
 }

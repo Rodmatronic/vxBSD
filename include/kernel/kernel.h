@@ -41,7 +41,7 @@ void        handle_vga_ansi_sgr_sequence(struct tty *tty, int params[], int coun
 void        termio_putc(struct tty *tty, char c);
 
 // autoconf.c
-int         autoconf(void);
+void autoconf(void);
 
 // bio.c
 void		buffer_init(void);
@@ -50,8 +50,8 @@ void		buffer_release(struct buf*);
 void		buffer_write(struct buf*);
 void		sync(void);
 
-// config.c
-void module_scan_init(void);
+// cmdline.c
+int cmdline_apply(void);
 
 // console.c
 void		color_change(int);
@@ -64,10 +64,6 @@ void		printf(const char *fmt, ...);
 void		vprintf(const char *format, va_list args);
 void		console_interrupt(int(*)(void));
 int		sprintf(char *buf, const char *fmt, ...);
-
-// cpu.c
-int         cpu_probe(int minor);
-void        cpu_attach(int minor);
 
 // exec.c
 int		execve(char*, char**, char**);
@@ -116,8 +112,6 @@ int         writeable(struct inode *ip);
 // ide.c
 int		ide_block_write(int minor, struct buf *b);
 int		ide_block_read(int minor, struct buf *b);
-int		ide_probe(int minor);
-void    ide_attach(int minor);
 void		ide_interrupt(void);
 
 // kalloc.c
@@ -128,8 +122,6 @@ void		kinit2(void*, void*);
 
 // kbd.c
 extern int	mouse_enable;
-void        pckbd_attach(int minor);
-int         pckbd_probe(int minor);
 void		pckbd_interrupt(int);
 int		getchar(void);
 
@@ -146,8 +138,6 @@ int         do_munmap(uint32_t addr, uint32_t size);
 
 // pcmouse.c
 extern int  sigio_rec;
-void        pcmouse_attach(int minor);
-int         pcmouse_probe(int minor);
 void        pcmouse_interrupt(void);
 int         pcmouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off);
 int         pcmouse_write(int minor, struct inode *ip, char *src, int n, uint32_t off);
@@ -168,14 +158,8 @@ void		mpinit(void);
 void		panic(char *fmt, ...) __attribute__((noreturn));
 extern int	panicked;
 
-// pci.c
-int			pci_probe(int num);
-void        pci_attach(int minor);
-
 // picirq.c
 void		pic_enable(int);
-int         pic_probe(int minor);
-void        pic_attach(int minor);
 
 // pipe.c
 int         pipe_alloc(struct file**, struct file**);
@@ -280,15 +264,9 @@ int         fetchstr(uint32_t, char**);
 void        syscall(void);
 
 // rtc.c
-void		rtc_attach(int minor);
-int			rtc_probe(int minor);
 uint8_t		cmos_read(uint8_t);
 time_t		epoch_mktime(void);
 extern time_t	system_time;
-
-// timer.c
-int         attimer_probe(int minor);
-void        attimer_attach(int minor);
 
 // trap.c
 void		idt_init(void);
@@ -311,17 +289,13 @@ uint64_t	tsc_to_ns(uint64_t);
 // tty.c
 int         change_tty(int);
 void        tty_init(void);
-void        tty_putc(struct tty *, int);
+int tty_putc(struct tty *, int);
 uint8_t     tty_screen_get(struct tty *tty, uint32_t x, uint32_t y);
 void        tty_screen_set(struct tty *tty, uint32_t x, uint32_t y, uint8_t c, uint32_t fg, uint32_t bg);
 void        tty_sgr(struct tty *, int);
 
 // uart.c
 int         num_to_uart(uint16_t num);
-void        uart_attach(int minor);
-void		uart_interrupt(void);
-int         uart_probe(int minor);
-void		uart_putc(int, int);
 
 // ustar.c
 int         ustar_read_super(int dev, struct superblock *sb);

@@ -1,17 +1,21 @@
-// Intel 8250 serial port (UART).
+// Intel 8250/16450 serial
 
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/traps.h>
 #include <kernel/proc.h>
 #include <kernel/x86.h>
+#include <kernel/tty.h>
 #include <driver/uart.h>
 #include <kernel/errno.h>
 #include <version.h>
 
 static uint32_t com_ports[] = { COM1, COM2, COM3, COM4, COM5, COM6, COM7, COM8 };
 
-int uart_exists(int uart){
+int com_8250_write(struct tty * tty, int c);
+void com_8250_intr(struct tty * tty, int (*getc)(void));
+
+int com_8250_exists(int uart){
 	// Turn off the FIFO
 	outb(uart+2, 0);
 
@@ -37,58 +41,66 @@ int uart_exists(int uart){
 	outb(uart+0, '\r');
 	outb(uart+0, '\n');
 
+	tty_register(last_free_tty, com_8250_write, com_8250_intr, BAUD);
+	last_free_tty++;
+
 	return PROBE_OK;
 }
 
-int uart_probe(int minor){
+int com_8250_probe(int minor){
 	if (minor >= 8)
 		return PROBE_FAILED;
-	if (uart_exists(com_ports[minor]) != PROBE_OK)
+	if (com_8250_exists(com_ports[minor]) != PROBE_OK)
 		return PROBE_FAILED;
 	return PROBE_OK;
 }
 
-void uart_attach(int minor){
+void com_8250_attach(int minor){
 	if (minor == 0)
 		register_irq(IRQ_COM1);
 	else if (minor == 1)
 		register_irq(IRQ_COM2);
 }
 
-void uart_putc(int COM, int c){
+int com_8250_write(struct tty * tty, int c){
 	int i;
-
-	//if(!uart)
-	//	return;
+	uint16_t COM = num_to_uart(tty->num);
 
 	for(i = 0; i < 128 && !(inb(COM+5) & 0x20); i++)
 		microdelay(10);
-
 	switch(c){
 		case(0x00):
-			return;
+			return 0;
 		case(0x100):
 		case('\b'):
 		case(0x7f):
 			outb(COM+0, '\b');
 			outb(COM+0, ' ');
 			outb(COM+0, '\b');
-			return;
+			return 0;
 
 		case('\n'):
 			outb(COM+0, '\r');
 			outb(COM+0, '\n');
-			return;
+			return 0;
 
 		case('\t'):
 			for(int j = 0; j < 8; j++)
 				outb(COM+0, ' ');
-			return;
+			return 0;
 		}
 
 	outb(COM+0, c & 0xff);
+	return 0;
 }
 
-void uart_interrupt(void){
+int com_8250_getc(void){
+//	if(!(inb(COM1+5) & 0x01))
+//		return -ENXIO;
+//	return inb(COM1+0);
+	return -ENXIO;
+}
+
+void com_8250_intr(struct tty * tty, int (*getc)(void)){
 	//console_interrupt(uart_getchar);
 }

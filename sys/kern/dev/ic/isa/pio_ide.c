@@ -57,7 +57,7 @@ static int idewait(int checkerr){
 	return 0;
 }
 
-int ide_probe(int minor){
+int pio_ide_probe(int minor){
 	int r;
 
 	if ((r = inb(0x1F7)) == IDE_FBUS)
@@ -91,7 +91,7 @@ int ide_probe(int minor){
 	return PROBE_FAILED;
 }
 
-void ide_attach(int minor){
+void pio_ide_attach(int minor){
 	if (minor == 0)
 		register_irq(IRQ_IDE);
 	if (minor == 1)
