@@ -25,9 +25,13 @@ int pckbd_i8042_probe(int minor){
 	return PROBE_FAILED;
 }
 
+void pckbd_i8042_trap(struct trapframe *tf){
+	pckbd_interrupt(SYSTEM_CONSOLE_TTY);
+}
+
 void pckbd_i8042_attach(int minor){
 	pckbd_drain();
-	register_irq(IRQ_KBD);
+	register_irq(IRQ_KBD, pckbd_i8042_trap);
 }
 
 int getchar(void){

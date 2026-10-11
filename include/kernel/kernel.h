@@ -26,6 +26,7 @@ struct sleeplock;
 struct stat;
 struct superblock;
 struct multiboot_tag_framebuffer;
+struct trapframe;
 extern uint32_t PHYSTOP;
 extern uint32_t real_framebuffer_address;
 
@@ -138,7 +139,6 @@ int         do_munmap(uint32_t addr, uint32_t size);
 
 // pcmouse.c
 extern int  sigio_rec;
-void        pcmouse_interrupt(void);
 int         pcmouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off);
 int         pcmouse_write(int minor, struct inode *ip, char *src, int n, uint32_t off);
 
@@ -270,7 +270,7 @@ extern time_t	system_time;
 
 // trap.c
 void		idt_init(void);
-void		register_irq(int irq);
+void		register_irq(int irq, void (*trap_op)(struct trapframe *tf));
 extern uint32_t     ticks;
 void		trap_init();
 void		tvinit(void);

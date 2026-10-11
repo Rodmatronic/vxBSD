@@ -1,3 +1,8 @@
+#ifndef __TRAPS_H_
+#define __TRAPS_H_
+
+#include <kernel/param.h>
+
 // x86 trap and interrupt constants.
 
 // Processor-defined:
@@ -33,9 +38,16 @@
 #define IRQ_KBD          1
 #define IRQ_COM2         3
 #define IRQ_COM1         4
+#define IRQ_SPURIOUS	 7
 #define IRQ_MOUSE       12
 #define IRQ_IDE         14
 #define IRQ_IDE2        15
 #define IRQ_ERROR       19
-#define IRQ_SPURIOUS    31
 
+struct generic_trap {
+	void (*trap_op)(struct trapframe *tf);
+};
+
+extern struct generic_trap traps[NTRAPS];
+
+#endif

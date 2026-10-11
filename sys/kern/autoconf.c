@@ -1,6 +1,7 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/proc.h>
+#include <kernel/traps.h>
 #include <config/config.h>
 #include <driver/module.h>
 
@@ -8,8 +9,9 @@
  * Module Communications
  */
 
-void register_irq(int irq){
+void register_irq(int irq, void (*trap_op)(struct trapframe *tf)){
 	pic_enable(irq);
+	traps[irq].trap_op = trap_op;
 	printf(" irq %d", irq);
 }
 

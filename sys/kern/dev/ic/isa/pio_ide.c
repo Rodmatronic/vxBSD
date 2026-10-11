@@ -91,11 +91,19 @@ int pio_ide_probe(int minor){
 	return PROBE_FAILED;
 }
 
+void pio_ide_trap(struct trapframe *tf){
+        ide_interrupt();
+}
+
+void pio_ide_bochs_spurious(struct trapframe *tf){
+}
+
 void pio_ide_attach(int minor){
 	if (minor == 0)
-		register_irq(IRQ_IDE);
+		register_irq(IRQ_IDE, pio_ide_trap);
 	if (minor == 1)
-		register_irq(IRQ_IDE2);
+		register_irq(IRQ_IDE2, pio_ide_trap);
+//	register_irq(T_IRQ0 + IRQ_IDE+1, pio_ide_bochs_spurious);
 }
 
 // Start the request for b. Caller must hold idelock.

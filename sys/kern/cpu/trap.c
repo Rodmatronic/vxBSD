@@ -17,6 +17,7 @@ struct gatedesc idt[256];
 extern unsigned int vectors[];	// in vectors.S: array of 256 entry pointers
 struct spinlock tickslock;
 unsigned int ticks;
+struct generic_trap traps[NTRAPS];
 
 const char* exceptions[] = {
 	"Division Error",			// 0
@@ -94,65 +95,28 @@ void trap(struct trapframe *tf){
 		if (!p->sigreturn)
 			dosignal();
 		return;
-	}
-
-	switch(tf->trapno){
-	case T_IRQ0 + IRQ_PIT: // Timer increment
-		// Up the timer
-		acquire(&tickslock);
-		ticks++;
-		wakeup(&ticks);
-		release(&tickslock);
-		update_itimers();
-		if (p && (tf->cs&3) == DPL_USER){
-			if (p->alarmticks > 0){
-				p->alarmticks--;
-
-				if (p->alarmticks == 0){
-					if ((p->sigpending = 0))
-						kill(p->pid, SIGALRM);
-				}
-			}
-		}
-		break;
-	case T_IRQ0 + IRQ_IDE:
-		ide_interrupt();
-		break;
-	case T_IRQ0 + IRQ_IDE+1:
-		// Bochs generates spurious IDE1 interrupts.
-		break;
-	case T_IRQ0 + IRQ_KBD:
-		pckbd_interrupt(SYSTEM_CONSOLE_TTY);
-		break;
-	case T_IRQ0 + IRQ_MOUSE:
-		pcmouse_interrupt();
-		break;
-	case T_IRQ0 + IRQ_COM2:
-		//uart_interrupt_2();
-		break;
-	case T_IRQ0 + IRQ_COM1:
-		//uart_interrupt_1_3();
-		break;
-	case T_IRQ0 + 7:
-	case T_IRQ0 + IRQ_SPURIOUS:
+	} else if (tf->trapno == (T_IRQ0 + IRQ_SPURIOUS)){
 		printf("warning: spurious interrupt at 0x%x:0x%x\n", tf->cs, tf->eip);
-		break;
-
-	default:
-		if (p == 0 || (tf->cs&3) == 0){
-			// In kernel, it must be our mistake.
-			config.printf_bg = 0xaa0000;
-			printf("unexpected hardware trap %d [eip=0x%x][cr2=0x%x]\n", tf->trapno, tf->eip, rcr2());
-			if (exceptions[tf->trapno]!= 0)
-				panic("%s", exceptions[tf->trapno]);
-			else
-				panic("trap");	// avoid printing (null)
-		}
-		// In user space, assume process misbehaved.
-		debug("%s[%d]: %s[%d] ip:0x%x sp:0x%x cr2:0x%x err:0x%x\n", p->name, p->pid, exceptions[p->tf->trapno], p->tf->trapno, tf->eip, p->tf->esp, rcr2(), p->tf->err);
-		p->sigpending |= (1 << SIGSEGV);
-		dosignal();
 	}
+
+	// general interrupts
+	if (traps[tf->trapno - T_IRQ0].trap_op != 0){
+		traps[tf->trapno - T_IRQ0].trap_op(tf);
+	} else {
+                if (p == 0 || (tf->cs&3) == 0){
+                        // In kernel, it must be our mistake.
+                        config.printf_bg = 0xaa0000;
+                        printf("unexpected hardware trap %d [eip=0x%x][cr2=0x%x]\n", tf->trapno, tf->eip, rcr2());
+                        if (exceptions[tf->trapno]!= 0)
+                                panic("%s", exceptions[tf->trapno]);
+                        else
+                                panic("trap");  // avoid printing (null)
+                }
+                // In user space, assume process misbehaved.
+                debug("%s[%d]: %s[%d] ip:0x%x sp:0x%x cr2:0x%x err:0x%x\n", p->name, p->pid, exceptions[p->tf->trapno], p->tf->trapno, tf->eip, p->tf->esp, rcr2(), p->tf->err);
+                p->sigpending |= (1 << SIGSEGV);
+                dosignal();
+        }
 	interrupt_eoi();
 
 	// Force process exit if it has been killed and is in user space.

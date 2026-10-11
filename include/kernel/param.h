@@ -9,6 +9,7 @@
 #define MAXOPBLOCKS	10	// max # of blocks any FS op writes
 #define NBUF		(MAXOPBLOCKS*3)	// size of disk block cache
 #define NTTYS		65	// number of TTYs (last 8 are emulated, 56 normal ttys), last tty is the current tty
+#define NTRAPS		32
 #define NGROUPS		32
 #define NOGROUP		(-1)
 #define NMOUNT		64

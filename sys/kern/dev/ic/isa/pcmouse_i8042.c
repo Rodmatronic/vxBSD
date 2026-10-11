@@ -50,7 +50,7 @@ uint8_t mouse_read() {
     return inb(PS2_DATA_PORT);
 }
 
-void pcmouse_interrupt(void){
+void pcmouse_interrupt(struct trapframe *tf){
     static uint8_t mouse_cycle = 0;
     uint8_t data = mouse_read();
 
@@ -127,7 +127,7 @@ void pcmouse_i8042_attach(int minor){
 
 	mouse_write(MOUSE_CMD_ENABLE_PACKET_STREAMING);
 	mouse_read();  // ACK
-	register_irq(IRQ_MOUSE);
+	register_irq(IRQ_MOUSE, pcmouse_interrupt);
 }
 
 int pcmouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){

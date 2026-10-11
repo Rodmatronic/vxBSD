@@ -7,9 +7,11 @@
 #include <kernel/traps.h>
 #include <kernel/x86.h>
 #include <kernel/time.h>
+#include <kernel/mmu.h>
+#include <kernel/proc.h>
 #include <driver/module.h>
 
-#define IO_TIMER1       0x040           // 8253 Timer #1
+#define IO_TIMER1       0x040	   // 8253 Timer #1
 
 // Frequency of all three count-down timers;
 // (TIMER_FREQ/freq) is the appropriate count
@@ -21,10 +23,29 @@ int attimer_8253_probe(int minor){
 	return PROBE_OK; // do we really need to check? yes
 }
 
+void attimer_8253_trap(struct trapframe *tf){
+	struct proc * p = myproc();
+	// Up the timer
+	acquire(&tickslock);
+	ticks++;
+	wakeup(&ticks);
+	release(&tickslock);
+	update_itimers();
+	if (p && (tf->cs&3) == DPL_USER){
+		if (p->alarmticks > 0){
+			p->alarmticks--;
+			if (p->alarmticks == 0){
+				if ((p->sigpending = 0))
+					kill(p->pid, SIGALRM);
+			}
+		}
+	}
+}
+
 void attimer_8253_attach(int minor){
 	// Interrupt 100 times/sec.
 	outb(TIMER_MODE, TIMER_SEL0 | TIMER_RATEGEN | TIMER_16BIT);
 	outb(IO_TIMER1, TIMER_DIV(100) % 256);
 	outb(IO_TIMER1, TIMER_DIV(100) / 256);
-	register_irq(IRQ_PIT);
+	register_irq(IRQ_PIT, attimer_8253_trap);
 }
