@@ -18,7 +18,8 @@ uint64_t rdtsc(void){
 
 // calibrate the TSC using the stable clocksource provided by the PIT
 void tsc_init(void){
-	uint64_t tsc_start, tsc_end;
+calibrate:
+	uint64_t tsc_start = 0, tsc_end = 0;
 
 	outb(0x61, (inb(0x61) & ~0x02) | 0x01);
 	outb(0x43, 0xB0);
@@ -34,10 +35,8 @@ void tsc_init(void){
 
 	tsc_offset = rdtsc();
 
-	if (tsc_freq_hz == 0){
-		printf("\n");
-		panic("could not determine CPU clock");
-	}
+	if (tsc_freq_hz == 0) // happened to calibrate at a bad time so try again.
+		goto calibrate; // sorry for interrupting you tsc
 
 	printf(" @ %dMHz", (tsc_freq_hz / 1000000));
 	debug("\ntsc_freq_hz  : %lld\n", tsc_freq_hz);
