@@ -7,6 +7,7 @@
 #include <kernel/types.h>
 #include <kernel/mmu.h>
 #include <kernel/time.h>
+#include <kernel/spinlock.h>
 
 // Per-CPU state
 struct cpu {
@@ -90,6 +91,15 @@ struct proc {
 	unsigned long long itimer_value_us;
 	int sigreturn;	// Can't dosignal while in sigreturn
 };
+
+struct ptable {
+        struct spinlock lock;
+        struct proc proc[NPROC];
+};
+
+extern struct ptable ptable;
+
+void swapper(void);
 
 // Process memory is laid out contiguously, low addresses first:
 //	 text
