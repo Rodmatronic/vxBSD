@@ -54,17 +54,125 @@ int tty_putc(struct tty *tty, int c){
 	return errno;
 }
 
-void tty_interrupt(int dev, int (*getc)(void)){
-	struct tty *tty = &ttys[dev];
-	if (tty->configured)
-		tty->intr(tty, getc);
+/*
+ * generic tty interrupt function
+ */
+void tty_interrupt(struct tty * tty, int (*getc)(void)){
+	int c, ttynum = tty->num;
+
+	if (ttynum < 0 || ttynum >= NTTYS || !(tty->configured))
+		return;
+
+	while ((c = getc()) >= 0){
+		// ---
+		// this should really be moved to a future vt100-specific emul. layer...
+		if (c >= 0xE100 && c <= 0xE103){	// convert KBD arrows to ANSI arrows
+			char arrow_seq[3];
+			arrow_seq[0] = '\033';	// ESC
+			arrow_seq[1] = '[';
+			switch(c){
+				case 0xE100: arrow_seq[2] = 'A'; break;	// Up
+				case 0xE101: arrow_seq[2] = 'B'; break;	// Down
+				case 0xE102: arrow_seq[2] = 'D'; break;	// Left
+				case 0xE103: arrow_seq[2] = 'C'; break;	// Right
+			}
+
+			for (int i = 0; i < 3; i++){
+				if (tty->input_e - tty->input_r >= INPUT_BUF)	// buffer full
+					continue;
+				tty->input_buf[tty->input_e++ % INPUT_BUF] = arrow_seq[i];
+
+				// arrows are special guys, echo them
+				if (tty->termios.c_lflag & ECHO)
+					tty->write(tty, arrow_seq[i]);
+			}
+
+			if (!(tty->termios.c_lflag & ICANON) || tty->input_e == tty->input_r+INPUT_BUF){
+				tty->input_w = tty->input_e;
+				wakeup(&tty->input_r);
+			}
+			continue;
+		}
+		// ---
+
+		switch(c){
+		case C('U'):	// Kill line.
+			while (tty->input_e != tty->input_w && tty->input_buf[(tty->input_e-1) % INPUT_BUF] != '\n'){
+				tty->input_e--;
+//				if (tty->attached_console)
+					tty->write(tty, BACKSPACE);
+			}
+			break;
+		case C('C'):	// Interrupt (SIGINT)
+			debug("INTERRUPT: tty->pgrp %d\n", tty->pgrp);
+			if (tty->termios.c_lflag & ISIG) {
+				if (tty->pgrp > 0)
+					kill_pgrp(tty->pgrp, SIGINT);
+				if (tty->termios.c_lflag & ECHO)
+					tty->write(tty, c);
+				// Discard input line
+				tty->input_e = tty->input_w = tty->input_r;
+			}
+			break;
+		case C('Z'):	// Suspend (SIGTSTP)
+			debug("STOP: tty->pgrp %d\n", tty->pgrp);
+			if (tty->termios.c_lflag & ISIG) {
+				if (tty->pgrp > 0)
+					kill_pgrp(tty->pgrp, SIGTSTP);
+				if (tty->termios.c_lflag & ECHO)
+					tty->write(tty, c);
+				// Discard input line
+				tty->input_e = tty->input_w = tty->input_r;
+			}
+			break;
+		case C('\\'):	// Kill (SIGQUIT)
+			debug("QUIT: tty->pgrp %d\n", tty->pgrp);
+			if (tty->termios.c_lflag & ISIG) {
+				if (tty->pgrp > 0)
+					kill_pgrp(tty->pgrp, SIGQUIT);
+				if (tty->termios.c_lflag & ECHO)
+					tty->write(tty, c);
+				// Discard input line
+				tty->input_e = tty->input_w = tty->input_r;
+			}
+			break;
+		case C('H'): case '\x7f':	// Backspace
+			if (tty->termios.c_lflag & ICANON){
+				if (tty->input_e != tty->input_w){
+					tty->input_e--;
+					if (tty->termios.c_lflag & ECHO){
+						if ((tty->input_buf[tty->input_e % INPUT_BUF] & 0xff) < 0x20)
+							tty->write(tty, BACKSPACE);
+					} else {
+						tty->write(tty, BACKSPACE);
+					}
+				}
+			} else {
+				goto normalchar;
+				break;
+			}
+			break;
+		default:
+		normalchar:
+			if (c != 0 && tty->input_e-tty->input_r < INPUT_BUF){
+				tty->input_buf[tty->input_e++ % INPUT_BUF] = c;
+				if (tty->termios.c_lflag & ECHO)
+					tty->write(tty, c);
+				if (!(tty->termios.c_lflag & ICANON) || c == '\n' || c == C('D') || tty->input_e == tty->input_r+INPUT_BUF){
+					tty->input_w = tty->input_e;
+					wakeup(&tty->input_r);
+				}
+			}
+			break;
+		}
+	}
 }
 
 int tty_dummy_write(struct tty *tty, int c){
 	return -ENXIO;
 }
 
-void tty_dummy_intr(struct tty *tty, int (*getc)(void)){
+void tty_dummy_intr(struct trapframe *tf){
 }
 
 /*
@@ -152,7 +260,7 @@ int tty_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	return target - n;
 }
 
-void tty_register(int num, int (*write)(struct tty *tty, int c), void (*intr)(struct tty *tty, int (*getc)(void)), int baud){
+void tty_register(int num, int (*write)(struct tty *tty, int c), void (*intr)(struct trapframe *tf), int baud){
 	ttys[num].write = write;
 	ttys[num].intr = intr;
 	ttys[num].configured = 1;
@@ -183,7 +291,7 @@ void tty_sane_defaults(struct tty * tty, int num){
  */
 void tty_init(void){
 	extern int wscons_pc_write(struct tty *tty, int c);
-	extern void wscons_pc_intr(struct tty *tty, int (*getc)(void));
+	extern void pckbd_i8042_trap(struct trapframe *tf);
 
 	for (int i = 0; i < NTTYS; i++)
 		tty_sane_defaults(&ttys[i], i);
@@ -193,5 +301,5 @@ void tty_init(void){
 
 	// is this a hack? force wscons (console) to be the default
 	// screen so boot messages can work
-	tty_register(NTTYS-WSCONS_OFFSET, wscons_pc_write, wscons_pc_intr, B9600);
+	tty_register(NTTYS-WSCONS_OFFSET, wscons_pc_write, pckbd_i8042_trap, B9600);
 }

@@ -18,7 +18,8 @@
 
 extern int last_free_tty;
 
-void tty_register(int num, int (*write)(struct tty *tty, int c), void (*intr)(struct tty *tty, int (*getc)(void)), int baud);
+void tty_register(int num, int (*write)(struct tty *tty, int c), void (*intr)(struct trapframe *tf), int baud);
+void tty_interrupt(struct tty * tty, int (*getc)(void));
 
 struct winsize {
 	unsigned short ws_row;
@@ -48,7 +49,7 @@ struct tty {
 
 	struct tty_emul emul;
 	int (*write)(struct tty *tty, int c);	// device-specific write
-	void (*intr)(struct tty *tty, int (*getc)(void));	// device interrupt on keypress
+	void (*intr)(struct trapframe *tf);	// device interrupt on keypress
 };
 
 // TTY indicies

@@ -3,12 +3,13 @@
 #include <kernel/types.h>
 #include <kernel/x86.h>
 #include <kernel/kernel.h>
+#include <kernel/traps.h>
+#include <kernel/tty.h>
 #include <driver/kbd.h>
 #include <driver/ps2.h>
-#include <kernel/traps.h>
 #include <driver/module.h>
 
-void pckbd_interrupt(int dev);
+int keyboard_getc(void);
 
 void pckbd_drain(){
 	while (inb(PS2_CMD_PORT) & 0x01) { // While output buffer full
@@ -26,7 +27,7 @@ int pckbd_i8042_probe(int minor){
 }
 
 void pckbd_i8042_trap(struct trapframe *tf){
-	pckbd_interrupt(SYSTEM_CONSOLE_TTY);
+        tty_interrupt(&ttys[config.active_tty], keyboard_getc);
 }
 
 void pckbd_i8042_attach(int minor){
@@ -105,10 +106,4 @@ int keyboard_getc(void){
 		case KEY_RT: return 0xE103;
 	}
 	return c;
-}
-
-extern void tty_interrupt(int dev, int (*getc)(void));
-
-void pckbd_interrupt(int dev){
-	tty_interrupt(dev, keyboard_getc);
 }

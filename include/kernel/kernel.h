@@ -123,7 +123,6 @@ void		kinit2(void*, void*);
 
 // kbd.c
 extern int	mouse_enable;
-void		pckbd_interrupt(int);
 int		getchar(void);
 
 // lapic.c

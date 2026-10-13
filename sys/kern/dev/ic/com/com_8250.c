@@ -13,7 +13,9 @@
 static uint32_t com_ports[] = { COM1, COM2, COM3, COM4, COM5, COM6, COM7, COM8 };
 
 int com_8250_write(struct tty * tty, int c);
-void com_8250_intr(struct tty * tty, int (*getc)(void));
+void com_8250_trap(struct trapframe *tf);
+
+int local_tty_num = 0;
 
 int com_8250_exists(int uart){
 	// Turn off the FIFO
@@ -41,7 +43,7 @@ int com_8250_exists(int uart){
 	outb(uart+0, '\r');
 	outb(uart+0, '\n');
 
-	tty_register(last_free_tty, com_8250_write, com_8250_intr, BAUD);
+	tty_register(last_free_tty, com_8250_write, com_8250_trap, BAUD);
 	last_free_tty++;
 
 	return PROBE_OK;
@@ -55,8 +57,26 @@ int com_8250_probe(int minor){
 	return PROBE_OK;
 }
 
+int com_8250_getc(void){
+	uint16_t COM = num_to_uart(local_tty_num);
+	int c;
+	if (!(inb(COM+5) & 0x01))
+		return -ENXIO;
+	c = inb(COM+0);
+	switch (c){
+		case (0xd):
+			c = 0xa;
+			break;
+	}
+	return c;
+}
+
 void com_8250_trap(struct trapframe *tf){
 	// not done
+	for (int i = 0; i < 8; i++){
+		local_tty_num = i;
+		tty_interrupt(&ttys[i], com_8250_getc);
+	}
 }
 
 void com_8250_attach(int minor){
@@ -96,15 +116,4 @@ int com_8250_write(struct tty * tty, int c){
 
 	outb(COM+0, c & 0xff);
 	return 0;
-}
-
-int com_8250_getc(void){
-//	if(!(inb(COM1+5) & 0x01))
-//		return -ENXIO;
-//	return inb(COM1+0);
-	return -ENXIO;
-}
-
-void com_8250_intr(struct tty * tty, int (*getc)(void)){
-	//console_interrupt(uart_getchar);
 }
