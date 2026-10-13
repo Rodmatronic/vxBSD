@@ -37,6 +37,9 @@ void pcmouse_i8042_attach(int minor);
 int pic_8259a_probe(int minor);
 void pic_8259a_attach(int minor);
 
+int tsc_probe(int minor);
+void tsc_attach(int minor);
+
 int rtc_mc146818a_probe(int minor);
 void rtc_mc146818a_attach(int minor);
 

@@ -1,3 +1,5 @@
+#include <config/defs_config.h>
+
 #ifndef __KERNEL_H
 #define __KERNEL_H
 
@@ -105,8 +107,9 @@ void		itrunc(struct inode *ip);
 
 // func.c
 void        arch_to_name(int, char *);
-void        image_blit(int image[], int x, int y, uint32_t width, uint32_t height);
+void cpuid(uint32_t code, uint32_t * a, uint32_t * b, uint32_t * c, uint32_t * d);
 int         oct2bin(unsigned char *str, int size);
+uint64_t rdtsc(void);
 int         readable(struct inode *ip);
 int         writeable(struct inode *ip);
 
@@ -279,11 +282,9 @@ extern struct	spinlock tickslock;
 extern uint64_t tsc_freq_hz;
 extern uint64_t tsc_offset;
 extern uint64_t tsc_realtime;
-uint64_t	rdtsc(void);
-void		tsc_init(void);
-uint64_t    tsc_now_ns(void);
-uint64_t	tsc_to_us(uint64_t);
-uint64_t	tsc_to_ns(uint64_t);
+uint64_t tsc_now_ns(void);
+uint64_t tsc_to_us(uint64_t);
+uint64_t tsc_to_ns(uint64_t);
 
 // tty.c
 int         change_tty(int);

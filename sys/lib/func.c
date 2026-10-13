@@ -10,6 +10,18 @@
 #include <driver/uart.h>
 #include <driver/screen.h>
 
+#ifdef ARCH_I386
+// requires at least a pentium
+void cpuid(uint32_t code, uint32_t * a, uint32_t * b, uint32_t * c, uint32_t * d){
+    asm volatile("cpuid" : "=a"(*a), "=b"(*b), "=c"(*c), "=d"(*d) : "a"(code));
+}
+uint64_t rdtsc(void){
+    uint64_t ret;
+    asm volatile ( "rdtsc" : "=A"(ret));
+    return ret;
+}
+#endif
+
 int oct2bin(unsigned char *str, int size) {
     int n = 0;
     unsigned char *c = str;
