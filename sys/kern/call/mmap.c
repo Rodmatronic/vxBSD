@@ -1,11 +1,8 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/proc.h>
-#include <kernel/ioctls.h>
 #include <kernel/errno.h>
-#include <kernel/tty.h>
 #include <kernel/x86.h>
-#include <driver/screen.h>
 #include <kernel/file.h>
 #include <kernel/major.h>
 

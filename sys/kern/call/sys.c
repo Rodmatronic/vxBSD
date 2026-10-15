@@ -6,27 +6,17 @@
 #include <kernel/kernel.h>
 #include <kernel/stat.h>
 #include <kernel/proc.h>
-#include <kernel/fs.h>
 #include <kernel/file.h>
 #include <kernel/fcntl.h>
-#include <kernel/x86.h>
 #include <kernel/tty.h>
 #include <kernel/utsname.h>
 #include <version.h>
 #include <kernel/errno.h>
-#include <kernel/time.h>
 #include <kernel/ioctls.h>
-#include <kernel/termios.h>
 #include <kernel/select.h>
-#include <kernel/dirent.h>
 #include <kernel/reboot.h>
 #include <kernel/major.h>
-#include <kernel/memlayout.h>
 #include <kernel/poll.h>
-#include <net/socket.h>
-#include <kernel/err.h>
-#include <config/config.h>
-#include <kernel/pipe.h>
 
 // Is the file descriptor valid?
 bool verify_fd(int fd){

@@ -5,11 +5,6 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/proc.h>
-#include <kernel/x86.h>
-#include <kernel/tty.h>
-#include <kernel/param.h>
-#include <kernel/file.h>
-#include <kernel/pipe.h>
 
 /*
  * preform any pending signals

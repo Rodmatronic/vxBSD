@@ -2,7 +2,6 @@
 
 #include <kernel/types.h>
 #include <kernel/kernel.h>
-#include <kernel/memlayout.h>
 #include <kernel/proc.h>
 #include <kernel/sleeplock.h>
 

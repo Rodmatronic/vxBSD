@@ -2,7 +2,6 @@
 #include <kernel/kernel.h>
 #include <kernel/x86.h>
 #include <stdarg.h>
-#include <kernel/tty.h>
 #include <config/config.h>
 
 int panicked = 0;

@@ -4,18 +4,11 @@
 
 #include <kernel/types.h>
 #include <kernel/kernel.h>
-#include <kernel/x86.h>
 #include <kernel/proc.h>
 #include <kernel/errno.h>
-#include <kernel/stat.h>
-#include <kernel/fs.h>
 #include <kernel/tty.h>
-#include <kernel/time.h>
-#include <kernel/fcntl.h>
-#include <config/config.h>
 
 struct proc *initproc;
-
 struct ptable ptable;
 
 int nextpid = 1;

@@ -5,11 +5,8 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/memlayout.h>
-#include <kernel/proc.h>
-#include <config/config.h>
-#include <kernel/time.h>
+#include <kernel/mmu.h>
 #include <version.h>
-#include <kernel/multiboot.h>
 #include <net/socket.h>
 
 extern char end[]; // first address after kernel loaded from ELF file

@@ -66,7 +66,6 @@ void		kprintf(const char *format, va_list args);
 void		printf(const char *fmt, ...);
 void		vprintf(const char *format, va_list args);
 void		console_interrupt(int(*)(void));
-int		sprintf(char *buf, const char *fmt, ...);
 
 // exec.c
 int		execve(char*, char**, char**);

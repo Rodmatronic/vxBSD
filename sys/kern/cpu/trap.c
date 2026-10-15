@@ -8,9 +8,7 @@
 #include <kernel/x86.h>
 #include <kernel/traps.h>
 #include <kernel/spinlock.h>
-#include <kernel/syscall.h>
 #include <config/config.h>
-#include <kernel/tty.h>
 
 // Interrupt descriptor table (shared by all CPUs).
 struct gatedesc idt[256];

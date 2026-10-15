@@ -1,6 +1,5 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
-#include <kernel/proc.h>
 #include <kernel/traps.h>
 #include <config/config.h>
 #include <driver/module.h>

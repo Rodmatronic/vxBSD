@@ -2,12 +2,7 @@
 
 #include <kernel/types.h>
 #include <kernel/kernel.h>
-#include <kernel/file.h>
-#include <kernel/proc.h>
 #include <kernel/tty.h>
-#include <config/config.h>
-#include <kernel/errno.h>
-#include <fonts/8x16.h>
 #include <driver/screen.h>
 
 int wscons_pc_write(struct tty *tty, int c){	// writing to graphical PC console

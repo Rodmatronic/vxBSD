@@ -4,8 +4,6 @@
 #include <kernel/ioctls.h>
 #include <kernel/errno.h>
 #include <kernel/tty.h>
-#include <kernel/x86.h>
-#include <driver/screen.h>
 
 int ioctl_get_winsize(struct winsize *ws) {
     struct tty *tty;

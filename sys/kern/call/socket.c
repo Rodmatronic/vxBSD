@@ -5,13 +5,10 @@
 #include <kernel/proc.h>
 #include <kernel/fs.h>
 #include <kernel/file.h>
-#include <net/socket.h>
 #include <kernel/errno.h>
-#include <kernel/param.h>
 #include <kernel/stat.h>
-#include <kernel/err.h>
 #include <kernel/fcntl.h>
-#include <kernel/dirent.h>
+#include <net/socket.h>
 
 struct socket sockets[NSOCKETS];
 

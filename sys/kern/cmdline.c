@@ -1,7 +1,5 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
-#include <kernel/fs.h>
-#include <kernel/major.h>
 #include <config/config.h>
 
 char params[128][2][128];

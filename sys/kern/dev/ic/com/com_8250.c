@@ -3,12 +3,10 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/traps.h>
-#include <kernel/proc.h>
 #include <kernel/x86.h>
 #include <kernel/tty.h>
 #include <driver/uart.h>
 #include <kernel/errno.h>
-#include <version.h>
 
 static uint32_t com_ports[] = { COM1, COM2, COM3, COM4, COM5, COM6, COM7, COM8 };
 
@@ -37,11 +35,6 @@ int com_8250_exists(int uart){
 	// enable interrupts.
 	inb(uart+2);
 	inb(uart+0);
-
-	for (int c = 0; c < strlen(KERN_OSRELEASE); c++)
-		outb(uart+0, KERN_OSRELEASE[c]);
-	outb(uart+0, '\r');
-	outb(uart+0, '\n');
 
 	tty_register(last_free_tty, com_8250_write, com_8250_trap, BAUD);
 	last_free_tty++;

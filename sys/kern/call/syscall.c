@@ -1,9 +1,7 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/proc.h>
-#include <kernel/x86.h>
 #include <kernel/syscall.h>
-#include <config/config.h>
 #include <kernel/debug.h>
 #include <kernel/sys.h>
 #include <kernel/errno.h>

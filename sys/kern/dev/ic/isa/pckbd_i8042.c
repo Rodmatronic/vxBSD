@@ -4,7 +4,6 @@
 #include <kernel/x86.h>
 #include <kernel/kernel.h>
 #include <kernel/traps.h>
-#include <kernel/tty.h>
 #include <driver/kbd.h>
 #include <driver/ps2.h>
 #include <driver/module.h>

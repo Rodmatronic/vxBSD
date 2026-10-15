@@ -6,7 +6,6 @@
 #include <kernel/elf.h>
 #include <kernel/errno.h>
 #include <kernel/stat.h>
-#include <kernel/fs.h>
 #include <kernel/file.h>
 
 int execve_die(int errno, struct inode *ip){
