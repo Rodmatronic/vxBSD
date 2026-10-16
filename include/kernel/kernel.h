@@ -278,12 +278,9 @@ void		tvinit(void);
 extern struct	spinlock tickslock;
 
 // tsc.c
-extern uint64_t tsc_freq_hz;
-extern uint64_t tsc_offset;
-extern uint64_t tsc_realtime;
-uint64_t tsc_now_ns(void);
-uint64_t tsc_to_us(uint64_t);
-uint64_t tsc_to_ns(uint64_t);
+uint64_t clock_now_ns(void);
+uint64_t clock_to_us(uint64_t);
+uint64_t clock_to_ns(uint64_t);
 
 // tty.c
 int         change_tty(int);

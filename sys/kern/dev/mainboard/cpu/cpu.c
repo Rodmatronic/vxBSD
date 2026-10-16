@@ -29,4 +29,6 @@ void cpu_attach(int minor){
 	memmove(brand_string, registers, sizeof(registers));
 	safestrcpy(config.cpu, trim_whitespace(brand_string), sizeof(brand_string));
 	printf(" model %s", config.cpu);
+
+	config.clocksource = CLOCKSOURCE_NONE; // no cpu clocksource (yet)
 }

@@ -7,6 +7,7 @@
 #include <kernel/time.h>
 #include <kernel/kernel.h>
 #include <kernel/x86.h>
+#include <config/config.h>
 
 #define BCD_TO_BIN(val) ((val)=((val)&15) + ((val)>>4)*10)
 #define MINUTE	60
@@ -38,7 +39,12 @@ static int month[12] = {
 };
 
 time_t epoch_mktime(void){
-    return system_time + (rdtsc() - tsc_offset) / tsc_freq_hz;
+	#ifdef ARCH_I386
+	if (config.clocksource == CLOCKSOURCE_TSC)
+		return system_time + (rdtsc() - config.raw_clock_offset) / config.raw_clock_freq_hz;
+	else
+	#endif
+		return 0;
 }
 
 time_t mktime(struct tm * tm){

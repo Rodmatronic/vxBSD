@@ -10,6 +10,15 @@
 #include <driver/uart.h>
 #include <driver/screen.h>
 
+uint64_t clock_now_ns(void){
+	#ifdef ARCH_I386
+        if (config.clocksource == CLOCKSOURCE_TSC)
+                return (rdtsc() / (config.raw_clock_freq_hz / 1000000ULL)) * 1000ULL;
+        else
+	#endif
+                return -ENOSYS; // no clocksource?
+}
+
 #ifdef ARCH_I386
 // requires at least a pentium
 void cpuid(uint32_t code, uint32_t * a, uint32_t * b, uint32_t * c, uint32_t * d){

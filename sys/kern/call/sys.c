@@ -391,7 +391,7 @@ int sys_stime(time_t epoch){
 	if (!suser())
 		return -EPERM;
 
-	tsc_realtime = epoch * 1000000000ULL;
+	config.raw_clock_realtime = epoch * 1000000000ULL;
 	return 0;
 }
 
@@ -1313,10 +1313,10 @@ int sys_nanosleep(struct timespec *dur, struct timespec *rem){
 		return -EINVAL;
 
 	struct proc * p = myproc();
-	uint64_t deadline = tsc_now_ns() + dur->tv_sec * 1000000000ULL + dur->tv_nsec;
+	uint64_t deadline = clock_now_ns() + dur->tv_sec * 1000000000ULL + dur->tv_nsec;
 
 	acquire(&tickslock);
-	while (tsc_now_ns() < deadline){
+	while (clock_now_ns() < deadline){
 		if (p->killed)
 			break;
 		sleep(&ticks, &tickslock);
@@ -1414,7 +1414,7 @@ int sys_poll(struct pollfd *fds, nfds_t nfds, int timeout){
 		// sleep one tick
 		acquire(&tickslock);
 		sleep(&ticks, &tickslock);
-		if (timeout > 0 && (ticks - ticks0) * (1000 / tsc_freq_hz) >= timeout)
+		if (timeout > 0 && (ticks - ticks0) * (1000 / config.raw_clock_freq_hz) >= timeout)
 			timed_out = 1;
 		release(&tickslock);
 	}
@@ -1710,7 +1710,7 @@ int sys_clock_settime32(int clkid, struct timespec64 * utp){
 	if (clkid != CLOCK_REALTIME)
 		return -EPERM;
 
-	system_time = utp->tv_sec - (rdtsc() - tsc_offset) / tsc_freq_hz;
+	system_time = utp->tv_sec - (rdtsc() - config.raw_clock_offset) / config.raw_clock_freq_hz;
 	return 0;
 }
 
@@ -1722,17 +1722,17 @@ int sys_clock_gettime(int clkid, struct timespec64 *utp){
 	int64_t tsc_delta, ns, tsc_now;
 
 	tsc_now = rdtsc();
-	tsc_delta = tsc_now - tsc_offset;
+	tsc_delta = tsc_now - config.raw_clock_offset;
 
-	int64_t seconds = tsc_delta / tsc_freq_hz;
-	int64_t remainder = tsc_delta % tsc_freq_hz;
-	ns = seconds * 1000000000LL + (remainder * 1000000000LL) / tsc_freq_hz;
+	int64_t seconds = tsc_delta / config.raw_clock_freq_hz;
+	int64_t remainder = tsc_delta % config.raw_clock_freq_hz;
+	ns = seconds * 1000000000LL + (remainder * 1000000000LL) / config.raw_clock_freq_hz;
 
 	switch(clkid) {
 		case CLOCK_MONOTONIC:
 			break;
 		case CLOCK_REALTIME:
-			ns += tsc_realtime;
+			ns += config.raw_clock_realtime;
 			break;
 		default:
 			return -EPERM;
