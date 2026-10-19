@@ -94,7 +94,7 @@ struct device_block_table device_block_table[NDEV] = {
 
 struct superblock * get_superblock(int dev){
 	for (int i = 0; i < NMOUNT; i++){
-		if(mounts[i].dev == dev)
+		if (mounts[i].dev == dev)
 			return &mounts[i].sb;
 	}
 	return ERR_PTR(-ENXIO);
@@ -102,7 +102,7 @@ struct superblock * get_superblock(int dev){
 
 int mount(int dev, char * src, char * dest, char * type, char * flags, struct superblock *sb){
 	for (int i = 0; i < NMOUNT; i++){
-		if (mounts[i].dev == 0){
+		if (mounts[i].dev == -1){
 			mounts[i].dev = dev;
 			strncpy(mounts[i].src, src, sizeof(mounts[i].src));
 			strncpy(mounts[i].dest, dest, sizeof(mounts[i].dest));
@@ -119,7 +119,7 @@ int mount(int dev, char * src, char * dest, char * type, char * flags, struct su
 int umount(int dev){
 	for (int i = 0; i < NMOUNT; i++){
 		if (mounts[i].dev == dev){
-			mounts[i].dev = 0;
+			mounts[i].dev = -1;
 			printf("unmounted %s\n", DEVTONAME(dev));
 			return i;
 		}
@@ -133,10 +133,14 @@ int umount(int dev){
 int vfs_mount_root(void){
 	int i = 0;
 
+	for (int i = 0; i < NMOUNT; i++)
+		mounts[i].dev = -1;
+
 	printf("boot device: %s\n", DEVTONAME(config.rootdev));
 	initlock(&icache.lock, "icache");
 	for (i = 0; i < NINODE; i++)
 		initsleeplock(&icache.inode[i].lock, "inode");
+
 	if ((MAJOR(config.rootdev) == FLOPPY_MAJOR)){
 		printf("insert boot floppy and press RETURN\n");
 		while (getchar() != '\n');

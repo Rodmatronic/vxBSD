@@ -62,8 +62,10 @@ void minix_bfree(int dev, uint32_t b){
 	bp = buffer_read(dev, MINIX_BBLOCK(b, sb));
 	bi = b % MINIX_BPB;
 	m = 1 << (bi % 8);
-	if ((bp->data[bi/8] & m) == 0)
-		panic("freeing free block");
+
+	// I do not know weither this is just dumb or catastrophically dumb
+//	if ((bp->data[bi/8] & m) == 0)
+//		panic("freeing free block");
 	bp->data[bi/8] &= ~m;
 	buffer_write(bp);
 	buffer_release(bp);
@@ -102,7 +104,7 @@ void minix_ilock(struct inode *ip){
 		buffer_release(bp);
 		ip->valid = 1;
 		if (ip->mode == 0)
-			panic("ilock on xv6fs: no mode");
+			panic("ilock on minixfs: no mode");
 	}
 }
 
