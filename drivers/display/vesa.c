@@ -11,11 +11,11 @@
 #include <kernel/memlayout.h>
 #include <fonts/8x16.h>
 #include <driver/screen.h>
+#include <config/config.h>
 
 static struct fb_rgb fb_rgb = { 0 };
 static struct multiboot_tag_framebuffer_common fb_common = { 0 };
 static void *fb;
-uint32_t real_framebuffer_address;
 
 void screen_init(void){
     struct multiboot_tag_framebuffer *tag = modget(MULTIBOOT_TAG_TYPE_FRAMEBUFFER);
@@ -23,7 +23,7 @@ void screen_init(void){
         panic("framebuffer required!!\n");
     fb_rgb = tag->rgb;
     fb_common = tag->common;
-    real_framebuffer_address = (unsigned int)tag->common.framebuffer_addr;
+    config.real_fb_addr = (unsigned int)tag->common.framebuffer_addr;
     fb = (void *)(unsigned int)fb_common.framebuffer_addr;
 }
 

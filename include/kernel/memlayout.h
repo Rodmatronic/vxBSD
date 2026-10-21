@@ -4,12 +4,13 @@
 #define _MEMLAYOUT_H
 
 #define EXTMEM  0x100000            // Start of extended memory
-#define DEVSPACE 0xE0000000
+#define DEVSPACE 0xF0000000
 #define USERSTACK (64 * 1024 * 32)  // Userspace stack size
 
 // Key addresses for address space layout (see kmap in vm.c for layout)
 #define KERNBASE 0xC0000000         // First kernel virtual address
 #define KERNLINK (KERNBASE+EXTMEM)  // Address where kernel is linked
+#define REAL_MEM_LIMIT 0x1c000000ULL // ~463 mb
 
 #define V2P(a) (((unsigned int) (a)) - KERNBASE)
 #define P2V(a) ((void *)(((char *) (a)) + KERNBASE))

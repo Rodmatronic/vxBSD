@@ -7,10 +7,10 @@
 #include <kernel/x86.h>
 #include <kernel/memlayout.h>
 #include <kernel/proc.h>
+#include <config/config.h>
 
 extern char data[];	// defined by kernel.ld
 pde_t *kpgdir;	// for use in scheduler()
-uint32_t PHYSTOP = 0;
 
 // Set up CPU's kernel segment descriptors.
 // Run once on entry on each CPU.
@@ -55,7 +55,7 @@ static pte_t * walkpgdir(pde_t *pgdir, const void *va, int alloc){
 // Create PTEs for virtual addresses starting at va that refer to
 // physical addresses starting at pa. va and size might not
 // be page-aligned.
-int mappages(pde_t *pgdir, void *va, uint32_t size, uint32_t pa, int perm){
+uint32_t mappages(pde_t *pgdir, void *va, uint32_t size, uint32_t pa, int perm){
 	char *a, *last;
 	pte_t *pte;
 
@@ -123,7 +123,7 @@ pde_t* setupkvm(void){
 
 	kmap[2].virt = (void*)data;
 	kmap[2].phys_start = V2P(data);
-	kmap[2].phys_end = PHYSTOP;	 /* dynamic */
+	kmap[2].phys_end = PGROUNDUP(config.avail_mem);	 /* dynamic */
 	kmap[2].perm = PTE_W;
 
 	kmap[3].virt = (void*)DEVSPACE;
@@ -132,15 +132,12 @@ pde_t* setupkvm(void){
 	kmap[3].perm = PTE_W;
 
 	if ((pgdir = (pde_t*)kalloc()) == 0)
-		return 0;
+		panic("could not create pgdir (kalloc == 0)");
 	memset(pgdir, 0, PGSIZE);
-	if (P2V(PHYSTOP) > (void*)DEVSPACE)
-		panic("PHYSTOP too high (0x%x) (0x%x)", PHYSTOP, DEVSPACE);
-	for (k = kmap; k < &kmap[NELEM(kmap)]; k++)
-		if (mappages(pgdir, k->virt, k->phys_end - k->phys_start, (uint32_t)k->phys_start, k->perm) < 0) {
-			freevm(pgdir);
-			return 0;
-		}
+	for (k = kmap; k < &kmap[NELEM(kmap)]; k++){
+		if ((mappages(pgdir, k->virt, k->phys_end - k->phys_start, (uint32_t)k->phys_start, k->perm)) < 0) //memory overlapped if succeeded
+			panic("could not map memory for pgdir (memory overlaps)");
+	}
 	return pgdir;
 }
 
@@ -154,6 +151,7 @@ void kvm_alloc(void){
 // Switch h/w page table register to the kernel-only page table,
 // for when no process is running.
 void switchkvm(void){
+	// bunch of shit crashes here
 	lcr3(V2P(kpgdir));	 // switch to the kernel page table
 }
 

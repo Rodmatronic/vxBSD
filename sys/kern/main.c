@@ -10,24 +10,18 @@
 #include <net/socket.h>
 
 extern char end[]; // first address after kernel loaded from ELF file
-char banner[] = KERN_VERSION "\n";
 
 // Bootstrap processor starts running C code here.
 // Allocate a real stack and switch to it, first
 // doing some setup required for memory allocator to work.
 int main(uint32_t addr){
-	mbi_addr = addr;
-	tty_init();	// done early to make kernel messages visible
-	screen_init();
+	trap_init();
 	multiboot_init(addr);	// find initrd & cmdline
 	set_memlimit();
 	kinit1(end, P2V(8*1024*1024));	// phys page allocator
-	trap_init();	// Trap vectors
 	kvm_alloc();	// Kernel page table
-	printf(banner);
-	printf("real mem = %d (%dM)\n", config.total_mem, config.total_mem / 1048576 + 2);
 	segment_init();	// Segment descriptors
-
+	cpu_startup();
 	cmdline_apply(); // Setup kernel config from cmdline
 	autoconf(); // Autoconfigure devices
 
@@ -37,7 +31,7 @@ int main(uint32_t addr){
 	process_init();	// Process table
 
 	// TODO: ulimits should be set up here
-	kinit2(P2V(8*1024*1024), P2V(PHYSTOP));
+	kinit2(P2V(8*1024*1024), P2V((uint32_t)config.avail_mem));
 	user_init();	// First user process
 	idt_init();	// Load idt register
 	scheduler();	// Start running processes

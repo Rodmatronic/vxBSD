@@ -9,18 +9,19 @@
 #include <kernel/file.h>
 #include <kernel/errno.h>
 #include <kernel/memlayout.h>
+#include <config/config.h>
 
 int mem_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	switch (minor){
 		case 0: // mem
-			if (off + n > PHYSTOP)
-				n = PHYSTOP - off;
+			if (off + n > config.avail_mem)
+				n = config.avail_mem - off;
 			if (n <= 0)
 				return 0;
 			memmove(dst, P2V(off), n);
 			return n;
 		case 1: // kmem
-			if (off < KERNBASE || off + n > KERNBASE + PHYSTOP)
+			if (off < KERNBASE || off + n > KERNBASE + config.avail_mem)
 				return -EFAULT;
 			memmove(dst, (char*)off, n);
 			return n;
@@ -47,8 +48,8 @@ int mem_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 			debug("%d, %x, %x\n", off, n, off+ n);
 			if (off >= KERNBASE)
 				return 0;
-			if (off + n > PHYSTOP)
-				n = PHYSTOP - off;
+			if (off + n > config.avail_mem)
+				n = config.avail_mem - off;
 			if (n <= 0)
 				return 0;
 			memmove(P2V(off), src, n);

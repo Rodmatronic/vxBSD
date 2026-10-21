@@ -66,7 +66,7 @@ kfree(char *v)
 {
 	struct run *r;
 
-	if((unsigned int)v % PGSIZE || v < end || V2P(v) >= PHYSTOP)
+	if((unsigned int)v % PGSIZE || v < end || V2P(v) >= config.avail_mem)
 		panic("kfree");
 
 	// Fill with junk to catch dangling refs.

@@ -35,9 +35,6 @@ void * multiboot2_locate_tag(uintptr_t addr, int type){
 void set_memlimit(void){ // Set the memory amount based on Multiboot2 Memory maps
 	struct multiboot_tag *tag;
 	struct multiboot_tag_mmap *mmap;
-	uint64_t max_top = 0;
-	extern char end[];
-	uint64_t limit = 0x7DFE0000ULL;
 
 	tag = (struct multiboot_tag *)modget(MULTIBOOT_TAG_TYPE_MMAP);
 	if (!tag)
@@ -49,48 +46,31 @@ void set_memlimit(void){ // Set the memory amount based on Multiboot2 Memory map
 
 	while (p + sizeof(struct multiboot_mmap_entry) <= endp) {
 		struct multiboot_mmap_entry *e = (struct multiboot_mmap_entry *)p;
-		uint64_t start = e->addr;
-		uint64_t len   = e->len;
 
 		p += mmap->entry_size;
 
 		if (e->type != MULTIBOOT_MEMORY_AVAILABLE)
 			continue;
 
-		if (len == 0)
+		if (e->addr >= 0x100000000ULL)
 			continue;
 
-		if (start >= 0x100000000ULL)
+		if (e->len == 0 || e->addr + e->len < e->addr)
 			continue;
 
-		uint64_t end = start + len;
+		if (e->addr + e->len > 0)
+			config.real_mem = e->addr + e->len;
 
-		if (end < start)
-			continue;
-
-		if (end > 0x10000000ULL)
-			end = 0x10000000ULL;
-
-		if (end > max_top)
-			max_top = end;
-
-		debug("[start=%08x end=%08x len=%08x] usable\n", (uint32_t)start, (uint32_t)end, (uint32_t)len);
+		debug("[start=%08x end=%08x len=%08x] usable\n", (uint32_t)e->addr, (uint32_t)((e->addr)+(e->len)), (uint32_t)e->len);
 	}
 
-	if (max_top == 0)
-		return;
+	if (!config.real_mem)
+		panic("no memory");
 
-	if (max_top > limit){ // FIXME: Memory can only go to 0x7DFE0000ULL, and not as high as it should
-		max_top = limit;
-		debug("max_top gimping PHYSTOP to %u\n", limit);
-	}
-
-	/* round down to page boundary so PHYSTOP is safe to use for page allocs */
-	PHYSTOP = (uint32_t)(max_top & ~(PGSIZE - 1));
-	uint32_t pa_end = V2P(end);
-	uint32_t pa_end_aligned = PGROUNDUP(pa_end);
-	config.total_mem = PHYSTOP - pa_end_aligned;
-	debug("PHYSTOP: 0x%x\n", PHYSTOP);
+	config.real_mem = PGROUNDUP(config.real_mem);
+	if ((config.avail_mem = PGROUNDUP(config.real_mem)) > REAL_MEM_LIMIT)
+		config.avail_mem = PGROUNDUP(REAL_MEM_LIMIT);
+	debug("mem = 0x%llx\n", config.avail_mem);
 }
 
 void find_initrd(void){
@@ -102,7 +82,7 @@ void find_initrd(void){
 		config.ramdisk_location = 0;
 		return;
 	} else {
-		debug("found an initial ramdisk! 0x%x, start 0x%x, end 0x%x\n", initrd, initrd->mod_start, initrd->mod_end);
+		debug("rd: 0x%x, start 0x%x, end 0x%x\n", initrd, initrd->mod_start, initrd->mod_end);
 		config.initrd_phys_start = initrd->mod_start;
 		config.initrd_phys_end = initrd->mod_end;
 		config.ramdisk_location = P2V(initrd->mod_start);

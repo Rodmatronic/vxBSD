@@ -29,8 +29,6 @@ struct stat;
 struct superblock;
 struct multiboot_tag_framebuffer;
 struct trapframe;
-extern uint32_t PHYSTOP;
-extern uint32_t real_framebuffer_address;
 
 // ansi.c
 void        enable_cursor(void);
@@ -143,9 +141,10 @@ extern int  sigio_rec;
 int         pcmouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off);
 int         pcmouse_write(int minor, struct inode *ip, char *src, int n, uint32_t off);
 
+// machdep.c
+void cpu_startup(void);
 
 // multiboot.c
-extern unsigned int mbi_addr;
 extern char	cmdline[256];
 void		multiboot_init(unsigned long);
 void		set_memlimit(void);
@@ -326,7 +325,7 @@ void		switchuvm(struct proc*);
 void		switchkvm(void);
 int		copyout(pde_t*, uint32_t, void*, uint32_t);
 void		clearpteu(pde_t *pgdir, char *uva);
-int		mappages(pde_t *pgdir, void *va, uint32_t size, uint32_t pa, int perm);
+uint32_t		mappages(pde_t *pgdir, void *va, uint32_t size, uint32_t pa, int perm);
 
 // vga_text.c
 void        vga_putc(struct tty *tty, int c);

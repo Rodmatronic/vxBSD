@@ -12,6 +12,7 @@
 struct kernel_config {
     int active_tty;
     int arch;
+    int clocksource;
     char cmdline[CONFIG_STRING_LEN];
     char cpu[CONFIG_STRING_LEN];
     int ctrlaltdel;
@@ -24,13 +25,14 @@ struct kernel_config {
     char nodename[UTSNAME_SIZE];
     uint32_t printf_bg;
     uint32_t printf_fg;
+    struct multiboot_tag_module * ramdisk_location;
     uint64_t raw_clock_freq_hz;
     uint64_t raw_clock_offset;
     uint64_t raw_clock_realtime;
-    int clocksource;
+    uint64_t real_fb_addr;
+    uint64_t real_mem;
     int rootdev;
-    struct multiboot_tag_module * ramdisk_location;
-    uint32_t total_mem;
+    uint64_t avail_mem;
 };
 
 extern struct kernel_config config;
