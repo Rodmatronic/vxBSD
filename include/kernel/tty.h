@@ -28,9 +28,11 @@ struct winsize {
 	unsigned short ws_ypixel;
 };
 
-// parameters for emulated ttys
+// parameters for workstation consoles
+#define WSCONS_CURSOR 255
 struct tty_emul {
 	int x, y;	// position
+	int cursor_x, cursor_y;
 	int fg, bg;	// colour
 };
 

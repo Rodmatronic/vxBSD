@@ -39,10 +39,11 @@ void vesa_scroll_up(uint16_t lines){
 
 void vesa_putc(uint16_t x, uint16_t y, unsigned char c, uint32_t fg, uint32_t bg) {
     // UTF-8
-    if ((c & 0xFF) >= 0xC0) // first byte of a unicode character
-        c = 0x01;
-    if ((c & 0xFF) >= 0x80 && (c & 0xFF) < 0xC0) // trailing characters
-        return;
+    // this will be rewritten later... shouldn't even be here!
+    //if ((c & 0xFF) >= 0xC0) // first byte of a unicode character
+    //    c = 0x01;
+    //if ((c & 0xFF) >= 0x80 && (c & 0xFF) < 0xC0) // trailing characters
+    //    return;
     const uint8_t* glyph = &fontdata_8x16[(uint8_t)c * FONT_HEIGHT];
     for (int row = 0; row < FONT_HEIGHT; row++) {
         uint8_t line = glyph[row];

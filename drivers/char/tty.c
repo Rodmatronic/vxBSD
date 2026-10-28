@@ -279,6 +279,8 @@ void tty_sane_defaults(struct tty * tty, int num){
 	tty->winsize.ws_ypixel = 0;
 	tty->emul.x = 0;
 	tty->emul.y = 0;
+	tty->emul.cursor_x = 0;
+	tty->emul.cursor_y = 0;
 	tty->emul.fg = 0xaaaaaa;
 	tty->emul.bg = 0x000000;
 	tty->termios = default_termios;

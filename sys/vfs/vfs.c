@@ -14,7 +14,7 @@ struct icache icache;	// should reaaaaalllyyyyy be per-fs
 struct mount mounts[NMOUNT];
 
 char* device_strings[] = {
-	"hd",
+	"wd",
 	"fd",
 	"pci",
 	"mem",

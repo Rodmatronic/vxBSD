@@ -15,7 +15,7 @@ void swapper(void){
         extern int sys_open(char * path, mode_t omode, mode_t mode);
         extern int sys_dup(int fd);
         char * argv[] = {"init", 0};
-        char * envp[] = {"HOME=/root", 0};
+        char * envp[] = {"HOME=/root", "PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/pkg/bin:/usr/pkg/sbin:/usr/local/bin:/usr/local/sbin", 0};
         int ret;
 
         release(&ptable.lock); // Still holding ptable.lock from scheduler.
