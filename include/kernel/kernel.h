@@ -108,6 +108,7 @@ void cpuid(uint32_t code, uint32_t * a, uint32_t * b, uint32_t * c, uint32_t * d
 int         oct2bin(unsigned char *str, int size);
 uint64_t rdtsc(void);
 int         readable(struct inode *ip);
+uint16_t reverse_uint16(uint16_t x);
 int         writeable(struct inode *ip);
 
 // ide.c
@@ -156,7 +157,6 @@ void		mpinit(void);
 
 // panic.c
 void		panic(char *fmt, ...) __attribute__((noreturn));
-extern int	panicked;
 
 // picirq.c
 void		pic_enable(int);
@@ -228,6 +228,7 @@ int         memcmp(const void*, const void*, uint32_t);
 void*       memmove(void*, const void*, uint32_t);
 void*       memset(void*, int, uint32_t);
 char*       safestrcpy(char*, const char*, int);
+char *strchr(const char *s, int c);
 size_t      strcspn(const char *s, const char *c);
 int         strlen(const char*);
 char*       strncat(char *, char *, int);

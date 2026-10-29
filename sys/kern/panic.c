@@ -4,8 +4,6 @@
 #include <stdarg.h>
 #include <config/config.h>
 
-int panicked = 0;
-
 void panic(char *fmt, ...){
 	va_list ap;
 
@@ -17,7 +15,7 @@ void panic(char *fmt, ...){
 	kprintf(fmt, ap);
 	va_end(ap);
 
-	panicked=1;	// Freeze other CPUs
+	config.panicked = true;
 	for(;;);
 }
 

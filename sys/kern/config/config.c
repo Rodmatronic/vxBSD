@@ -20,6 +20,7 @@ struct kernel_config config = {
 //  .initrd_phys_start
 //  .initrd_phys_end
     .nodename           = "localhost",
+    .panicked           = false,
     .printf_bg          = 0x0000aa,
     .printf_fg          = 0xFFFFFF,
 //  .rootdev

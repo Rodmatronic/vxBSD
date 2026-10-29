@@ -22,8 +22,11 @@ struct kernel_config {
     char init[CONFIG_STRING_LEN];
     uint32_t initrd_phys_start;
     uint32_t initrd_phys_end;
+    int last_free_tty;
     char nodename[UTSNAME_SIZE];
+    char panicked;
     uint32_t printf_bg;
+    int printf_flags;
     uint32_t printf_fg;
     struct multiboot_tag_module * ramdisk_location;
     uint64_t raw_clock_freq_hz;

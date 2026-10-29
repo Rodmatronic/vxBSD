@@ -5,8 +5,9 @@
 #include <kernel/traps.h>
 #include <kernel/x86.h>
 #include <kernel/tty.h>
-#include <driver/uart.h>
 #include <kernel/errno.h>
+#include <config/config.h>
+#include <driver/uart.h>
 
 static uint32_t com_ports[] = { COM1, COM2, COM3, COM4, COM5, COM6, COM7, COM8 };
 
@@ -36,8 +37,8 @@ int com_8250_exists(int uart){
 	inb(uart+2);
 	inb(uart+0);
 
-	tty_register(last_free_tty, com_8250_write, com_8250_trap, BAUD);
-	last_free_tty++;
+	tty_register(config.last_free_tty, com_8250_write, com_8250_trap, BAUD);
+	config.last_free_tty++;
 
 	return PROBE_OK;
 }

@@ -48,10 +48,10 @@ void lib_putchar(int c){
 	if (where_char > 0){
 		debug_putc(c);
 	} else {
-		old_fg = tty->emul.fg, old_bg = tty->emul.bg;
-		tty->emul.bg = config.printf_bg, tty->emul.fg = config.printf_fg;
+		old_fg = tty->wscons.fg, old_bg = tty->wscons.bg;
+		tty->wscons.bg = config.printf_bg, tty->wscons.fg = config.printf_fg;
 		tty_putc(tty, c);
-		tty->emul.fg = old_fg, tty->emul.bg = old_bg;
+		tty->wscons.fg = old_fg, tty->wscons.bg = old_bg;
 	}
 }
 

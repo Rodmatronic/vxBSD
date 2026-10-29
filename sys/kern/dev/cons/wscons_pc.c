@@ -5,30 +5,31 @@
 #include <kernel/tty.h>
 #include <driver/screen.h>
 
-int wscons_pc_write(struct tty *tty, int c){	// writing to graphical PC console
+int wscons_pc_write(struct tty *tty, int c){
 	static int CHAR_ABOVE_BOTTOM = SCREEN_HEIGHT - FONT_HEIGHT;
 
-	vesa_putc(tty->emul.cursor_x, tty->emul.cursor_y, WSCONS_CURSOR, tty->emul.bg, tty->emul.bg);
+	vesa_putc(tty->wscons.cursor_x, tty->wscons.cursor_y, WSCONS_CURSOR, tty->wscons.bg, tty->wscons.bg);
 	switch(c) {
 	case('\n'):	// newline
-		tty->emul.x = 0;
-		tty->emul.y += FONT_HEIGHT;
-		tty->emul.cursor_x=0;
-		tty->emul.cursor_y+=FONT_HEIGHT;
+		tty->wscons.x = 0;
+		tty->wscons.y += FONT_HEIGHT;
+		tty->wscons.cursor_x=0;
+		tty->wscons.cursor_y+=FONT_HEIGHT;
 		break;
 	case('\r'):	// carriage return
-		tty->emul.x = 0;
+		tty->wscons.x = 0;
+		tty->wscons.cursor_x=0;
 		break;
 	case(BACKSPACE):	// backspace if not handled
-		tty->emul.x-=FONT_WIDTH;
-		tty->emul.cursor_x-=FONT_WIDTH;
-		vesa_putc(tty->emul.x, tty->emul.y, ' ', tty->emul.fg, tty->emul.bg);
+		tty->wscons.x-=FONT_WIDTH;
+		tty->wscons.cursor_x-=FONT_WIDTH;
+		vesa_putc(tty->wscons.x, tty->wscons.y, ' ', tty->wscons.fg, tty->wscons.bg);
 		break;
 	case 0x08:	// ^H
 	case 0x7f:	// DEL
-		if (tty->emul.x != 0){
-			tty->emul.x-=FONT_WIDTH;
-			tty->emul.cursor_x-=FONT_WIDTH;
+		if (tty->wscons.x != 0){
+			tty->wscons.x-=FONT_WIDTH;
+			tty->wscons.cursor_x-=FONT_WIDTH;
 		}
 		break;
 	case 0x0F:	// ^O
@@ -38,33 +39,34 @@ int wscons_pc_write(struct tty *tty, int c){	// writing to graphical PC console
 		if ((c == 0x00))
 			break;
 		if ((c & 0xff) < 0x20){	// special characters
-			vesa_putc(tty->emul.x, tty->emul.y, '^', tty->emul.fg, tty->emul.bg);
-			tty->emul.x+=FONT_WIDTH;
-			vesa_putc(tty->emul.x, tty->emul.y, ((c & 0xff) + '@'), tty->emul.fg, tty->emul.bg);
-			tty->emul.x+=FONT_WIDTH;
+			vesa_putc(tty->wscons.x, tty->wscons.y, '^', tty->wscons.fg, tty->wscons.bg);
+			tty->wscons.x+=FONT_WIDTH;
+			tty->wscons.cursor_x+=FONT_WIDTH;
+			vesa_putc(tty->wscons.x, tty->wscons.y, ((c & 0xff) + '@'), tty->wscons.fg, tty->wscons.bg);
+			tty->wscons.x+=FONT_WIDTH;
 		} else {	// normal characters
-			if ((tty->emul.x > SCREEN_WIDTH)){
-				tty->emul.x = 0;
-				tty->emul.y += FONT_HEIGHT;
-				tty->emul.cursor_x=0;
-				tty->emul.cursor_y+=FONT_HEIGHT;
+			if ((tty->wscons.x > SCREEN_WIDTH)){
+				tty->wscons.x = 0;
+				tty->wscons.y += FONT_HEIGHT;
+				tty->wscons.cursor_x=0;
+				tty->wscons.cursor_y+=FONT_HEIGHT;
 			}
-			vesa_putc(tty->emul.x, tty->emul.y, c, tty->emul.fg, tty->emul.bg);
-			tty->emul.x+=FONT_WIDTH;
+			vesa_putc(tty->wscons.x, tty->wscons.y, c, tty->wscons.fg, tty->wscons.bg);
+			tty->wscons.x+=FONT_WIDTH;
 		}
-		tty->emul.cursor_x+=FONT_WIDTH;
+		tty->wscons.cursor_x+=FONT_WIDTH;
 		break;
 	}
 
 	{
-		vesa_putc(tty->emul.cursor_x, tty->emul.cursor_y, WSCONS_CURSOR, tty->emul.fg, tty->emul.bg);
+		vesa_putc(tty->wscons.cursor_x, tty->wscons.cursor_y, WSCONS_CURSOR, tty->wscons.fg, tty->wscons.bg);
 	}
 
 	// scroll the screen!
-	if (tty->emul.y >= SCREEN_HEIGHT){
+	if (tty->wscons.y >= SCREEN_HEIGHT){
 		vesa_scroll_up(1);
-		tty->emul.y = CHAR_ABOVE_BOTTOM;
-		tty->emul.cursor_y = CHAR_ABOVE_BOTTOM;
+		tty->wscons.y = CHAR_ABOVE_BOTTOM;
+		tty->wscons.cursor_y = CHAR_ABOVE_BOTTOM;
 	}
 	return 0;
 }

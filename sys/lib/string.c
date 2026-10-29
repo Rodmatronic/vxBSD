@@ -175,7 +175,7 @@ char *strtok_r(char *restrict s, const char *restrict sep, char **restrict p){
 	return s;
 }
 
-char *strchrnul(const char *s, int c){
+char *strchr(const char *s, int c){
 	size_t *w, k;
 
 	c = (unsigned char)c;
@@ -193,7 +193,7 @@ size_t strcspn(const char *s, const char *c){
 	const char *a = s;
 	size_t byteset[32/sizeof(size_t)];
 
-	if (!c[0] || !c[1]) return strchrnul(s, *c)-a;
+	if (!c[0] || !c[1]) return strchr(s, *c)-a;
 
 	memset(byteset, 0, sizeof byteset);
 	for (; *c && BITOP(byteset, *(unsigned char *)c, |=); c++);

@@ -31,6 +31,14 @@ uint64_t rdtsc(void){
 }
 #endif
 
+uint16_t reverse_uint16(uint16_t x) {
+    x = ((x & 0xAAAA) >> 1) | ((x & 0x5555) << 1);
+    x = ((x & 0xCCCC) >> 2) | ((x & 0x3333) << 2);
+    x = ((x & 0xF0F0) >> 4) | ((x & 0x0F0F) << 4);
+    x = (x >> 8) | (x << 8);
+    return x;
+}
+
 int oct2bin(unsigned char *str, int size) {
     int n = 0;
     unsigned char *c = str;

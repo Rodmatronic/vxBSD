@@ -12,7 +12,6 @@
 #include <kernel/fcntl.h>
 
 struct tty ttys[NTTYS];
-int last_free_tty = 0;
 
 struct termios default_termios = {
 	.c_iflag = ICRNL | IXON,
@@ -277,12 +276,12 @@ void tty_sane_defaults(struct tty * tty, int num){
 	tty->winsize.ws_col = SCREEN_WIDTH / FONT_WIDTH;
 	tty->winsize.ws_xpixel = 0;
 	tty->winsize.ws_ypixel = 0;
-	tty->emul.x = 0;
-	tty->emul.y = 0;
-	tty->emul.cursor_x = 0;
-	tty->emul.cursor_y = 0;
-	tty->emul.fg = 0xaaaaaa;
-	tty->emul.bg = 0x000000;
+	tty->wscons.x = 0;
+	tty->wscons.y = 0;
+	tty->wscons.cursor_x = 0;
+	tty->wscons.cursor_y = 0;
+	tty->wscons.fg = 0xaaaaaa;
+	tty->wscons.bg = 0x000000;
 	tty->termios = default_termios;
 	tty->write = tty_dummy_write;
 	tty->intr = tty_dummy_intr;
@@ -295,11 +294,13 @@ void tty_init(void){
 	extern int wscons_pc_write(struct tty *tty, int c);
 	extern void pckbd_i8042_trap(struct trapframe *tf);
 
+	config.last_free_tty = 0;
+	config.printf_flags = 0;
 	for (int i = 0; i < NTTYS; i++)
 		tty_sane_defaults(&ttys[i], i);
 
-        for (int n = 1; n <= 8; n++)	// special wscons need special numbering
-                tty_sane_defaults(&ttys[(NTTYS-WSCONS_OFFSET)+n], n);
+	for (int n = 1; n <= 8; n++)	// special wscons need special numbering
+        tty_sane_defaults(&ttys[(NTTYS-WSCONS_OFFSET)+n], n);
 
 	// is this a hack? force wscons (console) to be the default
 	// screen so boot messages can work
