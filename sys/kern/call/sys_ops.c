@@ -17,6 +17,8 @@
 #include <kernel/err.h>
 #include <config/config.h>
 
+extern int errno;
+
 char * at_decode_path(int dirfd, char * path, char * new){
     struct file *file;
     int len;
@@ -75,10 +77,12 @@ struct inode* create(char *path, mode_t type, unsigned int dev){
     if ((dp = nameiparent(path, name)) == 0)
         return ERR_PTR(-ENOENT);
 
-    ilock(dp);
+    if ((errno = ilock(dp)))
+        return ERR_PTR(errno);
     if ((ip = dirlookup(dp, name, 0)) != 0){
         iunlockput(dp);
-        ilock(ip);
+        if ((errno = ilock(ip)))
+            return ERR_PTR(errno);
         if ((type & S_IFMT) == S_IFREG)
             return ip;
         iunlockput(ip);
@@ -94,7 +98,9 @@ struct inode* create(char *path, mode_t type, unsigned int dev){
     if (IS_ERR(ip))
         return ip;  // marked with error
 
-    ilock(ip);
+    if ((errno = ilock(ip)))
+        return ERR_PTR(errno);
+
     ip->dev = dev;
     ip->mode = type;
     ip->nlink = 1;
@@ -133,13 +139,15 @@ int do_open(char * path, mode_t omode, mode_t mode){
     int fd;
 
     if (omode & O_CREAT){
-        ip = create(path, S_IFREG | (mode & ~S_IFMT & ~myproc()->umask), 0);
+        if ((IS_ERR(ip = create(path, S_IFREG | (mode & ~S_IFMT & ~myproc()->umask), 0))))
+            return PTR_ERR(ip);
         if (IS_ERR(ip))
             return PTR_ERR(ip);
     } else {
         if ((ip = namei(path)) == 0)
             return -ENOENT;
-        ilock(ip);
+        if ((errno = ilock(ip)))
+            return errno;
     }
 
     if (S_ISDIR(ip->mode) && (omode & O_WRONLY)){
@@ -213,7 +221,8 @@ int do_unlink(char * path){
     if ((dp = nameiparent(path, name)) == 0)
         return -ENOENT;
 
-    ilock(dp);
+    if ((errno = ilock(dp)))
+        return errno;
     if (!permission(dp, MAY_WRITE | MAY_EXEC)){
         iunlockput(dp);
         return -EACCES;
@@ -230,7 +239,8 @@ int do_unlink(char * path){
         return -ENOENT;
     }
 
-    ilock(ip);
+    if ((errno = ilock(ip)))
+        return errno;
     if (ip->nlink < 1)
         panic("unlink: nlink < 1");
 
@@ -265,7 +275,8 @@ int do_access(char * path, mode_t mode){
     if (!ip)
         return -EBADF;
 
-    ilock(ip);
+    if ((errno = ilock(ip)))
+        return errno;
 
     perm = ip->mode & 0777;
     if (uid == ip->uid)
@@ -288,7 +299,8 @@ int do_chmod(char * path, mode_t mode){
     if ((ip = namei(path)) == 0)
         return -ENOENT;
 
-    ilock(ip);
+    if ((errno = ilock(ip)))
+        return errno;
     if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
         iunlockput(ip);
         return -EACCES;
@@ -306,7 +318,8 @@ int do_chown(char * path, uid_t owner, gid_t group){
     if ((ip = namei(path)) == 0)
         return -ENOENT;
 
-    ilock(ip);
+    if ((errno = ilock(ip)))
+        return errno;
     if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
         iunlockput(ip);
         return -EACCES;

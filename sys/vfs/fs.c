@@ -142,11 +142,11 @@ struct inode* ialloc(uint32_t dev, short type){
 
 // Lock the given inode.
 // Reads the inode from disk if necessary.
-void ilock(struct inode *ip){
+int ilock(struct inode *ip){
 	struct superblock *sb = get_superblock(ip->mount);
 	if (IS_ERR(sb))
-		return;
-	sb->ops->ilock(ip);
+		return PTR_ERR(sb);
+	return sb->ops->ilock(ip);
 }
 
 // Copy a modified in-memory inode to disk.

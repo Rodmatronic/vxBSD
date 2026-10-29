@@ -6,6 +6,7 @@
 #include <kernel/kernel.h>
 #include <kernel/memlayout.h>
 #include <kernel/mmu.h>
+#include <config/config.h>
 #include <version.h>
 #include <net/socket.h>
 

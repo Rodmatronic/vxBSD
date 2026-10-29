@@ -30,7 +30,7 @@ struct filesystem_ops {
 	void (*bzero)(int dev, int bno);
 	uint32_t (*balloc)(uint32_t dev);
 	void (*bfree)(int dev, uint32_t b);
-	void (*ilock)(struct inode *ip);
+	int (*ilock)(struct inode *ip);
 	void (*iupdate)(struct inode *ip);
 	void (*itrunc)(struct inode *ip);
 	int (*readi)(struct inode *ip, char *dst, uint32_t off, uint32_t n);

@@ -86,7 +86,7 @@ struct inode*   ialloc(uint32_t, short);
 struct inode*   idup(struct inode*);
 struct inode*   iget(uint32_t dev, uint32_t inum);
 void		iinit(int dev);
-void		ilock(struct inode*);
+int		ilock(struct inode*);
 void		iput(struct inode*);
 void		iunlock(struct inode*);
 void		iunlockput(struct inode*);

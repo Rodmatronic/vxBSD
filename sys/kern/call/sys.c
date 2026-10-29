@@ -10,13 +10,16 @@
 #include <kernel/fcntl.h>
 #include <kernel/tty.h>
 #include <kernel/utsname.h>
-#include <version.h>
 #include <kernel/errno.h>
 #include <kernel/ioctls.h>
 #include <kernel/select.h>
 #include <kernel/reboot.h>
 #include <kernel/major.h>
 #include <kernel/poll.h>
+#include <config/config.h>
+#include <version.h>
+
+int errno = 0;
 
 // Is the file descriptor valid?
 bool verify_fd(int fd){
@@ -210,7 +213,8 @@ int sys_link(char * old, char * new){
 	if ((ip = namei(old)) == 0)
 		return -ENOENT;
 
-	ilock(ip);
+	if ((errno = ilock(ip)))
+		return errno;
 
 	ip->nlink++;
 	iupdate(ip);
@@ -218,7 +222,8 @@ int sys_link(char * old, char * new){
 
 	if ((dp = nameiparent(new, name)) == 0)
 		goto bad;
-	ilock(dp);
+	if ((errno = ilock(dp)))
+		goto bad;
 	if (dp->mount != ip->mount || dirlink(dp, name, ip->inum) < 0){
 		iunlockput(dp);
 		goto bad;
@@ -254,7 +259,8 @@ int sys_execve(char * path, uint32_t uargv, uint32_t uenvp){
 	if (ip == 0)
 		return -ENOENT;
 
-	ilock(ip);
+	if ((errno = ilock(ip)))
+		return errno;
 	mode = ip->mode;
 	owner = ip->uid;
 	group = ip->gid;
@@ -282,7 +288,8 @@ int sys_chdir(char * path){
 	if ((ip = namei(path)) == 0){
 		return -ENOENT;
 	}
-	ilock(ip);
+	if ((errno = ilock(ip)))
+		return errno;
 	if ((ip->mode & S_IFMT) != S_IFDIR){
 		iunlock(ip);
 		return -ENOTDIR;
@@ -344,7 +351,8 @@ int sys_lseek(int fd, off_t offset, int whence){
 	if (file->type == FD_PIPE)
 		return -ESPIPE;
 
-	ilock(file->ip);
+	if ((errno = ilock(file->ip)))
+		return errno;
 
 	switch (whence) {
 		case SEEK_SET:
@@ -442,7 +450,8 @@ int sys_utime(char * path){
 	if (ip == 0)
 		return -ENOENT;
 
-	ilock(ip);
+	if ((errno = ilock(ip)))
+		return errno;
 	now = epoch_mktime();
 	ip->atime = now;
 	ip->mtime = now;
@@ -511,7 +520,8 @@ int sys_rmdir(char * path){
 	if ((dp = nameiparent(path, name)) == 0)
 		return -ENOENT;
 
-	ilock(dp);
+	if ((errno = ilock(dp)))
+		return errno;
 
 	if (myproc()->uid != dp->uid) {
 		iunlockput(dp);
@@ -527,7 +537,10 @@ int sys_rmdir(char * path){
 		iunlockput(dp);
 		return -ENOENT;
 	}
-	ilock(ip);
+	if ((errno = ilock(ip))){
+		iunlockput(dp);
+		return errno;
+	}
 
 	if (!S_ISDIR(ip->mode)) {
 		iunlockput(ip);
@@ -1000,7 +1013,8 @@ int sys_readlink(char * path, size_t size, char * buf){
 	if ((ip = namei(path)) == 0) // don't follow symlinks
 		return -ENOENT;
 
-	ilock(ip);
+	if ((errno = ilock(ip)))
+		return errno;
 
 	if(!S_ISLNK(ip->mode)){
 		iunlockput(ip);
@@ -1152,7 +1166,8 @@ int sys_fchdir(int fd){
 	if (verify_fd(fd) == false)
 		return -EBADF;
 
-	ilock(file->ip);
+	if ((errno = ilock(file->ip)))
+		return errno;
 	if ((file->ip->mode & S_IFMT) != S_IFDIR){
 		iunlock(file->ip);
 		return -ENOTDIR;
@@ -1178,7 +1193,8 @@ int sys__llseek(int fd, unsigned long offset_high, unsigned long offset_low, uin
 
 	offset = ((uint64_t)offset_high << 32) | (uint64_t)offset_low;
 
-	ilock(file->ip);
+	if ((errno = ilock(file->ip)))
+		return errno;
 
 	switch (whence) {
 		case SEEK_SET:
@@ -1217,7 +1233,8 @@ int sys_getdents(int fd, struct dirent *dp, size_t count){
 		return -ENOENT;
 
 	sb = get_superblock(ip->mount);
-	ilock(ip);
+	if ((errno = ilock(ip)))
+		return errno;
 	while (f->off < ip->size){
 		if (count - n < sizeof(struct dirent))
 			break;
@@ -1555,14 +1572,18 @@ int sys_getcwd(char * buf, size_t size){
 	int pos = DIRSIZ - 1;
 	path[pos] = '\0';
 
-	ilock(cwd);
+	if ((errno = ilock(cwd)))
+		return errno;
 	struct inode *root = namei("/");
 
 	while (cwd->inum != root->inum) {
 		struct inode *parent = dirlookup(cwd, "..", 0);
 		if (!parent) break;
 
-		ilock(parent);
+		if ((errno = ilock(parent))){
+			iunlock(cwd);
+			return errno;
+		}
 		static struct dirent de;
 		for (uint32_t off = 0; off < parent->size; off += sizeof(de)) {
 			readi(parent, (char*)&de, off, sizeof(de));
@@ -1786,7 +1807,8 @@ int sys_linkat(char * old, char * new){
 	if ((ip = namei(old)) == 0)
 		return -ENOENT;
 
-	ilock(ip);
+	if ((errno = ilock(ip)))
+		return errno;
 
 	if (S_ISDIR(ip->mode)){
 		iunlockput(ip);
@@ -1799,7 +1821,8 @@ int sys_linkat(char * old, char * new){
 
 	if ((dp = nameiparent(new, name)) == 0)
 		goto bad;
-	ilock(dp);
+	if ((errno = ilock(dp)))
+		goto bad;
 	if (dp->mount != ip->mount || dirlink(dp, name, ip->inum) < 0){
 		iunlockput(dp);
 		goto bad;
@@ -1939,7 +1962,8 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	if ((ip = namei(decoded_path)) == 0)
 		return -ENOENT;
 
-	ilock(ip);	// why is ilock hanging here ??
+	if ((errno = ilock(ip)))
+		return errno;
 
 	memset(&st, 0, sizeof(st));
 	stati(ip, &st);

@@ -1,5 +1,6 @@
 #include <kernel/kernel.h>
 #include <kernel/types.h>
+#include <config/config.h>
 #include <version.h>
 
 char banner[] = KERN_VERSION "\n";

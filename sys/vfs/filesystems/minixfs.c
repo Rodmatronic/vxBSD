@@ -71,17 +71,17 @@ void minix_bfree(int dev, uint32_t b){
 	buffer_release(bp);
 }
 
-void minix_ilock(struct inode *ip){
+int minix_ilock(struct inode *ip){
 	struct buf *bp;
 	struct minix_dinode *dip;
 	struct superblock *sb;
 
 	sb = get_superblock(ip->mount);
 	if (IS_ERR(sb))
-		return;
+		return PTR_ERR(sb);
 
 	if (ip == 0 || ip->ref < 1)
-		panic("invalid inode reference in xv6fs ilock!");
+		return -ESTALE; // panic("invalid inode reference in xv6fs ilock!");
 
 	acquiresleep(&ip->lock);
 
@@ -102,10 +102,13 @@ void minix_ilock(struct inode *ip){
         if (S_ISCHR(ip->mode) || S_ISBLK(ip->mode))
             ip->dev = dip->addrs[0];
 		buffer_release(bp);
+		if (ip->mode == 0){ // shits fucked
+			releasesleep(&ip->lock);
+			return -ESTALE; // panic("ilock on minixfs: no mode");
+		}
 		ip->valid = 1;
-		if (ip->mode == 0)
-			panic("ilock on minixfs: no mode");
 	}
+	return 0;
 }
 
 void minix_iupdate(struct inode *ip){
@@ -207,8 +210,8 @@ int minix_writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 	//  if (off > ip->size || off + n < off)
 	//      return -1;
 
-	if (off + n > MINIX_MAXFILE*MINIX_BSIZE)
-		return -EFBIG;
+	if (off + n > MINIX_MAXFILE*MINIX_BSIZE) // not correct, double indirect
+		return -ENOSPC;
 
 	for (tot=0; tot<n; tot+=m, off+=m, src+=m){
 		bp = buffer_read(ip->mount, bmap(ip, off/MINIX_BSIZE));
