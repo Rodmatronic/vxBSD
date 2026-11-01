@@ -101,20 +101,19 @@ void trap(struct trapframe *tf){
 	if (traps[tf->trapno - T_IRQ0].trap_op != 0){
 		traps[tf->trapno - T_IRQ0].trap_op(tf);
 	} else {
-                if (p == 0 || (tf->cs&3) == 0){
-                        // In kernel, it must be our mistake.
-                        config.printf_bg = 0xaa0000;
-                        printf("unexpected hardware trap %d [eip=0x%x][cr2=0x%x]\n", tf->trapno, tf->eip, rcr2());
-                        if (exceptions[tf->trapno]!= 0)
-                                panic("%s", exceptions[tf->trapno]);
-                        else
-                                panic("trap");  // avoid printing (null)
-                }
-                // In user space, assume process misbehaved.
-                debug("%s[%d]: %s[%d] ip:0x%x sp:0x%x cr2:0x%x err:0x%x\n", p->name, p->pid, exceptions[p->tf->trapno], p->tf->trapno, tf->eip, p->tf->esp, rcr2(), p->tf->err);
-                p->sigpending |= (1 << SIGSEGV);
-                dosignal();
+        if (p == 0 || (tf->cs&3) == 0){
+            // In kernel, it must be our mistake.
+            printf("unexpected hardware trap %d [eip=0x%x][cr2=0x%x]\n", tf->trapno, tf->eip, rcr2());
+            if (exceptions[tf->trapno]!= 0)
+                panic("%s", exceptions[tf->trapno]);
+            else
+                panic("trap");  // avoid printing (null)
         }
+        // In user space, assume process misbehaved.
+        debug("%s[%d]: %s[%d] ip:0x%x sp:0x%x cr2:0x%x err:0x%x\n", p->name, p->pid, exceptions[p->tf->trapno], p->tf->trapno, tf->eip, p->tf->esp, rcr2(), p->tf->err);
+        p->sigpending |= (1 << SIGSEGV);
+        dosignal();
+    }
 	interrupt_eoi();
 
 	// Force process exit if it has been killed and is in user space.

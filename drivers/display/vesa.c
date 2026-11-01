@@ -26,6 +26,16 @@ void screen_init(void){
     fb_common = tag->common;
     config.real_fb_addr = (unsigned int)tag->common.framebuffer_addr;
     fb = (void *)(unsigned int)fb_common.framebuffer_addr;
+    vesa_clear_screen(config.printf_bg);
+}
+
+void vesa_cursor(struct tty * tty){ // inverted cursor guy
+    for (uint32_t y = tty->wscons.cursor_y; y < tty->wscons.cursor_y + FONT_HEIGHT; y++){
+        for (uint32_t x = tty->wscons.cursor_x; x < tty->wscons.cursor_x + FONT_WIDTH; x++){
+            multiboot_uint32_t pixel = get_pixel(x, y);
+            put_pixel(x, y, ~pixel);
+        }
+    }
 }
 
 void vesa_scroll_up(uint16_t lines){
@@ -35,7 +45,7 @@ void vesa_scroll_up(uint16_t lines){
     uint8_t *src = (uint8_t *)fb + lines * FONT_HEIGHT * line_size;
 
     memmove(dst, src, copy_height * line_size); // move up framebuffer
-    memset(dst + copy_height * line_size, 0, lines * FONT_HEIGHT * line_size);  // clear bottom line
+    memset(dst + copy_height * line_size, config.printf_bg, lines * FONT_HEIGHT * line_size);  // clear bottom line
 }
 
 void vesa_putc(uint16_t x, uint16_t y, unsigned char c, uint32_t fg, uint32_t bg) {
@@ -54,13 +64,20 @@ void vesa_putc(uint16_t x, uint16_t y, unsigned char c, uint32_t fg, uint32_t bg
     }
 }
 
-void put_pixel(uint32_t x, uint32_t y, uint32_t color){
-    if (x >= fb_common.framebuffer_width || y >= fb_common.framebuffer_height) {
-        return;
-    }
+multiboot_uint32_t get_pixel(uint32_t x, uint32_t y){
+    if (x >= fb_common.framebuffer_width || y >= fb_common.framebuffer_height)
+        return 0;
 
-    size_t pixel_offset =
-    fb_common.framebuffer_pitch * y + (fb_common.framebuffer_bpp / 8) * x;
+    size_t pixel_offset = fb_common.framebuffer_pitch * y + (fb_common.framebuffer_bpp / 8) * x;
+    multiboot_uint32_t * pixel = (multiboot_uint32_t *)((uint8_t *)fb + pixel_offset);
+    return pixel[0];
+}
+
+void put_pixel(uint32_t x, uint32_t y, uint32_t color){
+    if (x >= fb_common.framebuffer_width || y >= fb_common.framebuffer_height)
+        return;
+
+    size_t pixel_offset = fb_common.framebuffer_pitch * y + (fb_common.framebuffer_bpp / 8) * x;
     multiboot_uint32_t *pixel = (multiboot_uint32_t *)((uint8_t *)fb + pixel_offset);
     *pixel = color;
 }

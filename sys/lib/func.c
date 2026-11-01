@@ -31,6 +31,15 @@ uint64_t rdtsc(void){
 }
 #endif
 
+uint32_t xorshift32(uint32_t *state){
+	uint32_t x = *state;
+	x ^= x << 13;
+	x ^= x >> 17;
+	x ^= x << 5;
+	*state = x;
+	return x;
+}
+
 uint16_t reverse_uint16(uint16_t x) {
     x = ((x & 0xAAAA) >> 1) | ((x & 0x5555) << 1);
     x = ((x & 0xCCCC) >> 2) | ((x & 0x3333) << 2);

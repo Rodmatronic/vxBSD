@@ -8,14 +8,13 @@ void panic(char *fmt, ...){
 	va_list ap;
 
 	cli();
-	config.printf_bg = 0xaa0000;
+	config.panicked = true;
 	printf("panic: ");
 
 	va_start(ap, fmt);
 	kprintf(fmt, ap);
 	va_end(ap);
 
-	config.panicked = true;
 	for(;;);
 }
 

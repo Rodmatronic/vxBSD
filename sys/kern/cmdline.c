@@ -6,7 +6,6 @@ char params[128][2][128];
 int nparams = 0;
 
 void set_kcfg(void){
-    printf("cmdline: %s\n", config.cmdline);
     for (int i = 0; i < nparams; i++){
         if (params[i][1][0] == 0)
             continue;
@@ -36,7 +35,7 @@ void set_kcfg(void){
             config.printf_fg = (uint32_t)strtoull(params[i][1], NULL, 16);
         } else if (strncmp(params[i][0], "root", sizeof(params[0])) == 0){
             if ((config.rootdev = MKNAME(params[i][1])) < 0)
-                panic("invalid boot device '%s'", params[i][1]);
+                config.rootdev = -1;
         }
     }
 }

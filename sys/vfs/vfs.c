@@ -26,6 +26,7 @@ char* device_strings[] = {
 	"nvram",
 	"random",
 	"usb",
+	NULL
 };
 
 int device_majors[] = {
@@ -109,7 +110,6 @@ int mount(int dev, char * src, char * dest, char * type, char * flags, struct su
 			strncpy(mounts[i].type, type, sizeof(mounts[i].type));
 			strncpy(mounts[i].flags, flags, sizeof(mounts[i].flags));
 			mounts[i].sb = *sb;
-			printf("mounted %s on %s type %s (%s)\n", &mounts[0].src, &mounts[0].dest, &mounts[0].type, &mounts[0].flags);
 			return i;
 		}
 	}
@@ -133,10 +133,17 @@ int umount(int dev){
 int vfs_mount_root(void){
 	int i = 0;
 
-	for (int i = 0; i < NMOUNT; i++)
+	for (i = 0; i < NMOUNT; i++)
 		mounts[i].dev = -1;
 
-	printf("boot device: %s\n", DEVTONAME(config.rootdev));
+	if (config.rootdev == -1){
+		printf("unknown root device configured. Possible are:\n");
+		for (int i = 0; device_strings[i] != NULL; i++)
+			printf("%s ", device_strings[i]);
+		printf("\n");
+		panic("unknown root device!");
+	} else
+		printf("boot device: %s\n", DEVTONAME(config.rootdev));
 	initlock(&icache.lock, "icache");
 	for (i = 0; i < NINODE; i++)
 		initsleeplock(&icache.inode[i].lock, "inode");
@@ -146,11 +153,11 @@ int vfs_mount_root(void){
 		while (getchar() != '\n');
 	}
 	for (int f = 0; filesystems[f].name != 0; f++){
-		printf("trying filesystem %s\n", filesystems[f].name);
 		mount(config.rootdev, DEVTONAME(config.rootdev), "/", filesystems[f].name, "rw", &mounts[0].sb);
-		if (filesystems[f].read_super(config.rootdev, &mounts[0].sb) == 0)
+		if (filesystems[f].read_super(config.rootdev, &mounts[0].sb) == 0){
+			printf("mounted %s on %s type %s (%s)\n", &mounts[0].src, &mounts[0].dest, &mounts[0].type, &mounts[0].flags);
 			return 1;
-		else
+		} else
 			umount(config.rootdev);
 	}
 	return 0;

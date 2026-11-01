@@ -6,6 +6,7 @@
 #include <stdarg.h>
 #include <kernel/param.h>
 #include <kernel/types.h>
+#include <kernel/multiboot.h>
 
 // common functions, some from early Linux
 #define suser() (myproc()->euid == 0)
@@ -29,6 +30,9 @@ struct stat;
 struct superblock;
 struct multiboot_tag_framebuffer;
 struct trapframe;
+
+// misc
+uint16_t pit_i8253_read(void);
 
 // ansi.c
 void        enable_cursor(void);
@@ -110,6 +114,7 @@ uint64_t rdtsc(void);
 int         readable(struct inode *ip);
 uint16_t reverse_uint16(uint16_t x);
 int         writeable(struct inode *ip);
+uint32_t xorshift32(uint32_t *state);
 
 // ide.c
 int		ide_block_write(int minor, struct buf *b);
@@ -298,11 +303,12 @@ int         ustar_read_super(int dev, struct superblock *sb);
 
 // vesa.c
 void        put_pixel(uint32_t x, uint32_t y, uint32_t color);
+multiboot_uint32_t get_pixel(uint32_t x, uint32_t y);
 void        screen_init(void);
-void        vesa_scroll_up(uint16_t lines);
 void        vesa_clear_screen(uint32_t bg);
-void        vesa_putc(uint16_t x, uint16_t y, unsigned char c, uint32_t fg,
-                      uint32_t bg);
+void        vesa_scroll_up(uint16_t lines);
+extern void vesa_cursor(struct tty * tty);
+void        vesa_putc(uint16_t x, uint16_t y, unsigned char c, uint32_t fg, uint32_t bg);
 
 // vfs.c
 char*       DEVTONAME(int);

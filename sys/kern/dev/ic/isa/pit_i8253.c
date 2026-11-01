@@ -17,13 +17,20 @@
 // (TIMER_FREQ/freq) is the appropriate count
 // to generate a frequency of freq Hz.
 
-int attimer_8253_probe(int minor){
+uint16_t pit_i8253_read(void) {
+	outb(0x40, 0x00);
+	uint8_t lo = inb(0x40);
+	uint8_t hi = inb(0x40);
+	return (hi << 8) | lo;
+}
+
+int pit_i8253_probe(int minor){
 	if (minor != 0)
 		return PROBE_FAILED;
 	return PROBE_OK; // do we really need to check? yes
 }
 
-void attimer_8253_trap(struct trapframe *tf){
+void pit_i8253_trap(struct trapframe *tf){
 	struct proc * p = myproc();
 	// Up the timer
 	acquire(&tickslock);
@@ -42,10 +49,10 @@ void attimer_8253_trap(struct trapframe *tf){
 	}
 }
 
-void attimer_8253_attach(int minor){
+void pit_i8253_attach(int minor){
 	// Interrupt 100 times/sec.
 	outb(TIMER_MODE, TIMER_SEL0 | TIMER_RATEGEN | TIMER_16BIT);
 	outb(IO_TIMER1, TIMER_DIV(100) % 256);
 	outb(IO_TIMER1, TIMER_DIV(100) / 256);
-	register_irq(IRQ_PIT, attimer_8253_trap);
+	register_irq(IRQ_PIT, pit_i8253_trap);
 }

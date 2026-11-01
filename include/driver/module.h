@@ -13,8 +13,8 @@ struct module {
 
 extern struct module modules[];
 
-int attimer_8253_probe(int minor);
-void attimer_8253_attach(int minor);
+int pit_i8253_probe(int minor);
+void pit_i8253_attach(int minor);
 
 int com_8250_probe(int minor);
 void com_8250_attach(int minor);

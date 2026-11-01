@@ -22,8 +22,8 @@ int main(uint32_t addr){
 	kinit1(end, P2V(8*1024*1024));	// phys page allocator
 	kvm_alloc();	// Kernel page table
 	segment_init();	// Segment descriptors
-	cpu_startup();
 	cmdline_apply(); // Setup kernel config from cmdline
+	cpu_startup();
 	autoconf(); // Autoconfigure devices
 
 	buffer_init();	// Buffer cache

@@ -43,15 +43,11 @@ void debug_putc(int c){
 
 void lib_putchar(int c){
 	struct tty * tty;
-	int old_bg, old_fg;
 	tty = &ttys[config.active_tty];
 	if (where_char > 0){
 		debug_putc(c);
 	} else {
-		old_fg = tty->wscons.fg, old_bg = tty->wscons.bg;
-		tty->wscons.bg = config.printf_bg, tty->wscons.fg = config.printf_fg;
 		tty_putc(tty, c);
-		tty->wscons.fg = old_fg, tty->wscons.bg = old_bg;
 	}
 }
 
@@ -135,15 +131,14 @@ void debug(const char * fmt, ...){
 
 void printf(const char *fmt, ...){
         va_list args;
-        /* HACK: commented so panic doesn't implode */
-//        int tty_num = config.active_tty;
-
-//        acquire(&ttys[tty_num].lock);
-
+        int tty_num = config.active_tty;
+        if (config.panicked)
+                acquire(&ttys[tty_num].lock);
         where_char = TO_CONSOLE;
         va_start(args, fmt);
-        kprintf(fmt, args); // print the message
+        kprintf(fmt, args);
         va_end(args);
 
-//        release(&ttys[tty_num].lock);
+        if (config.panicked)
+                release(&ttys[tty_num].lock);
 }

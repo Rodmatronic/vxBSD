@@ -37,20 +37,19 @@ struct tty_wscons {
 
 // structure for fake and real ttys
 struct tty {
-	char configured;	// are we set up??
-	uint8_t num;	// TTY minor number
-	int pgrp;	// TTY program group
-	struct termios termios;	// TTY specific termios struct
-	struct spinlock lock;	// TTY lock
-	struct winsize winsize;
+	char configured; // are we set up??
 	char input_buf[INPUT_BUF];
-	uint32_t input_r;	// Read index
-	uint32_t input_w;	// Write index
-	uint32_t input_e;	// Edit index
-
+	char num; // TTY minor number
+	int32_t pgrp; // TTY program group
+	uint32_t input_r; // Read index
+	uint32_t input_w; // Write index
+	uint32_t input_e; // Edit index
+	struct termios termios;	// TTY specific termios struct
+	struct spinlock lock; // TTY lock
+	struct winsize winsize;
 	struct tty_wscons wscons;
-	int (*write)(struct tty *tty, int c);	// device-specific write
-	void (*intr)(struct trapframe *tf);	// device interrupt on keypress
+	int (*write)(struct tty *tty, int c); // device-specific write
+	void (*intr)(struct trapframe *tf); // device interrupt on keypress
 };
 
 // TTY indicies

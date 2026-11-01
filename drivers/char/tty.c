@@ -140,7 +140,7 @@ void tty_interrupt(struct tty * tty, int (*getc)(void)){
 				if (tty->input_e != tty->input_w){
 					tty->input_e--;
 					if (tty->termios.c_lflag & ECHO){
-						if ((tty->input_buf[tty->input_e % INPUT_BUF] & 0xff) < 0x20)
+						if ((tty->input_buf[tty->input_e % INPUT_BUF] & 0xff))
 							tty->write(tty, BACKSPACE);
 					} else {
 						tty->write(tty, BACKSPACE);
@@ -280,8 +280,8 @@ void tty_sane_defaults(struct tty * tty, int num){
 	tty->wscons.y = 0;
 	tty->wscons.cursor_x = 0;
 	tty->wscons.cursor_y = 0;
-	tty->wscons.fg = 0xaaaaaa;
-	tty->wscons.bg = 0x000000;
+	tty->wscons.fg = config.printf_fg;
+	tty->wscons.bg = config.printf_bg;
 	tty->termios = default_termios;
 	tty->write = tty_dummy_write;
 	tty->intr = tty_dummy_intr;

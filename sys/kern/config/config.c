@@ -21,8 +21,8 @@ struct kernel_config config = {
 //  .initrd_phys_end
     .nodename           = "localhost",
     .panicked           = false,
-    .printf_bg          = 0x0000aa,
-    .printf_fg          = 0xFFFFFF,
+    .printf_bg          = 0xFFFFFF,
+    .printf_fg          = 0x000000,
 //  .rootdev
 //  .struct multiboot_tag_module * ramdisk_location;
 //  .total_mem

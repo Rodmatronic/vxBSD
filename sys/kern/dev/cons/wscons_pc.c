@@ -8,7 +8,7 @@
 int wscons_pc_write(struct tty *tty, int c){
 	static int CHAR_ABOVE_BOTTOM = SCREEN_HEIGHT - FONT_HEIGHT;
 
-	vesa_putc(tty->wscons.cursor_x, tty->wscons.cursor_y, WSCONS_CURSOR, tty->wscons.bg, tty->wscons.bg);
+	vesa_cursor(tty);
 	switch(c) {
 	case('\n'):	// newline
 		tty->wscons.x = 0;
@@ -45,7 +45,7 @@ int wscons_pc_write(struct tty *tty, int c){
 			vesa_putc(tty->wscons.x, tty->wscons.y, ((c & 0xff) + '@'), tty->wscons.fg, tty->wscons.bg);
 			tty->wscons.x+=FONT_WIDTH;
 		} else {	// normal characters
-			if ((tty->wscons.x > SCREEN_WIDTH)){
+			if ((tty->wscons.x >= SCREEN_WIDTH - FONT_WIDTH)){
 				tty->wscons.x = 0;
 				tty->wscons.y += FONT_HEIGHT;
 				tty->wscons.cursor_x=0;
@@ -58,15 +58,15 @@ int wscons_pc_write(struct tty *tty, int c){
 		break;
 	}
 
-	{
-		vesa_putc(tty->wscons.cursor_x, tty->wscons.cursor_y, WSCONS_CURSOR, tty->wscons.fg, tty->wscons.bg);
-	}
-
 	// scroll the screen!
 	if (tty->wscons.y >= SCREEN_HEIGHT){
 		vesa_scroll_up(1);
 		tty->wscons.y = CHAR_ABOVE_BOTTOM;
 		tty->wscons.cursor_y = CHAR_ABOVE_BOTTOM;
+	}
+
+	{
+		vesa_cursor(tty);
 	}
 	return 0;
 }

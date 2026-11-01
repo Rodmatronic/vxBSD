@@ -28,8 +28,7 @@ int mem_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 		case 2: // null
 			return 0;
 		case 3: // full
-			memset(dst, 0, n);
-			return n;
+			return -ENOSPC;
 		case 4: // zero
 			memset(dst, 0, n);
 			return n;
