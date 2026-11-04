@@ -6,7 +6,7 @@
 #include <kernel/kernel.h>
 #include <kernel/memlayout.h>
 #include <kernel/mmu.h>
-#include <config/config.h>
+#include <kernel/var.h>
 #include <version.h>
 #include <net/socket.h>
 
@@ -32,7 +32,7 @@ int main(uint32_t addr){
 	process_init();	// Process table
 
 	// TODO: ulimits should be set up here
-	kinit2(P2V(8*1024*1024), P2V((uint32_t)config.avail_mem));
+	kinit2(P2V(8*1024*1024), P2V((uint32_t)vars.avail_mem));
 	user_init();	// First user process
 	idt_init();	// Load idt register
 	scheduler();	// Start running processes

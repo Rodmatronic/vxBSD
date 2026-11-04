@@ -1,6 +1,6 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
-#include <config/config.h>
+#include <kernel/var.h>
 #include <driver/module.h>
 
 struct module modules[] = {
@@ -13,6 +13,6 @@ struct module modules[] = {
 	{"isa", ARCH_I386, com_8250_probe, com_8250_attach, "com"},
 	{"isa", ARCH_I386, pckbd_i8042_probe, pckbd_i8042_attach, "pckbd"},
 	{"isa", ARCH_I386, pcmouse_i8042_probe, pcmouse_i8042_attach, "pcmouse"},
-	{"isa", ARCH_I386, pio_ide_probe, pio_ide_attach, "hd"},
+	{"isa", ARCH_I386, pio_ide_probe, pio_ide_attach, "wd"},
 	{0, 0, 0, 0, 0}
 };

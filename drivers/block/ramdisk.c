@@ -9,7 +9,6 @@
 #include <kernel/buffer.h>
 #include <kernel/errno.h>
 #include <kernel/memlayout.h>
-#include <config/config.h>
 
 int ramdisk_block_read(int minor, struct buf *b){
 	struct superblock * sb;

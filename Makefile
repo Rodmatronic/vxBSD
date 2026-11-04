@@ -18,7 +18,7 @@ CFLAGS += $(shell $(CC) -fno-stack-protector -E -x c /dev/null >/dev/null 2>&1 &
 
 ASFLAGS += -m32 -gdwarf-2 -Wa,--noexecstack -Iinclude -DASM_FILE=1
 LDFLAGS += -m elf_i386 
-QEMUOPTS += -accel tcg -cdrom ${iso} -boot d -drive file=${kerndir}/fs.img,index=0,media=disk,format=raw
+QEMUOPTS += -accel tcg -m 2G -cdrom ${iso} -boot d -drive file=./root_wd.img,index=0,media=disk,format=raw
 
 C_SRCS := $(shell find $(kerndir) $(drvdir) -name '*.c')
 S_SRCS := $(shell find $(kerndir) $(drvdir) -name '*.S')
@@ -29,14 +29,15 @@ OBJS := $(filter-out \
 	${kerndir}/boot/asm/entry.o, \
 	$(OBJS))
 
-xv6.img: ${kerndir}/${kernel}
-	dd if=/dev/zero of=xv6.img count=10000
-	dd if=${kerndir}/${kernel} of=xv6.img seek=1 conv=notrunc
+.DEFAULT_GOAL := iso
 
 include $(wildcard ${kerndir}/*.d)
 include $(wildcard ${drvdir}/*.d)
 
-${kerndir}/${kernel}: $(OBJS) ${kerndir}/boot/asm/entry.o ${kerndir}/boot/kernel.ld
+version.h:
+	sh ./build/newvers.sh
+
+${kerndir}/${kernel}: version.h $(OBJS) ${kerndir}/boot/asm/entry.o ${kerndir}/boot/kernel.ld
 	$(LD) $(LDFLAGS) -T ${kerndir}/boot/kernel.ld -o ${kerndir}/${kernel} ${kerndir}/boot/asm/entry.o $(OBJS) -b binary
 	$(OBJDUMP) -S ${kerndir}/${kernel} > ${kerndir}/asm/kernel.asm
 	$(OBJDUMP) -t ${kerndir}/${kernel} | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > ${kerndir}/kernel.sym
@@ -44,20 +45,17 @@ ${kerndir}/${kernel}: $(OBJS) ${kerndir}/boot/asm/entry.o ${kerndir}/boot/kernel
 ${kerndir}/pl/vectors.S: ${kerndir}/pl/vectors.pl
 	${kerndir}/pl/vectors.pl > ${kerndir}/pl/vectors.S
 
-${kerndir}/fs.img: include/version.h
-	build/version.sh
-
 -include *.d
 
 clean:
 	find ${kerndir} drivers/. -type f \( -name '*.o' -o -name '*.asm' -o -name '*.sym' -o -name '*.d' \) -delete
-	rm -rf ${kerndir}/pl/vectors.S ${kerndir}/${kernel} xv6.img \
+	rm -rf ${kerndir}/pl/vectors.S ${kerndir}/${kernel} \
 	${tooldir}/mkfs ${iso}
 	rm -rf isotree/
 	rm -f include/version.h
 	touch include/version.h
 
-iso: ${kerndir}/fs.img xv6.img
+iso: ${kerndir}/${kernel}
 	./build/makeiso.sh
 
 qemu: iso

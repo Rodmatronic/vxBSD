@@ -7,7 +7,7 @@
 #include <kernel/x86.h>
 #include <kernel/memlayout.h>
 #include <kernel/proc.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 extern char data[];	// defined by kernel.ld
 pde_t *kpgdir;	// for use in scheduler()
@@ -123,7 +123,7 @@ pde_t* setupkvm(void){
 
 	kmap[2].virt = (void*)data;
 	kmap[2].phys_start = V2P(data);
-	kmap[2].phys_end = PGROUNDUP(config.avail_mem);	 /* dynamic */
+	kmap[2].phys_end = PGROUNDUP(vars.avail_mem);	 /* dynamic */
 	kmap[2].perm = PTE_W;
 
 	kmap[3].virt = (void*)DEVSPACE;

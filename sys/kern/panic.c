@@ -2,13 +2,13 @@
 #include <kernel/kernel.h>
 #include <kernel/x86.h>
 #include <stdarg.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 void panic(char *fmt, ...){
 	va_list ap;
 
 	cli();
-	config.panicked = true;
+	vars.panicked = true;
 	printf("panic: ");
 
 	va_start(ap, fmt);

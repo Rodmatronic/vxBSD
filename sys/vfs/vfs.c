@@ -8,7 +8,7 @@
 #include <kernel/errno.h>
 #include <kernel/major.h>
 #include <kernel/vfs.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 struct icache icache;	// should reaaaaalllyyyyy be per-fs
 struct mount mounts[NMOUNT];
@@ -133,32 +133,32 @@ int umount(int dev){
 int vfs_mount_root(void){
 	int i = 0;
 
-	for (i = 0; i < NMOUNT; i++)
-		mounts[i].dev = -1;
-
-	if (config.rootdev == -1){
-		printf("unknown root device configured. Possible are:\n");
+	if (vars.rootdev == -1){
+		printf("unknown root device. Available root devices:\n");
 		for (int i = 0; device_strings[i] != NULL; i++)
 			printf("%s ", device_strings[i]);
 		printf("\n");
 		panic("unknown root device!");
-	} else
-		printf("boot device: %s\n", DEVTONAME(config.rootdev));
+	}
+
+	for (i = 0; i < NMOUNT; i++)
+		mounts[i].dev = -1;
+
 	initlock(&icache.lock, "icache");
 	for (i = 0; i < NINODE; i++)
 		initsleeplock(&icache.inode[i].lock, "inode");
 
-	if ((MAJOR(config.rootdev) == FLOPPY_MAJOR)){
+	if ((MAJOR(vars.rootdev) == FLOPPY_MAJOR)){
 		printf("insert boot floppy and press RETURN\n");
 		while (getchar() != '\n');
 	}
 	for (int f = 0; filesystems[f].name != 0; f++){
-		mount(config.rootdev, DEVTONAME(config.rootdev), "/", filesystems[f].name, "rw", &mounts[0].sb);
-		if (filesystems[f].read_super(config.rootdev, &mounts[0].sb) == 0){
-			printf("mounted %s on %s type %s (%s)\n", &mounts[0].src, &mounts[0].dest, &mounts[0].type, &mounts[0].flags);
+		mount(vars.rootdev, DEVTONAME(vars.rootdev), "/", filesystems[f].name, "rw", &mounts[0].sb);
+		if (filesystems[f].read_super(vars.rootdev, &mounts[0].sb) == 0){
+			printf("mounted boot device %s on %s type %s (%s)\n", &mounts[0].src, &mounts[0].dest, &mounts[0].type, &mounts[0].flags);
 			return 1;
 		} else
-			umount(config.rootdev);
+			umount(vars.rootdev);
 	}
 	return 0;
 }

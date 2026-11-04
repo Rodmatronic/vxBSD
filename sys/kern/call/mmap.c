@@ -5,7 +5,7 @@
 #include <kernel/x86.h>
 #include <kernel/file.h>
 #include <kernel/major.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 int do_munmap(uint32_t addr, uint32_t size){
     addr = PGROUNDUP(addr);
@@ -30,7 +30,7 @@ int do_mmap(struct file * file, uint32_t addr, uint32_t length, uint32_t prot, u
         // fbdev requires special memory access
         if (MAJOR(file->ip->dev) == DISPLAY_MAJOR){
             p->sz = PGROUNDUP(p->sz);
-            uint32_t framebuffer = config.real_fb_addr;
+            uint32_t framebuffer = vars.real_fb_addr;
             uint32_t vstart = p->sz;
             if (mappages(p->pgdir, (void*)p->sz, length, framebuffer, PTE_W | PTE_U | PTE_D)){
                 iunlock(file->ip);

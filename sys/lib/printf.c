@@ -3,7 +3,7 @@
 #include <kernel/tty.h>
 #include <driver/uart.h>
 #include <kernel/x86.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 #define TO_CONSOLE 0
 
@@ -43,7 +43,7 @@ void debug_putc(int c){
 
 void lib_putchar(int c){
 	struct tty * tty;
-	tty = &ttys[config.active_tty];
+	tty = &ttys[vars.active_tty];
 	if (where_char > 0){
 		debug_putc(c);
 	} else {
@@ -119,10 +119,10 @@ void kprintf(const char *format, va_list args){
 
 // text to debug uart
 void debug(const char * fmt, ...){
-        if (config.diagnostic == true){
+        if (vars.diagnostic == true){
                 va_list args;
 
-                where_char = config.debug_port;
+                where_char = vars.debug_port;
                 va_start(args, fmt);
                 kprintf(fmt, args);
                 va_end(args);
@@ -131,14 +131,15 @@ void debug(const char * fmt, ...){
 
 void printf(const char *fmt, ...){
         va_list args;
-        int tty_num = config.active_tty;
-        if (config.panicked)
+        int tty_num = vars.active_tty;
+        if (vars.panicked)
                 acquire(&ttys[tty_num].lock);
-        where_char = TO_CONSOLE;
+        if (vars.framebuffer == true) // little hack to force panics to be console-only
+                where_char = TO_CONSOLE;
         va_start(args, fmt);
         kprintf(fmt, args);
         va_end(args);
 
-        if (config.panicked)
+        if (vars.panicked)
                 release(&ttys[tty_num].lock);
 }

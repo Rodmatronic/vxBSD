@@ -1,15 +1,19 @@
-#ifndef __CONFIG_H
-#define __CONFIG_H
+#ifndef __VAR_H
+#define __VAR_H
 
+#include <kernel/types.h>
 #include <kernel/multiboot.h>
 #include <kernel/utsname.h>
-#include <config/defs_config.h>
+
+#define ARCH_GENERIC -1
+#define ARCH_I386 0
+#define ARCH_RISCV 1
 
 #define CONFIG_STRING_LEN 128
 #define CLOCKSOURCE_NONE 0
 #define CLOCKSOURCE_TSC 0
 
-struct kernel_config {
+struct kernel_vars {
     int active_tty;
     int arch;
     int clocksource;
@@ -19,6 +23,7 @@ struct kernel_config {
     int debug_port;
     bool diagnostic;
     char domainname[UTSNAME_SIZE];
+    bool framebuffer;
     char init[CONFIG_STRING_LEN];
     uint32_t initrd_phys_start;
     uint32_t initrd_phys_end;
@@ -26,7 +31,6 @@ struct kernel_config {
     char nodename[UTSNAME_SIZE];
     char panicked;
     uint32_t printf_bg;
-    int printf_flags;
     uint32_t printf_fg;
     struct multiboot_tag_module * ramdisk_location;
     uint64_t raw_clock_freq_hz;
@@ -38,5 +42,5 @@ struct kernel_config {
     uint64_t avail_mem;
 };
 
-extern struct kernel_config config;
+extern struct kernel_vars vars;
 #endif

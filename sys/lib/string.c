@@ -2,7 +2,7 @@
 #include <kernel/x86.h>
 #include <kernel/kernel.h>
 #include <kernel/errno.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 #define BITOP(a,b,op) \
 ((a)[(size_t)(b)/(8*sizeof *(a))] op (size_t)1<<((size_t)(b)%(8*sizeof *(a))))
@@ -236,7 +236,7 @@ void* memmove(void *dst, const void *src, unsigned int n){
 		while (n-- > 0)
 			*--d = *--s;
 	} else {
-		if (config.arch == ARCH_I386){
+		if (vars.arch == ARCH_I386){
 			__asm__ volatile (
 				"rep movsb"
 				: "+D"(d), "+S"(s), "+c"(n)

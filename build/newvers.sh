@@ -12,7 +12,7 @@ fi
 
 BUILDS=$(<"$BTEMP")
 
-echo "#include <config/config.h>" > $VFILE
+echo "#include <kernel/var.h>" > $VFILE
 echo "#define KERN_OSTYPE \"$OSNAME\"" >> $VFILE
 echo "#define KERN_OSRELEASE \"$VERSION\"" >> $VFILE
 

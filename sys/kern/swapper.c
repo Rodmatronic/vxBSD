@@ -2,7 +2,7 @@
 #include <kernel/types.h>
 #include <kernel/syscall.h>
 #include <kernel/proc.h>
-#include <config/config.h>
+#include <kernel/var.h>
 #include <kernel/fcntl.h>
 
 /*
@@ -21,7 +21,7 @@ void swapper(void){
         release(&ptable.lock); // Still holding ptable.lock from scheduler.
 
         if (!vfs_mount_root())
-                panic("cannot mount root device %s", DEVTONAME(config.rootdev));
+                panic("cannot mount root device %s", DEVTONAME(vars.rootdev));
 
         // paranoia
         sys_chmod("/", 0755);
@@ -35,6 +35,6 @@ void swapper(void){
                 sys_dup(0); // .
         }
 
-        if ((ret = execve(config.init, argv, envp)))
-                panic("init '%s' not found: error %d", config.init, ret);
+        if ((ret = execve(vars.init, argv, envp)))
+                panic("init '%s' not found: error %d", vars.init, ret);
 }

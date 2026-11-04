@@ -1,12 +1,11 @@
-// global kernel variables and strings
-
 #include <kernel/types.h>
-#include <kernel/kernel.h>
+#include <kernel/var.h>
 #include <kernel/tty.h>
-#include <config/config.h>
+#include <kernel/param.h>
 #include <driver/uart.h>
 
-struct kernel_config config = {
+// global kernel variables
+struct kernel_vars vars = {
     .active_tty         = NTTYS-WSCONS_OFFSET,        // default tty of emulated tty 1
     .arch               = ARCH_I386,      // target platform
 //  .cmdline
@@ -16,6 +15,7 @@ struct kernel_config config = {
     .debug_port         = COM1,
     .diagnostic         = true,     // export diagnostic data over serial
     .domainname         = "domainname",
+    .framebuffer        = false,
     .init               = "/sbin/init",
 //  .initrd_phys_start
 //  .initrd_phys_end

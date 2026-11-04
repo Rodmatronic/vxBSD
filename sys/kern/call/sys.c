@@ -16,7 +16,7 @@
 #include <kernel/reboot.h>
 #include <kernel/major.h>
 #include <kernel/poll.h>
-#include <config/config.h>
+#include <kernel/var.h>
 #include <version.h>
 
 int errno = 0;
@@ -104,7 +104,7 @@ int setregid(int rgid, int egid){
 }
 
 void ctrl_alt_del(void){
-	if (config.ctrlaltdel){
+	if (vars.ctrlaltdel){
 		printf("console abort: reboot (y/n)? ");
 prompt:
 		switch(getchar()){
@@ -399,7 +399,7 @@ int sys_stime(time_t epoch){
 	if (!suser())
 		return -EPERM;
 
-	config.raw_clock_realtime = epoch * 1000000000ULL;
+	vars.raw_clock_realtime = epoch * 1000000000ULL;
 	return 0;
 }
 
@@ -899,8 +899,8 @@ int sys_sethostname(char * hostname, size_t len){
 	if (!suser())
 		return -EPERM;
 
-	strncpy(config.nodename, hostname, len);
-	config.nodename[len] = '\0';
+	strncpy(vars.nodename, hostname, len);
+	vars.nodename[len] = '\0';
 	return 0;
 }
 
@@ -1039,9 +1039,9 @@ int sys_reboot(int magic, int magic_too, int flag){
 	if (flag == 0x01234567)
 		reboot(0);
 	else if (flag == 0x89ABCDEF)
-		config.ctrlaltdel = 1;
+		vars.ctrlaltdel = 1;
 	else if (!flag)
-		config.ctrlaltdel = 0;
+		vars.ctrlaltdel = 0;
 	else
 		return -EINVAL;
 	return 0;
@@ -1137,21 +1137,21 @@ int sys_setdomainname(char * domainname, size_t len){
 	if (!suser())
 		return -EPERM;
 
-	strncpy(config.domainname, domainname, len);
-	config.domainname[len] = '\0';
+	strncpy(vars.domainname, domainname, len);
+	vars.domainname[len] = '\0';
 	return 0;
 }
 
 int sys_uname(struct utsname *u){
 	char machine[UTSNAME_SIZE];
 
-	arch_to_name(config.arch, machine);
+	arch_to_name(vars.arch, machine);
 	safestrcpy(u->sysname, KERN_OSTYPE, sizeof(u->sysname));
-	safestrcpy(u->nodename, config.nodename, sizeof(u->nodename));
+	safestrcpy(u->nodename, vars.nodename, sizeof(u->nodename));
 	safestrcpy(u->release, KERN_OSRELEASE, sizeof(u->release));
 	safestrcpy(u->version, KERN_VERSION, sizeof(u->version));
 	safestrcpy(u->machine, machine, sizeof(u->machine));
-	safestrcpy(u->domainname, config.domainname, sizeof(u->domainname));
+	safestrcpy(u->domainname, vars.domainname, sizeof(u->domainname));
 	return 0;
 }
 
@@ -1431,7 +1431,7 @@ int sys_poll(struct pollfd *fds, nfds_t nfds, int timeout){
 		// sleep one tick
 		acquire(&tickslock);
 		sleep(&ticks, &tickslock);
-		if (timeout > 0 && (ticks - ticks0) * (1000 / config.raw_clock_freq_hz) >= timeout)
+		if (timeout > 0 && (ticks - ticks0) * (1000 / vars.raw_clock_freq_hz) >= timeout)
 			timed_out = 1;
 		release(&tickslock);
 	}
@@ -1731,7 +1731,7 @@ int sys_clock_settime32(int clkid, struct timespec64 * utp){
 	if (clkid != CLOCK_REALTIME)
 		return -EPERM;
 
-	system_time = utp->tv_sec - (rdtsc() - config.raw_clock_offset) / config.raw_clock_freq_hz;
+	system_time = utp->tv_sec - (rdtsc() - vars.raw_clock_offset) / vars.raw_clock_freq_hz;
 	return 0;
 }
 
@@ -1743,17 +1743,17 @@ int sys_clock_gettime(int clkid, struct timespec64 *utp){
 	int64_t tsc_delta, ns, tsc_now;
 
 	tsc_now = rdtsc();
-	tsc_delta = tsc_now - config.raw_clock_offset;
+	tsc_delta = tsc_now - vars.raw_clock_offset;
 
-	int64_t seconds = tsc_delta / config.raw_clock_freq_hz;
-	int64_t remainder = tsc_delta % config.raw_clock_freq_hz;
-	ns = seconds * 1000000000LL + (remainder * 1000000000LL) / config.raw_clock_freq_hz;
+	int64_t seconds = tsc_delta / vars.raw_clock_freq_hz;
+	int64_t remainder = tsc_delta % vars.raw_clock_freq_hz;
+	ns = seconds * 1000000000LL + (remainder * 1000000000LL) / vars.raw_clock_freq_hz;
 
 	switch(clkid) {
 		case CLOCK_MONOTONIC:
 			break;
 		case CLOCK_REALTIME:
-			ns += config.raw_clock_realtime;
+			ns += vars.raw_clock_realtime;
 			break;
 		default:
 			return -EPERM;

@@ -10,7 +10,7 @@ cat > "${iso_dir}/boot/grub/grub.cfg" <<EOF
 set timeout=30
 
 menuentry "${kernel} at ${makeiso_kernel}" {
-    multiboot2 ${makeiso_kernel} root=rd0 diagnostic=1 console=tty1
+    multiboot2 ${makeiso_kernel} root=wd0 diagnostic=1 console=tty1
     echo -n "${makeiso_kernel},"
     module2 ${makeiso_initrd}
     echo -n "${makeiso_initrd}"

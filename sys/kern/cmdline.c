@@ -1,6 +1,6 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 char params[128][2][128];
 int nparams = 0;
@@ -10,32 +10,32 @@ void set_kcfg(void){
         if (params[i][1][0] == 0)
             continue;
         if (strncmp(params[i][0], "active_tty", sizeof(params[0])) == 0){
-            config.active_tty = strtoull(params[i][1], NULL, 10);
+            vars.active_tty = strtoull(params[i][1], NULL, 10);
         } else if (strncmp(params[i][0], "ctrlaltdel", sizeof(params[0])) == 0){
             if (strtoull(params[i][1], NULL, 10))
-                config.ctrlaltdel = true;
+                vars.ctrlaltdel = true;
             else
-                config.ctrlaltdel = false;
+                vars.ctrlaltdel = false;
         } else if (strncmp(params[i][0], "debug_port", sizeof(params[0])) == 0){
-            config.debug_port = strtoull(params[i][1], NULL, 10);
+            vars.debug_port = strtoull(params[i][1], NULL, 10);
         } else if (strncmp(params[i][0], "diagnostic", sizeof(params[0])) == 0){
             if (strtoull(params[i][1], NULL, 10))
-                config.diagnostic = true;
+                vars.diagnostic = true;
             else
-                config.diagnostic = false;
+                vars.diagnostic = false;
         } else if (strncmp(params[i][0], "domainname", sizeof(params[0])) == 0){
-            strncpy(config.domainname, params[i][1], sizeof(params[0][0]));
+            strncpy(vars.domainname, params[i][1], sizeof(params[0][0]));
         } else if (strncmp(params[i][0], "init", sizeof(params[0])) == 0){
-            safestrcpy(config.init, params[i][1], sizeof(params[0][0]));
+            safestrcpy(vars.init, params[i][1], sizeof(params[0][0]));
         } else if (strncmp(params[i][0], "nodename", sizeof(params[0])) == 0){
-            safestrcpy(config.nodename, params[i][1], sizeof(params[0][0]));
+            safestrcpy(vars.nodename, params[i][1], sizeof(params[0][0]));
         } else if (strncmp(params[i][0], "printf_bg", sizeof(params[0])) == 0){
-            config.printf_bg = (uint32_t)strtoull(params[i][1], NULL, 16);
+            vars.printf_bg = (uint32_t)strtoull(params[i][1], NULL, 16);
         } else if (strncmp(params[i][0], "printf_fg", sizeof(params[0])) == 0){
-            config.printf_fg = (uint32_t)strtoull(params[i][1], NULL, 16);
+            vars.printf_fg = (uint32_t)strtoull(params[i][1], NULL, 16);
         } else if (strncmp(params[i][0], "root", sizeof(params[0])) == 0){
-            if ((config.rootdev = MKNAME(params[i][1])) < 0)
-                config.rootdev = -1;
+            if ((vars.rootdev = MKNAME(params[i][1])) < 0)
+                vars.rootdev = -1;
         }
     }
 }
@@ -43,7 +43,7 @@ void set_kcfg(void){
 // build kernel config from cmdline
 int cmdline_apply(void){
     char cmdline[1024];
-    safestrcpy(cmdline, config.cmdline, CONFIG_STRING_LEN);
+    safestrcpy(cmdline, vars.cmdline, CONFIG_STRING_LEN);
     char *separated = strtok(cmdline, " ");
 
     for (int i = 0; separated != NULL && i < sizeof(params[0][0]); i++){

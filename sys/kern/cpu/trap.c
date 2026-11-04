@@ -8,7 +8,7 @@
 #include <kernel/x86.h>
 #include <kernel/traps.h>
 #include <kernel/spinlock.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 // Interrupt descriptor table (shared by all CPUs).
 struct gatedesc idt[256];
@@ -80,12 +80,12 @@ void trap(struct trapframe *tf){
 		p->tf = tf;
 		p->sigreturn = 0;
 
-		if (config.diagnostic == true)
+		if (vars.diagnostic == true)
 			cli();
 
 		syscall();
 
-		if (config.diagnostic == true)
+		if (vars.diagnostic == true)
 			sti();
 
 		if (p->killed)

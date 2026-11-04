@@ -1,5 +1,3 @@
-#include <config/defs_config.h>
-
 #ifndef __KERNEL_H
 #define __KERNEL_H
 

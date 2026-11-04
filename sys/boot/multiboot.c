@@ -5,7 +5,7 @@
 #include <kernel/mmu.h>
 #include <kernel/fs.h>
 #include <kernel/major.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 unsigned int mbi_addr;
 unsigned int mbi_size;
@@ -59,18 +59,18 @@ void set_memlimit(void){ // Set the memory amount based on Multiboot2 Memory map
 			continue;
 
 		if (e->addr + e->len > 0)
-			config.real_mem = e->addr + e->len;
+			vars.real_mem = e->addr + e->len;
 
 		debug("[start=%08x end=%08x len=%08x] usable\n", (uint32_t)e->addr, (uint32_t)((e->addr)+(e->len)), (uint32_t)e->len);
 	}
 
-	if (!config.real_mem)
+	if (!vars.real_mem)
 		panic("no memory");
 
-	config.real_mem = PGROUNDUP(config.real_mem);
-	if ((config.avail_mem = PGROUNDUP(config.real_mem)) > REAL_MEM_LIMIT)
-		config.avail_mem = PGROUNDUP(REAL_MEM_LIMIT);
-	debug("mem = 0x%llx\n", config.avail_mem);
+	vars.real_mem = PGROUNDUP(vars.real_mem);
+	if ((vars.avail_mem = PGROUNDUP(vars.real_mem)) > REAL_MEM_LIMIT)
+		vars.avail_mem = PGROUNDUP(REAL_MEM_LIMIT);
+	debug("mem = 0x%llx\n", vars.avail_mem);
 }
 
 void find_initrd(void){
@@ -79,13 +79,13 @@ void find_initrd(void){
 
 	if(!initrd){
 		debug("No initial ramdisk found.\n");
-		config.ramdisk_location = 0;
+		vars.ramdisk_location = 0;
 		return;
 	} else {
 		debug("rd: 0x%x, start 0x%x, end 0x%x\n", initrd, initrd->mod_start, initrd->mod_end);
-		config.initrd_phys_start = initrd->mod_start;
-		config.initrd_phys_end = initrd->mod_end;
-		config.ramdisk_location = P2V(initrd->mod_start);
+		vars.initrd_phys_start = initrd->mod_start;
+		vars.initrd_phys_end = initrd->mod_end;
+		vars.ramdisk_location = P2V(initrd->mod_start);
 	}
 }
 
@@ -99,6 +99,6 @@ void multiboot_init(unsigned long addr){
 
 	multiboot_cmdline = (struct multiboot_tag_string *)modget(MULTIBOOT_TAG_TYPE_CMDLINE);
 	memmove(cmdline, multiboot_cmdline->string, strlen(multiboot_cmdline->string));
-	strncpy(config.cmdline, cmdline, sizeof(cmdline));
-	config.cmdline[sizeof(config.cmdline) - 1] = '\0';
+	strncpy(vars.cmdline, cmdline, sizeof(cmdline));
+	vars.cmdline[sizeof(vars.cmdline) - 1] = '\0';
 }

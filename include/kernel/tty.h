@@ -4,6 +4,7 @@
 #include <kernel/spinlock.h>
 #include <kernel/termios.h>
 #include <kernel/param.h>
+#include <kernel/x86.h>
 #include <kernel/types.h>
 #include <driver/screen.h>
 #include <fonts/font.h>
@@ -15,10 +16,6 @@
 #define WSCONS_OFFSET 9
 #define SYSTEM_CONSOLE_TTY NTTYS-WSCONS_OFFSET
 #define CURRENT_TTY NTTYS // last entry
-
-
-void tty_register(int num, int (*write)(struct tty *tty, int c), void (*intr)(struct trapframe *tf), int baud);
-void tty_interrupt(struct tty * tty, int (*getc)(void));
 
 struct winsize {
 	unsigned short ws_row;
@@ -54,5 +51,8 @@ struct tty {
 
 // TTY indicies
 extern struct tty ttys[NTTYS];
+
+void tty_register(int num, int (*write)(struct tty *tty, int c), void (*intr)(struct trapframe *tf), int baud);
+void tty_interrupt(struct tty * tty, int (*getc)(void));
 
 #endif

@@ -12,7 +12,7 @@
 #include <kernel/tty.h>
 #include <fonts/font.h>
 #include <driver/screen.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 static struct fb_rgb fb_rgb = { 0 };
 static struct multiboot_tag_framebuffer_common fb_common = { 0 };
@@ -24,9 +24,11 @@ void screen_init(void){
         panic("framebuffer required!!\n");
     fb_rgb = tag->rgb;
     fb_common = tag->common;
-    config.real_fb_addr = (unsigned int)tag->common.framebuffer_addr;
+    vars.real_fb_addr = (unsigned int)tag->common.framebuffer_addr;
+    debug("fb: %x\n", vars.real_fb_addr);
     fb = (void *)(unsigned int)fb_common.framebuffer_addr;
-    vesa_clear_screen(config.printf_bg);
+    vesa_clear_screen(vars.printf_bg);
+    vars.framebuffer = true;
 }
 
 void vesa_cursor(struct tty * tty){ // inverted cursor guy
@@ -45,7 +47,7 @@ void vesa_scroll_up(uint16_t lines){
     uint8_t *src = (uint8_t *)fb + lines * FONT_HEIGHT * line_size;
 
     memmove(dst, src, copy_height * line_size); // move up framebuffer
-    memset(dst + copy_height * line_size, config.printf_bg, lines * FONT_HEIGHT * line_size);  // clear bottom line
+    memset(dst + copy_height * line_size, vars.printf_bg, lines * FONT_HEIGHT * line_size);  // clear bottom line
 }
 
 void vesa_putc(uint16_t x, uint16_t y, unsigned char c, uint32_t fg, uint32_t bg) {

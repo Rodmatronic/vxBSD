@@ -10,7 +10,6 @@
 #include <kernel/errno.h>
 #include <kernel/dirent.h>
 #include <kernel/err.h>
-#include <config/config.h>
 #include <kernel/minix_fs.h>
 
 void minix_bzero(int dev, int bno){

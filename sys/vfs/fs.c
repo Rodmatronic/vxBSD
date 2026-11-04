@@ -21,7 +21,7 @@
 #include <kernel/dirent.h>
 #include <kernel/major.h>
 #include <kernel/err.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 #define min(a, b) ((a) < (b) ? (a) : (b))
 
@@ -373,7 +373,7 @@ static struct inode* namex(struct inode * start, char *path, int nameiparent, ch
 	struct inode *ip, *next;
 
 	if (*path == '/')
-		ip = iget(config.rootdev, ROOTINO);
+		ip = iget(vars.rootdev, ROOTINO);
 	else if (start != 0)
 		ip = idup(start);
 	else

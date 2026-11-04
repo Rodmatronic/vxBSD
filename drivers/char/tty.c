@@ -7,7 +7,7 @@
 #include <kernel/file.h>
 #include <kernel/proc.h>
 #include <kernel/tty.h>
-#include <config/config.h>
+#include <kernel/var.h>
 #include <kernel/errno.h>
 #include <kernel/fcntl.h>
 
@@ -280,8 +280,8 @@ void tty_sane_defaults(struct tty * tty, int num){
 	tty->wscons.y = 0;
 	tty->wscons.cursor_x = 0;
 	tty->wscons.cursor_y = 0;
-	tty->wscons.fg = config.printf_fg;
-	tty->wscons.bg = config.printf_bg;
+	tty->wscons.fg = vars.printf_fg;
+	tty->wscons.bg = vars.printf_bg;
 	tty->termios = default_termios;
 	tty->write = tty_dummy_write;
 	tty->intr = tty_dummy_intr;
@@ -294,8 +294,7 @@ void tty_init(void){
 	extern int wscons_pc_write(struct tty *tty, int c);
 	extern void pckbd_i8042_trap(struct trapframe *tf);
 
-	config.last_free_tty = 0;
-	config.printf_flags = 0;
+	vars.last_free_tty = 0;
 	for (int i = 0; i < NTTYS; i++)
 		tty_sane_defaults(&ttys[i], i);
 

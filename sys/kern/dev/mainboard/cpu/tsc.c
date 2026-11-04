@@ -7,7 +7,7 @@
 #include <kernel/kernel.h>
 #include <kernel/x86.h>
 #include <driver/module.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 int tsc_probe(int minor){
 	uint32_t registers[3];
@@ -24,10 +24,10 @@ int tsc_probe(int minor){
 // calibrate the TSC using the stable clocksource provided by the PIT
 // assumes existence of the PIT
 void tsc_attach(int minor){
-	config.clocksource = CLOCKSOURCE_TSC;
-	config.raw_clock_freq_hz = 0;
-	config.raw_clock_offset = 0;
-	config.raw_clock_realtime = 0;
+	vars.clocksource = CLOCKSOURCE_TSC;
+	vars.raw_clock_freq_hz = 0;
+	vars.raw_clock_offset = 0;
+	vars.raw_clock_realtime = 0;
 calibrate:
         uint64_t tsc_start = 0, tsc_end = 0;
 
@@ -42,23 +42,23 @@ calibrate:
         // Wait for PIT to count down
         while(!(inb(0x61) & 0x20));
         tsc_end = rdtsc();
-        config.raw_clock_freq_hz = (tsc_end - tsc_start) * 100;
+        vars.raw_clock_freq_hz = (tsc_end - tsc_start) * 100;
 
-        config.raw_clock_offset = rdtsc();
+        vars.raw_clock_offset = rdtsc();
 
-        if (config.raw_clock_freq_hz == 0) // happened to calibrate at a bad time so try again.
+        if (vars.raw_clock_freq_hz == 0) // happened to calibrate at a bad time so try again.
                 goto calibrate; // sorry for interrupting you tsc
 
-        printf(" @ %dMHz", (config.raw_clock_freq_hz / 1000000));
-        debug("\nraw_clock_freq_hz  : %lld\n", config.raw_clock_freq_hz);
-        debug("raw_clock_offset   : %lld\n", config.raw_clock_offset);
-        debug("raw_clock_realtime : %lld\n", config.raw_clock_realtime);
+        printf(" @ %dMHz", (vars.raw_clock_freq_hz / 1000000));
+        debug("\nraw_clock_freq_hz  : %lld\n", vars.raw_clock_freq_hz);
+        debug("raw_clock_offset   : %lld\n", vars.raw_clock_offset);
+        debug("raw_clock_realtime : %lld\n", vars.raw_clock_realtime);
 }
 
 uint64_t clock_to_us(uint64_t tsc){
-	return ((tsc - config.raw_clock_offset) * 1000000LL) / config.raw_clock_freq_hz;
+	return ((tsc - vars.raw_clock_offset) * 1000000LL) / vars.raw_clock_freq_hz;
 }
 
 uint64_t clock_to_ns(uint64_t tsc){
-	return ((tsc - config.raw_clock_offset) * 1000000000LL) / config.raw_clock_freq_hz;
+	return ((tsc - vars.raw_clock_offset) * 1000000000LL) / vars.raw_clock_freq_hz;
 }

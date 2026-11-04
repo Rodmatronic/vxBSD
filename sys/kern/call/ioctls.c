@@ -4,7 +4,7 @@
 #include <kernel/ioctls.h>
 #include <kernel/errno.h>
 #include <kernel/tty.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 int ioctl_get_winsize(struct winsize *ws) {
     struct tty *tty;
@@ -68,7 +68,7 @@ int ioctl_fix_screeninfo(struct fb_fix_screeninfo *finfo){
         return -EINVAL;
 
     strncpy(finfo->id, "display0", 16);
-    finfo->smem_start = config.real_fb_addr;
+    finfo->smem_start = vars.real_fb_addr;
     finfo->smem_len = SCREEN_WIDTH * SCREEN_HEIGHT * SCREEN_BYTE_PP;
     finfo->type = FB_TYPE_PACKED_PIXELS;
     finfo->type_aux = 0;

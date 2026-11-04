@@ -1,7 +1,7 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/traps.h>
-#include <config/config.h>
+#include <kernel/var.h>
 
 int cpu_probe(int minor){
 	if (minor != 0) // will be changed for SMP
@@ -27,8 +27,8 @@ void cpu_attach(int minor){
 
 	// should already be null-terminated
 	memmove(brand_string, registers, sizeof(registers));
-	safestrcpy(config.cpu, trim_whitespace(brand_string), sizeof(brand_string));
-	printf(" model %s", config.cpu);
+	safestrcpy(vars.cpu, trim_whitespace(brand_string), sizeof(brand_string));
+	printf(" model %s", vars.cpu);
 
-	config.clocksource = CLOCKSOURCE_NONE; // no cpu clocksource (yet)
+	vars.clocksource = CLOCKSOURCE_NONE; // no cpu clocksource (yet)
 }

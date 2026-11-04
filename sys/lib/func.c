@@ -1,6 +1,6 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
-#include <config/config.h>
+#include <kernel/var.h>
 #include <kernel/utsname.h>
 #include <kernel/tty.h>
 #include <kernel/proc.h>
@@ -12,8 +12,8 @@
 
 uint64_t clock_now_ns(void){
 	#ifdef ARCH_I386
-        if (config.clocksource == CLOCKSOURCE_TSC)
-                return (rdtsc() / (config.raw_clock_freq_hz / 1000000ULL)) * 1000ULL;
+        if (vars.clocksource == CLOCKSOURCE_TSC)
+                return (rdtsc() / (vars.raw_clock_freq_hz / 1000000ULL)) * 1000ULL;
         else
 	#endif
                 return -ENOSYS; // no clocksource?

@@ -26,7 +26,7 @@ int pckbd_i8042_probe(int minor){
 }
 
 void pckbd_i8042_trap(struct trapframe *tf){
-        tty_interrupt(&ttys[config.active_tty], keyboard_getc);
+        tty_interrupt(&ttys[vars.active_tty], keyboard_getc);
 }
 
 void pckbd_i8042_attach(int minor){
