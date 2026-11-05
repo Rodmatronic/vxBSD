@@ -15,6 +15,7 @@
 #include <kernel/proc.h>
 #include <kernel/sleeplock.h>
 #include <kernel/fs.h>
+#include <kernel/vfs.h>
 #include <kernel/buffer.h>
 #include <kernel/file.h>
 #include <kernel/errno.h>
@@ -175,6 +176,8 @@ int writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 	struct superblock *sb = get_superblock(ip->mount);
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
+	if (mounts[ip->mount].dev == ip->dev) // already mounted
+		return -EROFS;
 	return sb->ops->writei(ip, src, off, n);
 }
 

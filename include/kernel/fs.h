@@ -18,6 +18,13 @@
 #define	SEEK_CUR	1	/* set file offset to current plus offset */
 #define	SEEK_END	2	/* set file offset to EOF plus offset */
 
+#define MS_RDONLY    1 /* mount read-only */
+#define MS_NOSUID    2 /* ignore suid and sgid bits */
+#define MS_NODEV     4 /* disallow access to device special files */
+#define MS_NOEXEC    8 /* disallow program execution */
+#define MS_SYNC     16 /* writes are synced at once */
+#define	MS_REMOUNT  32 /* alter flags of a mounted FS */
+
 // The super block describes the disk layout:
 struct superblock {
 	struct filesystem_ops *ops; // FOPS for this filesystem

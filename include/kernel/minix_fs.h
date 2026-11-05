@@ -23,7 +23,7 @@
 #define MINIX_NDIRECT 7
 #define MINIX_NINDIRECT (MINIX_BSIZE / sizeof(unsigned short))
 
-#define MINIX_MAXFILE (MINIX_NDIRECT + MINIX_NINDIRECT)
+#define MINIX_MAXFILE (MINIX_NDIRECT + MINIX_NINDIRECT + MINIX_NINDIRECT * MINIX_BSIZE)
 
 // Inodes per block.
 #define MINIX_IPB           (MINIX_BSIZE / sizeof(struct minix_dinode))

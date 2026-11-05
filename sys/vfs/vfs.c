@@ -101,14 +101,14 @@ struct superblock * get_superblock(int dev){
 	return ERR_PTR(-ENXIO);
 }
 
-int mount(int dev, char * src, char * dest, char * type, char * flags, struct superblock *sb){
+int mount(int dev, char * src, char * dest, char * type, unsigned long flags, struct superblock *sb){
 	for (int i = 0; i < NMOUNT; i++){
 		if (mounts[i].dev == -1){
 			mounts[i].dev = dev;
 			strncpy(mounts[i].src, src, sizeof(mounts[i].src));
 			strncpy(mounts[i].dest, dest, sizeof(mounts[i].dest));
 			strncpy(mounts[i].type, type, sizeof(mounts[i].type));
-			strncpy(mounts[i].flags, flags, sizeof(mounts[i].flags));
+			mounts[i].flags = flags;
 			mounts[i].sb = *sb;
 			return i;
 		}
@@ -153,9 +153,9 @@ int vfs_mount_root(void){
 		while (getchar() != '\n');
 	}
 	for (int f = 0; filesystems[f].name != 0; f++){
-		mount(vars.rootdev, DEVTONAME(vars.rootdev), "/", filesystems[f].name, "rw", &mounts[0].sb);
+		mount(vars.rootdev, DEVTONAME(vars.rootdev), "/", filesystems[f].name, 0, &mounts[0].sb);
 		if (filesystems[f].read_super(vars.rootdev, &mounts[0].sb) == 0){
-			printf("mounted boot device %s on %s type %s (%s)\n", &mounts[0].src, &mounts[0].dest, &mounts[0].type, &mounts[0].flags);
+			printf("mounted boot device %s on %s type %s\n", &mounts[0].src, &mounts[0].dest, &mounts[0].type);
 			return 1;
 		} else
 			umount(vars.rootdev);

@@ -5,6 +5,7 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/fs.h>
+#include <kernel/vfs.h>
 #include <kernel/file.h>
 #include <kernel/proc.h>
 #include <kernel/stat.h>

@@ -310,8 +310,30 @@ uint32_t minix_bmap(struct inode *ip, uint32_t bn){
         buffer_release(bp);
         return addr;
     }
+	bn -= MINIX_BSIZE;
 
-    panic("bmap: out of range");
+	// Load indirect block, allocating if necessary.
+	if ((addr = ip->addrs[MINIX_NDIRECT+1]) == 0)
+		ip->addrs[MINIX_NDIRECT+1] = addr = minix_balloc(ip->mount);
+	bp = buffer_read(ip->mount, addr);
+	a = (unsigned short*)bp->data;
+	if ((addr = a[bn>>9]) == 0){
+		a[bn>>9] = addr = minix_balloc(ip->mount);
+		buffer_write(bp);
+	}
+	buffer_release(bp);
+
+	// Load double-indirect block, allocating if necessary.
+	if ((addr = ip->addrs[MINIX_NDIRECT+1]) == 0)
+		ip->addrs[MINIX_NDIRECT+1] = addr = minix_balloc(ip->mount);
+	bp = buffer_read(ip->mount, addr);
+	a = (unsigned short*)bp->data;
+	if ((addr = a[bn&(MINIX_BSIZE-1)]) == 0){
+		a[bn&(MINIX_BSIZE-1)] = addr = minix_balloc(ip->mount);
+		buffer_write(bp);
+	}
+	buffer_release(bp);
+	return addr;
 }
 
 // fill out standard dirent with minix dirent
