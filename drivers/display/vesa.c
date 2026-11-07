@@ -85,9 +85,5 @@ void put_pixel(uint32_t x, uint32_t y, uint32_t color){
 }
 
 void vesa_clear_screen(uint32_t bg){
-    for (int y = 0; y <= SCREEN_HEIGHT; y++){
-        for (int x = 0; x <= SCREEN_WIDTH; x++){
-            put_pixel(x, y, bg);
-        }
-    }
+    memset(fb, bg, fb_common.framebuffer_height * fb_common.framebuffer_pitch);
 }
