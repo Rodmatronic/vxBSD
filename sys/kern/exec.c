@@ -72,29 +72,28 @@ int execve(char *path, char **argv, char **envp){
 	// Load program into memory.
 	sz = 0;
 	for(i=0, off=elf.phoff; i<elf.phnum; i++, off+=sizeof(ph)){
-		debug("readi\n");
+		debug("readi...");
 		if (readi(ip, (char*)&ph, off, sizeof(ph)) != sizeof(ph))
 			return execve_die(-ENOEXEC, ip);
-		debug("done\n");
-		debug("\n2\n\n");
+		debug("ELF...");
 		if (ph.type != ELF_PROG_LOAD)
 			continue;
-		debug("\n3\n\n");
+		debug("TYPE...");
 		if (ph.memsz < ph.filesz)
 			return execve_die(-ENOEXEC, ip);
-		debug("\n4\n\n");
+		debug("ph.memsz < ph.filesz...");
 		if (ph.vaddr + ph.memsz < ph.vaddr)
 			return execve_die(-ENOEXEC, ip);
-		debug("\n5\n\n");
+		debug("ph.vaddr + ph.memsz < ph.vaddr...");
 		if ((sz = allocuvm(pgdir, sz, ph.vaddr + ph.memsz)) == 0)
 			return execve_die(-ENOMEM, ip);
-		debug("\n6 (ph.vaddr = 0x%x, ip = 0x%x, ph.off = 0x%x, ph.filesz = 0x%x)\n\n", ph.vaddr, ip, ph.off, ph.filesz);
+		debug("(ph.vaddr = 0x%x, ip = 0x%x, ph.off = 0x%x, ph.filesz = 0x%x)...", ph.vaddr, ip, ph.off, ph.filesz);
 		if (loaduvm(pgdir, (char*)ph.vaddr, ip, ph.off, ph.filesz) < 0)
 			return execve_die(-ENOMEM, ip);
-		debug("\n7\n\n");
+		debug("conitnue...");
 	}
 
-	debug("\ndone\n\n");
+	debug("\ndone!\n");
 
 	// setuid-root binaries (eg. su)
 	curproc->euid = curproc->uid;

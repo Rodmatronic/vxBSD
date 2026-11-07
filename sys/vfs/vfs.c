@@ -101,6 +101,14 @@ struct superblock * get_superblock(int dev){
 	return ERR_PTR(-ENXIO);
 }
 
+int is_mounted(int dev){
+	for (int i = 0; i < NMOUNT; i++){
+		if (mounts[i].dev == dev)
+			return 0;
+	}
+	return -1;
+}
+
 int mount(int dev, char * src, char * dest, char * type, unsigned long flags, struct superblock *sb){
 	for (int i = 0; i < NMOUNT; i++){
 		if (mounts[i].dev == -1){
@@ -120,7 +128,7 @@ int umount(int dev){
 	for (int i = 0; i < NMOUNT; i++){
 		if (mounts[i].dev == dev){
 			mounts[i].dev = -1;
-			printf("unmounted %s\n", DEVTONAME(dev));
+			debug("unmounted %s\n", DEVTONAME(dev));
 			return i;
 		}
 	}
@@ -160,5 +168,6 @@ int vfs_mount_root(void){
 		} else
 			umount(vars.rootdev);
 	}
+	printf("vfs_mount_root: cannot open %s\n", DEVTONAME(vars.rootdev));
 	return 0;
 }

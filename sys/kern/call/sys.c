@@ -555,9 +555,12 @@ int sys_rmdir(char * path){
 	}
 
 	memset(&de, 0, sizeof(de));
-	if (writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
-		panic("rmdir: writei");
-
+	if (sizeof(de) != sizeof(de)){
+		errno = -EIO;
+		goto bad;
+	}
+	if ((errno = writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de)))
+		goto bad; // panic("rmdir: writei");
 	dp->nlink--;
 	iupdate(dp);
 	iunlockput(dp);
@@ -566,6 +569,10 @@ int sys_rmdir(char * path){
 	iupdate(ip);
 	iunlockput(ip);
 	return 0;
+bad:
+	iunlock(dp);
+	iunlock(ip);
+	return errno;
 }
 
 int sys_dup(int fd){

@@ -25,6 +25,19 @@ int wscons_pc_write(struct tty *tty, int c){
 		tty->wscons.cursor_x-=FONT_WIDTH;
 		vesa_putc(tty->wscons.x, tty->wscons.y, ' ', tty->wscons.fg, tty->wscons.bg);
 		break;
+	case 0x09:	// ^I (tab)
+		if (((tty->wscons.x / FONT_WIDTH)) % 8 == 0){
+			for (int i = 0; i < 8; i++){
+				tty->wscons.x+=FONT_WIDTH;
+				tty->wscons.cursor_x+=FONT_WIDTH;
+			}
+		} else {
+			while (((tty->wscons.x / FONT_WIDTH) - 1) % 8 != 0){
+				tty->wscons.x+=FONT_WIDTH;
+				tty->wscons.cursor_x+=FONT_WIDTH;
+			}
+		}
+		break;
 	case 0x08:	// ^H
 	case 0x7f:	// DEL
 		if (tty->wscons.x != 0){

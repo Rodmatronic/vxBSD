@@ -49,8 +49,8 @@ int isdirempty(struct inode *dp){
     struct dirent de;
 
     for (off=2*sizeof(de); off<dp->size; off+=sizeof(de)){
-        if (readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
-            panic("isdirempty: readi");
+        if ((errno = readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de)))
+            return errno; // panic("isdirempty: readi");
         if (de.d_ino != 0)
             return 0;
     }
@@ -241,8 +241,10 @@ int do_unlink(char * path){
 
     if ((errno = ilock(ip)))
         return errno;
-    if (ip->nlink < 1)
-        panic("unlink: nlink < 1");
+    if (ip->nlink < 1){
+        errno = -EIO; printf("I/O error: nlink < 1 (%d) on (%d,%d)\n", ip->nlink, MAJOR(ip->mount), MINOR(ip->mount));
+        goto bad;
+    }
 
     if ((ip->mode & S_IFMT) == S_IFDIR){
         if (!isdirempty(ip)){
@@ -253,8 +255,8 @@ int do_unlink(char * path){
     }
 
     memset(&de, 0, sizeof(de));
-    if (writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
-        panic("unlink: writei");
+    if ((errno = writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de)))
+        goto bad;
 
     ip->nlink--;
     iupdate(ip);
@@ -262,6 +264,10 @@ int do_unlink(char * path){
     iunlockput(ip);
     iunlockput(dp);
     return 0;
+bad:
+    iunlock(ip);
+    iunlock(dp);
+    return errno;
 }
 
 int do_access(char * path, mode_t mode){

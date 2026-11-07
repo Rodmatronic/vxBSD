@@ -22,4 +22,6 @@ struct file_system_type {
 
 extern struct mount mounts[NMOUNT];
 
+int is_mounted(int dev);
+
 #endif
