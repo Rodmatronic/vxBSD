@@ -705,6 +705,8 @@ int sys_ioctl(int fd, int req, void * arg){
 	if (tty_num == CURRENT_TTY)
 		tty_num = p->tty;
 
+	if (tty_num > NTTYS)
+		return -EINVAL;
 	tty = &ttys[tty_num];
 	switch(req){
 		case FBIOGET_FSCREENINFO:
@@ -906,6 +908,8 @@ int sys_sethostname(char * hostname, size_t len){
 	if (!suser())
 		return -EPERM;
 
+	if (len > UTSNAME_SIZE)
+		return -EINVAL;
 	strncpy(vars.nodename, hostname, len);
 	vars.nodename[len] = '\0';
 	return 0;
@@ -1144,6 +1148,8 @@ int sys_setdomainname(char * domainname, size_t len){
 	if (!suser())
 		return -EPERM;
 
+	if (len > UTSNAME_SIZE)
+		return -EINVAL;
 	strncpy(vars.domainname, domainname, len);
 	vars.domainname[len] = '\0';
 	return 0;
