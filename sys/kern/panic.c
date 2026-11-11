@@ -15,6 +15,12 @@ void panic(char *fmt, ...){
 	kprintf(fmt, ap);
 	va_end(ap);
 
+	while (vars.panicked){
+#ifdef ARCH_I386
+		asm("cli\n"
+			"hlt");
+#endif
+	}
 	for(;;);
 }
 
