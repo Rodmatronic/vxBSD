@@ -3,7 +3,7 @@
 
 VFILE="include/version.h"
 OSNAME="vxBSD"
-VERSION="0.0.8"
+VERSION="0.0.9"
 BTEMP=".builds"
 
 if [ ! -f "$BTEMP" ]; then
