@@ -6,7 +6,7 @@
 #include <kernel/traps.h>
 #include <driver/kbd.h>
 #include <driver/ps2.h>
-#include <driver/module.h>
+#include <kernel/var.h>
 
 int keyboard_getc(void);
 

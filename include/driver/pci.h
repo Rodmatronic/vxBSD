@@ -47,12 +47,13 @@ struct pci_func {
 };
 
 // PCI driver container
-struct pci_driver {
+struct pci_module {
 	uint32_t key1, key2;
-
+    // pci devices don't need probing like ISA devices do
 	int (*attachfn) (struct pci_func *pcif);
+    char * bus, * name;
 };
 
-int pci_init(void);
+void pci_enable_device(struct pci_func *f);
 
 #endif

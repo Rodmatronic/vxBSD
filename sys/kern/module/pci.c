@@ -1,5 +1,4 @@
 // based on the xv6 PCI driver by Anmol Vatsa <anvatsa@cs.utah.edu>
-// TODO: most of this
 
 #include <driver/pci.h>
 #include <kernel/x86.h>
@@ -9,27 +8,19 @@
 int totaldev = 0;
 static const char *pci_class[] = {"Unclassified device", "Mass storage controller", "Network controller", "Display controller", "Multimedia device", "Memory controller", "Bridge device"};
 
+extern struct pci_module pci_modules_vendor_based[];
+
 static void pci_func(struct pci_func *f) {
 	const char *class = pci_class[0];
 	//Ensure the dev_class code is within the index range of pci_class
 	if (PCI_CLASS(f->dev_class) < sizeof(pci_class) / sizeof(pci_class[0]))
 		class = pci_class[PCI_CLASS(f->dev_class)];
 
-	debug("PCI: %x:%x.%d: %x:%x: %x.%x (%s) \n",
-		f->bus->busno, f->dev, f->func,
-		PCI_VENDOR(f->dev_id), PCI_PRODUCT(f->dev_id),
-		PCI_CLASS(f->dev_class), PCI_SUBCLASS(f->dev_class), class);
-	debug("	%x:%x.%d: %x:%x: irq: %d\n",
-		f->bus->busno, f->dev, f->func,
-		PCI_VENDOR(f->dev_id), PCI_PRODUCT(f->dev_id),
-		f->irq_line);
+	debug("PCI: %x:%x.%d: %x:%x: %x.%x (%s) \n", f->bus->busno, f->dev, f->func, PCI_VENDOR(f->dev_id), PCI_PRODUCT(f->dev_id), PCI_CLASS(f->dev_class), PCI_SUBCLASS(f->dev_class), class);
+	debug("	%x:%x.%d: %x:%x: irq: %d\n", f->bus->busno, f->dev, f->func, PCI_VENDOR(f->dev_id), PCI_PRODUCT(f->dev_id), f->irq_line);
 }
 
-static uint32_t pci_config_format_addr(uint32_t bus_addr,
-		   uint32_t dev_addr,
-		   uint32_t func_addr,
-		   uint32_t offset) {
-
+static uint32_t pci_config_format_addr(uint32_t bus_addr, uint32_t dev_addr, uint32_t func_addr, uint32_t offset) {
 	uint32_t value = 0x80000000 | bus_addr << 16 | dev_addr << 11 | func_addr <<  8 | offset;
 	return value;
 }
@@ -51,15 +42,10 @@ static void pci_conf_write(struct pci_func *f, uint32_t off, uint32_t v) {
 }
 
 void pci_enable_device(struct pci_func *f) {
-
-	pci_conf_write(f, PCI_COMMAND_STATUS_REG,
-		       PCI_COMMAND_IO_ENABLE |
-		       PCI_COMMAND_MEM_ENABLE |
-		       PCI_COMMAND_MASTER_ENABLE);
-	printf("pcicmd reg:0x%x\n", pci_conf_read(f, PCI_COMMAND_STATUS_REG));
-
 	uint32_t bar_width;
 	uint32_t bar;
+	pci_conf_write(f, PCI_COMMAND_STATUS_REG, PCI_COMMAND_IO_ENABLE | PCI_COMMAND_MEM_ENABLE | PCI_COMMAND_MASTER_ENABLE);
+	printf("pcicmd reg:0x%x\n", pci_conf_read(f, PCI_COMMAND_STATUS_REG));
 	for (bar = PCI_MAPREG_START; bar < PCI_MAPREG_END; bar += bar_width) {
 		uint32_t oldv = pci_conf_read(f, bar);
 
@@ -88,13 +74,11 @@ void pci_enable_device(struct pci_func *f) {
 
 			size = PCI_MAPREG_MEM_SIZE(rv);
 			base = PCI_MAPREG_MEM_ADDR(oldv);
-			printf("mem region %d: %d bytes at 0x%x\n",
-					regnum, size, base);
+			printf("mem region %d: %d bytes at 0x%x\n", regnum, size, base);
 		} else {
 			size = PCI_MAPREG_IO_SIZE(rv);
 			base = PCI_MAPREG_IO_ADDR(oldv);
-			printf("io region %d: %d bytes at 0x%x\n",
-					regnum, size, base);
+			printf("io region %d: %d bytes at 0x%x\n", regnum, size, base);
 		}
 
 		pci_conf_write(f, bar, oldv);
@@ -102,37 +86,25 @@ void pci_enable_device(struct pci_func *f) {
 		f->reg_size[regnum] = size;
 
 		if (size && !base)
-			printf("PCI device %x:%x.%d (%x:%x) "
-				"may be misconfigured: "
-				"region %d: base 0x%x, size %d\n",
-				f->bus->busno, f->dev, f->func,
-				PCI_VENDOR(f->dev_id), PCI_PRODUCT(f->dev_id),
-				regnum, base, size);
+			printf("PCI device %x:%x.%d (%x:%x) may be misconfigured: region %d: base 0x%x, size %d\n", f->bus->busno, f->dev, f->func, PCI_VENDOR(f->dev_id), PCI_PRODUCT(f->dev_id), regnum, base, size);
 	}
 }
-
-
-struct pci_driver pci_attach_vendor_based[] = {
-//  { 0x8086, 0x100e, e1000_attach},
-	{ 0, 0, 0 },
-};
 
 /*
  * Attach the given PCI device with its driver based on vendor
  */
-static void pci_attach_nic(struct pci_func *pcif) {
+static void pci_attach(struct pci_func *pcif) {
 	uint32_t vendor_id = PCI_VENDOR(pcif->dev_id);
 	uint32_t product_id = PCI_PRODUCT(pcif->dev_id);
-	struct pci_driver *list = &pci_attach_vendor_based[0];
+	struct pci_module *list = &pci_modules_vendor_based[0];
 
 	for (uint32_t i = 0; list[i].attachfn; i++) {
-		if (list[i].key1 == vendor_id && list[i].key2 == product_id) {
+		if (list[i].key1 == vendor_id && list[i].key2 == product_id){
+			printf("%s at %s <%x:%x>\n", list[i].name, list[i].bus, list[i].key1, list[i].key2);
 			int r = list[i].attachfn(pcif);
 
 			if (r < 0)
-				printf("pci_attach_match: attaching "
-					"%x.%x (%p): %e\n",
-					vendor_id, product_id, list[i].attachfn, r);
+				printf("pci_attach: attaching %x.%x (%p): %e\n", vendor_id, product_id, list[i].attachfn, r);
 		}
 	}
 }
@@ -172,21 +144,15 @@ static int pci_enumerate_bus(struct pci_bus *bus) {
 			af.dev_class = pci_conf_read(&af, PCI_CLASS_REG);
 
 			pci_func(&af);  //print it for debugging
-
-			if(PCI_CLASS(af.dev_class) == PCI_DEVICE_CLASS_NETWORK_CONTROLLER)
-				pci_attach_nic(&af);
+			//if(PCI_CLASS(af.dev_class) == PCI_DEVICE_CLASS_NETWORK_CONTROLLER)
+			pci_attach(&af);
 		}
 	}
 	return totaldev;
 }
 
-int pci_probe(int minor) {
+void pci_init(void){
 	static struct pci_bus root_bus;
 	memset(&root_bus, 0, sizeof(root_bus));
 	pci_enumerate_bus(&root_bus);
-	return PROBE_OK;
-}
-
-void pci_attach(int minor){
-	printf(" <%d devices>", totaldev);
 }

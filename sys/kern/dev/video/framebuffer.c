@@ -7,12 +7,11 @@
 #include <kernel/multiboot.h>
 #include <kernel/kernel.h>
 #include <kernel/types.h>
-#include <kernel/x86.h>
-#include <kernel/memlayout.h>
 #include <kernel/tty.h>
-#include <fonts/font.h>
-#include <driver/screen.h>
 #include <kernel/var.h>
+#include <kernel/errno.h>
+#include <driver/screen.h>
+#include <fonts/font.h>
 
 static struct fb_rgb fb_rgb = { 0 };
 static struct multiboot_tag_framebuffer_common fb_common = { 0 };
@@ -86,4 +85,26 @@ void put_pixel(uint32_t x, uint32_t y, uint32_t color){
 
 void vesa_clear_screen(uint32_t bg){
     memset(fb, bg, fb_common.framebuffer_height * fb_common.framebuffer_pitch);
+}
+
+int framebuffer_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+    switch (minor){
+        default:
+            return -ENXIO;
+    }
+}
+
+int framebuffer_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
+    uint32_t addr;
+    switch (minor){
+        case 0: // Framebuffer display 0
+            addr = (vars.real_fb_addr + off);
+            if (off >= SCREEN_WIDTH * SCREEN_HEIGHT * SCREEN_BYTE_PP || off + n > SCREEN_WIDTH * SCREEN_HEIGHT * SCREEN_BYTE_PP )
+                return -ENOSPC;
+
+            memmove((void*)addr, src, n);
+            return n;
+        default:
+            return -ENXIO;
+    }
 }

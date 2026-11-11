@@ -14,9 +14,7 @@ void register_irq(int irq, void (*trap_op)(struct trapframe *tf)){
 	printf(" irq %d", irq);
 }
 
-/* tell all modules of a class type to initialize themselves */
-void autoconf(void){
-	printf("autoconfiguring devices...\n");
+void module_scan(struct module * modules){
 	for (int i = 0; modules[i].name != 0; i++){
 		if (modules[i].arch == vars.arch || modules[i].arch == ARCH_GENERIC){
 			for (int minor = 0; ; minor++){
@@ -29,4 +27,12 @@ void autoconf(void){
 			}
 		}
 	}
+}
+
+/* tell all modules of a class type to initialize themselves */
+void autoconf(void){
+	printf("autoconfiguring devices...\n");
+	module_scan(mainboard_modules);
+	pci_init();
+	module_scan(isa_modules);
 }

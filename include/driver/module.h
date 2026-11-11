@@ -1,8 +1,6 @@
 #ifndef _ISA_DRIVER_H
 #define _ISA_DRIVER_H
 
-#include <kernel/var.h>
-
 struct module {
     char * bus; // parent bus
     int arch;
@@ -11,7 +9,8 @@ struct module {
     char * name;
 };
 
-extern struct module modules[];
+extern struct module mainboard_modules[];
+extern struct module isa_modules[];
 
 int pit_i8253_probe(int minor);
 void pit_i8253_attach(int minor);
@@ -24,9 +23,6 @@ void cpu_attach(int minor);
 
 int pio_ide_probe(int minor);
 void pio_ide_attach(int minor);
-
-int pci_probe(int num);
-void pci_attach(int minor);
 
 int pckbd_i8042_probe(int minor);
 void pckbd_i8042_attach(int minor);

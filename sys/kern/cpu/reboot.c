@@ -19,6 +19,11 @@ void cpu_reset(void){
     int i, j;
 
     sti();
+    // various chipset then bios resets before trying keyboard reset
+    outb(0xCF9, 0x06);
+    outb(0x60, 0xFE);
+    outb(0x64, 0xFE);
+    outb(0x92, 1);
     for (;;) {
         for (i=0; i<100; i++) {
             for (j = 0; j < 100000 ; j++)
@@ -32,10 +37,8 @@ void cpu_reset(void){
 }
 
 void reboot(int arg){
-    if (arg&RB_NOSYNC){
-        printf("sync\n");
-        sync();
-    }
+    printf("sync\n");
+    sync();
 
     if (arg&RB_HALT){
         printf("\nthe operating system has halted, please press any key to reboot\n");

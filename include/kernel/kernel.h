@@ -140,6 +140,9 @@ int			minix_read_super(int dev, struct superblock *sb);
 int         do_mmap(struct file * file, uint32_t addr, uint32_t length, uint32_t prot, uint32_t flags, uint32_t pgoffset);
 int         do_munmap(uint32_t addr, uint32_t size);
 
+// pci.c
+void pci_init(void);
+
 // pcmouse.c
 extern int  sigio_rec;
 int         pcmouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off);
@@ -289,9 +292,6 @@ uint64_t clock_to_ns(uint64_t);
 int         change_tty(int);
 void        tty_init(void);
 int tty_putc(struct tty *, int);
-uint8_t     tty_screen_get(struct tty *tty, uint32_t x, uint32_t y);
-void        tty_screen_set(struct tty *tty, uint32_t x, uint32_t y, uint8_t c, uint32_t fg, uint32_t bg);
-void        tty_sgr(struct tty *, int);
 
 // uart.c
 int         num_to_uart(uint16_t num);
@@ -331,11 +331,5 @@ void		switchkvm(void);
 int		copyout(pde_t*, uint32_t, void*, uint32_t);
 void		clearpteu(pde_t *pgdir, char *uva);
 uint32_t		mappages(pde_t *pgdir, void *va, uint32_t size, uint32_t pa, int perm);
-
-// vga_text.c
-void        vga_putc(struct tty *tty, int c);
-
-// xv6fs.c
-int         xv6fs_read_super(int dev, struct superblock *sb);
 
 #endif
