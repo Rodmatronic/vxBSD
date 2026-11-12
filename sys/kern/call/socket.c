@@ -10,6 +10,7 @@
 #include <kernel/fcntl.h>
 #include <net/socket.h>
 
+extern int errno;
 struct socket sockets[NSOCKETS];
 
 struct socket * sock_alloc(int wait){
@@ -114,7 +115,8 @@ int sock_connect(int sockfd, struct sockaddr *umyaddr, int addrlen){
 
             if ((ip = namei(addr->sun_path)) == 0)
                 return -ENOENT;
-            ilock(ip);
+            if ((errno = ilock(ip)))
+		        return errno;
             if (!S_ISSOCK(ip->mode)){   // not a socket file
                 iunlockput(ip);
                 return -ECONNREFUSED;
