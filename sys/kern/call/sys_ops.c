@@ -255,7 +255,7 @@ int do_unlink(char * path){
     }
 
     memset(&de, 0, sizeof(de));
-    if ((errno = writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de)))
+    if ((errno = writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de)) < 0)
         goto bad;
 
     ip->nlink--;

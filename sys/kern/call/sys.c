@@ -559,7 +559,7 @@ int sys_rmdir(char * path){
 		errno = -EIO;
 		goto bad;
 	}
-	if ((errno = writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de)))
+	if ((errno = writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de)) < 0)
 		goto bad; // panic("rmdir: writei");
 	dp->nlink--;
 	iupdate(dp);
