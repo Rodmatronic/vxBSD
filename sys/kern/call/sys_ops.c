@@ -139,7 +139,7 @@ int do_open(char * path, mode_t omode, mode_t mode){
     int fd;
 
     if (omode & O_CREAT){
-        if ((IS_ERR(ip = create(path, S_IFREG | (mode & ~S_IFMT & ~myproc()->umask), 0))))
+        if ((IS_ERR(ip = create(path, S_IFREG | (mode & ~S_IFMT & ~myproc()->umask), -1))))
             return PTR_ERR(ip);
         if (IS_ERR(ip))
             return PTR_ERR(ip);
