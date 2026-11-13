@@ -180,6 +180,10 @@ int file_write(struct file *f, char *addr, int n){
 				iunlock(f->ip);
 				return -EACCES;
 			}
+			if (is_mounted(f->ip->dev) == 0 && MAJOR(f->ip->mount) == MAJOR(f->ip->dev) && MINOR(f->ip->mount) == MINOR(f->ip->dev)){ // already mounted
+				iunlock(f->ip);
+				return -EROFS;
+			}
 			if ((r = writei(f->ip, addr + i, f->off, n1)) > 0){
 				f->off += r;
 				if (!S_ISCHR(f->ip->mode)){	// character special devices don't need all that

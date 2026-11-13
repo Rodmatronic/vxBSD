@@ -176,8 +176,6 @@ int writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 	struct superblock *sb = get_superblock(ip->mount);
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
-	if (is_mounted(ip->dev) == 0 && MAJOR(ip->mount) == MAJOR(ip->dev) && MINOR(ip->mount) == MINOR(ip->dev)) // already mounted
-		return -EROFS;
 	return sb->ops->writei(ip, src, off, n);
 }
 
