@@ -22,7 +22,7 @@ void minix_bzero(int dev, int bno){
 }
 
 uint32_t minix_balloc(uint32_t dev){
-	int b, bi, m;
+	int b, m;//bi, m;
 	struct buf *bp;
 	struct superblock *sb;
 	struct minix_sb_info *info;
@@ -31,18 +31,15 @@ uint32_t minix_balloc(uint32_t dev){
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
 	info = MINIX_SB(sb);
-	bp = 0;
-	for (b = 0; b < (info->s_nzones - info->s_firstdatazone); b += MINIX_BPB){
+	for (b = 1; b < (info->s_nzones - info->s_firstdatazone + 1); b++){
 		bp = buffer_read(dev, MINIX_BBLOCK(b, sb));
-		for (bi = 0; bi < MINIX_BPB && b + bi < (info->s_max_size / MINIX_BSIZE); bi++){
-			m = 1 << (bi % 8);
-			if ((bp->data[bi/8] & m) == 0){	// Is block free?
-				bp->data[bi/8] |= m;	// Mark block in use.
-				buffer_write(bp);
-				buffer_release(bp);
-				sb->ops->bzero(dev, b + bi);
-				return b + bi;
-			}
+		m = 1 << (b % 8);
+		if ((bp->data[(b%MINIX_BPB) / 8] & m) == 0){	// Is block free?
+			bp->data[(b%MINIX_BPB) / 8] |= m;	// Mark block in use.
+			buffer_write(bp);
+			buffer_release(bp);
+			sb->ops->bzero(dev, b + info->s_firstdatazone - 1);
+			return b + info->s_firstdatazone - 1;
 		}
 		buffer_release(bp);
 	}
@@ -95,7 +92,7 @@ int minix_ilock(struct inode *ip){
 		ip->uid = dip->uid;
 		ip->gid = dip->gid;
         memset(ip->addrs, 0, sizeof(ip->addrs));
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < 9; i++)
             ip->addrs[i] = dip->addrs[i];
 		// addrs[0] is the dev
         if (S_ISCHR(ip->mode) || S_ISBLK(ip->mode))
@@ -310,26 +307,24 @@ uint32_t minix_bmap(struct inode *ip, uint32_t bn){
         buffer_release(bp);
         return addr;
     }
-	bn -= MINIX_BSIZE;
+	bn -= MINIX_NINDIRECT;
 
 	// Load indirect block, allocating if necessary.
 	if ((addr = ip->addrs[MINIX_NDIRECT+1]) == 0)
 		ip->addrs[MINIX_NDIRECT+1] = addr = minix_balloc(ip->mount);
 	bp = buffer_read(ip->mount, addr);
 	a = (unsigned short*)bp->data;
-	if ((addr = a[bn>>9]) == 0){
-		a[bn>>9] = addr = minix_balloc(ip->mount);
+	if ((addr = a[bn / MINIX_NINDIRECT]) == 0){
+		a[bn/MINIX_NINDIRECT] = addr = minix_balloc(ip->mount);
 		buffer_write(bp);
 	}
 	buffer_release(bp);
 
-	// Load double-indirect block, allocating if necessary.
-	if ((addr = ip->addrs[MINIX_NDIRECT+1]) == 0)
-		ip->addrs[MINIX_NDIRECT+1] = addr = minix_balloc(ip->mount);
+	// Load double-indirect block
 	bp = buffer_read(ip->mount, addr);
 	a = (unsigned short*)bp->data;
-	if ((addr = a[bn&(MINIX_BSIZE-1)]) == 0){
-		a[bn&(MINIX_BSIZE-1)] = addr = minix_balloc(ip->mount);
+	if ((addr = a[bn % MINIX_NINDIRECT]) == 0){
+		a[bn%MINIX_NINDIRECT] = addr = minix_balloc(ip->mount);
 		buffer_write(bp);
 	}
 	buffer_release(bp);
