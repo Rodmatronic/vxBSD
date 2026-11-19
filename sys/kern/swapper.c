@@ -14,8 +14,11 @@ void swapper(void){
         extern int sys_setsid(void);
         extern int sys_open(char * path, mode_t omode, mode_t mode);
         extern int sys_dup(int fd);
+        char console_env[CONFIG_STRING_LEN] = "CONSOLE=";
+        strncat(console_env, vars.console, CONFIG_STRING_LEN);
+
         char * argv[] = {"init", 0};
-        char * envp[] = {"HOME=/root", "PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/pkg/bin:/usr/pkg/sbin:/usr/local/bin:/usr/local/sbin", 0};
+        char * envp[] = {"HOME=/root", "PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/pkg/bin:/usr/pkg/sbin:/usr/local/bin:/usr/local/sbin", "CONSOLE=/dev/ttyE1", 0};
         int ret;
 
         release(&ptable.lock); // Still holding ptable.lock from scheduler.
@@ -28,8 +31,8 @@ void swapper(void){
         sys_chown("/", 0, 0);
 
         sys_setsid(); // needed for shells to be ran as init, otherwise sysvinit handles this
-        if ((ret = sys_open("/dev/ttyE1", O_RDWR, 0)) < 0) // ^
-                printf("swapper: could not open /dev/ttyE1: error %d\n", ret);
+        if ((ret = sys_open(vars.console, O_RDWR, 0)) < 0) // ^
+                printf("swapper: could not open %s: error %d\n", vars.console, ret);
         else {
                 sys_dup(0); // also only needed by shells
                 sys_dup(0); // .

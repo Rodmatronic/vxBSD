@@ -736,7 +736,8 @@ int sys_ioctl(int fd, int req, void * arg){
 		case TIOCSPGRP:
 			tty->pgrp = *(int *)arg;
 			return 0;
-//		case VT_ACTIVATE:
+		case VT_ACTIVATE: // linux stuff (switch)
+			return 0;
 //			if ((int)arg == 0)
 //				return change_tty((int)myproc()->tty);
 //			return change_tty((int)arg);
@@ -744,10 +745,10 @@ int sys_ioctl(int fd, int req, void * arg){
 			return 0;
 		case VT_OPENQRY:
 			return 0;
-//		case VT_GETMODE:
-//			return tty->vc_mode;
-//		case VT_SETMODE:
-//			return tty->vc_mode = 1;
+		case VT_GETMODE:
+			return 0;
+		case VT_SETMODE:
+			return 0;
 		case VT_GETSTATE:	// this should fill vt_stat
 			return ioctl_fill_vstat((struct vt_stat*)arg);
 		default:

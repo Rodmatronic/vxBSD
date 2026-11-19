@@ -21,6 +21,7 @@ int main(uint32_t addr){
 	set_memlimit();
 	kinit1(end, P2V(8*1024*1024));	// phys page allocator
 	kvm_alloc();	// Kernel page table
+	tty_init();
 	segment_init();	// Segment descriptors
 	cmdline_apply(); // Setup kernel config from cmdline
 	cpu_startup();

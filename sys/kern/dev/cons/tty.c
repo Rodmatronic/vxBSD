@@ -294,6 +294,7 @@ void tty_init(void){
 	extern int wscons_pc_write(struct tty *tty, int c);
 	extern void pckbd_i8042_trap(struct trapframe *tf);
 
+	strncpy(vars.console, "/dev/ttyE1", CONFIG_STRING_LEN); //default
 	vars.last_free_tty = 0;
 	for (int i = 0; i < NTTYS; i++)
 		tty_sane_defaults(&ttys[i], i);

@@ -75,9 +75,9 @@ void com_8250_trap(struct trapframe *tf){
 
 void com_8250_attach(int minor){
 	if (minor == 0)
-		register_irq(IRQ_COM1, com_8250_trap);
-	else if (minor == 1)
 		register_irq(IRQ_COM2, com_8250_trap);
+	else if (minor == 1)
+		register_irq(IRQ_COM1, com_8250_trap);
 }
 
 int com_8250_write(struct tty * tty, int c){

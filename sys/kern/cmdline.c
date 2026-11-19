@@ -36,6 +36,8 @@ void set_kcfg(void){
         } else if (strncmp(params[i][0], "root", sizeof(params[0])) == 0){
             if ((vars.rootdev = MKNAME(params[i][1])) < 0)
                 vars.rootdev = -1;
+        } else if (strncmp(params[i][0], "console", sizeof(params[0])) == 0){
+            strncpy(vars.console, params[i][1], sizeof(params[0][0]));
         }
     }
 }

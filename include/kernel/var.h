@@ -4,10 +4,11 @@
 #include <kernel/types.h>
 #include <kernel/multiboot.h>
 #include <kernel/utsname.h>
+#include <kernel/tty.h>
 
 #define ARCH_GENERIC -1
-#define ARCH_I386 0
-#define ARCH_RISCV 1
+#define ARCH_I386 8086
+#define ARCH_RISCV -1
 
 #define CONFIG_STRING_LEN 128
 #define CLOCKSOURCE_NONE 0
@@ -18,6 +19,7 @@ struct kernel_vars {
     int arch;
     int clocksource;
     char cmdline[CONFIG_STRING_LEN];
+    char console[CONFIG_STRING_LEN];
     char cpu[CONFIG_STRING_LEN];
     int ctrlaltdel;
     int debug_port;
