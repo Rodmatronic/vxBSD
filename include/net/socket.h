@@ -173,6 +173,7 @@ struct sockaddr_storage {
 
 struct socket {
     short type;             /* SOCK_STREAM, ...             */
+    sa_family_t sa_family;
     socket_state state;
     char sun_path[64];  // HACK: should be the standard size of a file
     long flags;
@@ -272,4 +273,9 @@ int socket_read(struct file *f, char *addr, int n);
 int socket_write(struct file *f, char *addr, int n);
 void sock_release(struct socket * sock);
 void sock_init(void);
+
+int sock_bind_unix(struct socket * sock, struct sockaddr *umyaddr, int addrlen);
+int sock_connect_unix(struct socket * sock, struct sockaddr *umyaddr, int addrlen);
+int sock_accept_unix(struct socket * server, struct sockaddr *umyaddr, int addrlen, int flags);
+
 #endif

@@ -20,6 +20,7 @@ void dosignal(void){
 		if (!(p->sigpending & (1 << signo)))
 			continue;
 
+		debug("--- SIGNAL %d to %s ---\n", signo, p->name);
 		if (signo != SIGKILL && (p->sigmask & (1 << signo)))
 			continue;
 

@@ -157,14 +157,14 @@ int do_open(char * path, mode_t omode, mode_t mode){
 
     if (S_ISCHR(ip->mode)){
         if (MAJOR(ip->dev) == TTY_MAJOR){	// tty
-            if (p->leader && p->tty < 0){
+            if (p->leader && p->tty <= 0){
                 p->tty = MINOR(ip->dev);
 
-                // oh boy. If an opened tty is 0, we need to find
-                // what tty this program actually wants. To do so,
-                // we walk through all open fds untill we find a
-                // valid tty.
-                if (p->tty == 0){
+                // oh boy. If an opened tty is the current tty, we
+                // need to find what tty this program actually wants.
+                // To do so, we walk through all open fds untill we
+                // find a valid tty.
+                if (p->tty == CURRENT_TTY){
                     int target_tty = -1;
                     for (int i = 0; i < NOFILE; i++) {
                         struct file *f = p->ofile[i];
@@ -255,7 +255,7 @@ int do_unlink(char * path){
     }
 
     memset(&de, 0, sizeof(de));
-    if ((errno = writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de)) < 0)
+    if ((errno = writei(dp, (char*)&de, off, sizeof(de))) < 0)
         goto bad;
 
     ip->nlink--;

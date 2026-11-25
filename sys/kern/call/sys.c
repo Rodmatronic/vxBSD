@@ -428,7 +428,7 @@ int sys_fstat(int fd, struct stat * statbuf){
 		return -EBADF;
 
 	// Use memset to ensure padding is zeroed
-	memset(statbuf, 0, sizeof(statbuf));
+	memset(statbuf, 0, sizeof(&statbuf));
 	stati(file->ip, statbuf);
 
 	if (copyout(myproc()->pgdir, (uint32_t)statbuf, statbuf, sizeof(statbuf)) < 0)
@@ -559,7 +559,7 @@ int sys_rmdir(char * path){
 		errno = -EIO;
 		goto bad;
 	}
-	if ((errno = writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de)) < 0)
+	if ((errno = writei(dp, (char*)&de, off, sizeof(de))) < 0)
 		goto bad; // panic("rmdir: writei");
 	dp->nlink--;
 	iupdate(dp);
@@ -779,15 +779,6 @@ int sys_fcntl(int fd, int cmd, int arg){
 				}
 			}
 			return -EMFILE;
-
-		case F_GETFL:
-			return file->flags;
-		case F_SETFL:
-			//if (arg & ~O_APPEND)
-			//	return -EPERM;
-			file->flags &= ~(O_APPEND |O_NONBLOCK);
-			file->flags |= arg & (O_APPEND |O_NONBLOCK);
-			return 0;
 		case F_GETFD:
 			if (curproc->close_on_exec & (1 << fd))
 				return FD_CLOEXEC;
@@ -799,6 +790,14 @@ int sys_fcntl(int fd, int cmd, int arg){
 				curproc->close_on_exec &= ~(1<<fd);
 			return 0;
 			/* socket stuff */
+		case F_GETFL:
+			return file->flags;
+		case F_SETFL:
+			//if (arg & ~O_APPEND)
+			//	return -EPERM;
+			file->flags &= ~(O_APPEND |O_NONBLOCK);
+			file->flags |= arg & (O_APPEND |O_NONBLOCK);
+			return 0;
 			// i hate fcntl so much
 		case F_SETOWN:
 			sigio_rec = arg;

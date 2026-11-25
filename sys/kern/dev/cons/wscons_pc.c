@@ -49,7 +49,7 @@ int wscons_pc_write(struct tty *tty, int c){
 	case 0x07:	// ^G BEL
 		break;
 	default:
-		if ((c == 0x00))
+		if (c == 0x00)
 			break;
 		if ((c & 0xff) < 0x20){	// special characters
 			vesa_putc(tty->wscons.x, tty->wscons.y, '^', tty->wscons.fg, tty->wscons.bg);
