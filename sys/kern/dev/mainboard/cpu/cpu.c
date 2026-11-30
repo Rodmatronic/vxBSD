@@ -1,6 +1,5 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
-#include <kernel/traps.h>
 #include <kernel/var.h>
 
 int cpu_probe(int minor){
@@ -11,14 +10,19 @@ int cpu_probe(int minor){
 
 void cpu_attach(int minor){
 	uint32_t registers[12];
-	char brand_string[49];
+	char brand_string[49], vendor_string[13];
 
 	cpuid(0x80000000, &registers[0], &registers[1], &registers[2], &registers[3]);
 
 	if (registers[0] < 0x80000004)
 		return;   // not supported
 
-	printf(" pentium+");
+	// fetch cpu vendor name
+	cpuid(0, &registers[0], &registers[1], &registers[2], &registers[3]);
+	memmove(vendor_string+0, &registers[1], 4);
+	memmove(vendor_string+4, &registers[3], 4);
+	memmove(vendor_string+8, &registers[2], 4);
+	vendor_string[12] = '\0';
 
 	// fetch cpu brand name
 	cpuid(0x80000002, &registers[0], &registers[1], &registers[2], &registers[3]);
@@ -28,7 +32,7 @@ void cpu_attach(int minor){
 	// should already be null-terminated
 	memmove(brand_string, registers, sizeof(registers));
 	safestrcpy(vars.cpu, trim_whitespace(brand_string), sizeof(brand_string));
-	printf(" model %s", vars.cpu);
+	printf(" %s model %s", vendor_string, vars.cpu);
 
 	vars.clocksource = CLOCKSOURCE_NONE; // no cpu clocksource (yet)
 }
