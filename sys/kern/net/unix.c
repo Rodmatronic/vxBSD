@@ -51,73 +51,66 @@ int sock_connect_unix(struct socket * sock, struct sockaddr *umyaddr, int addrle
     if (sock->state != SS_UNCONNECTED)
         return -EISCONN;
 
-    switch (umyaddr->sa_family){
-        case PF_UNSPEC:
-        case AF_UNIX:
-            struct sockaddr_un *addr = (struct sockaddr_un *)umyaddr;
-            debug("%s connecting on %s\n", p->name, addr->sun_path);
+    struct sockaddr_un *addr = (struct sockaddr_un *)umyaddr;
+    debug("%s connecting on %s\n", p->name, addr->sun_path);
 
-            if ((ip = namei(addr->sun_path)) == 0)
-                return -ENOENT;
-            if ((errno = ilock(ip)))
-		        return errno;
-            if (!S_ISSOCK(ip->mode)){   // not a socket file
-                iunlock(ip);
-                return -ECONNREFUSED;
-            }
-            iunlockput(ip);
-
-            // what socket is at the filepath given by namei?
-            listener = NULL;
-            for (struct socket *s = sockets; s <= last_socket; ++s){
-                if (s->state == SS_LISTENING && strncmp(s->sun_path, addr->sun_path, DIRSIZ) == 0){
-                    listener = s;    // found it!
-                    break;
-                }
-            }
-            if (!listener)
-                return -ECONNREFUSED;
-
-            if (!(server = sock_alloc(1)))
-                return -ENFILE;
-            strncpy(server->sun_path, addr->sun_path, 64);
-
-            // with all the sockets in place, allocate pipes for IPC
-            sock->recv = pipe_alloc_raw();
-            sock->send = pipe_alloc_raw();
-            if (!sock->recv || !sock->send){
-                if (sock->recv)
-                    kfree((char*)sock->recv);
-                if (sock->send)
-                    kfree((char*)sock->send);
-                server->state = SS_FREE;
-                return -ENOMEM;
-            }
-
-            // pipe wiring
-            server->recv = sock->send;
-            server->send = sock->recv;
-
-            // peer wiring
-            sock->peer = server;
-            server->peer = sock;
-
-            sock->state = SS_CONNECTED;
-            server->state = SS_CONNECTED;
-
-            // set up server/listener queue (accept)
-            acquire(&listener->lock);
-            server->next = listener->accept_queue;
-            listener->accept_queue = server;
-            wakeup(&listener->accept_queue);
-            release(&listener->lock);
-
-            debug("connected %s to %s! yay\n", myproc()->name, addr->sun_path);
-            return 0;
-        default:
-            debug("sock_connect: I don't know family name %d\n", umyaddr->sa_family);
-            return -EAFNOSUPPORT;
+    if ((ip = namei(addr->sun_path)) == 0)
+        return -ENOENT;
+    if ((errno = ilock(ip)))
+        return errno;
+    if (!S_ISSOCK(ip->mode)){   // not a socket file
+        iunlock(ip);
+        return -ECONNREFUSED;
     }
+    iunlockput(ip);
+
+    // what socket is at the filepath given by namei?
+    listener = NULL;
+    for (struct socket *s = sockets; s <= last_socket; ++s){
+        if (s->state == SS_LISTENING && strncmp(s->sun_path, addr->sun_path, DIRSIZ) == 0){
+            listener = s;    // found it!
+            break;
+        }
+    }
+    if (!listener)
+        return -ECONNREFUSED;
+
+    if (!(server = sock_alloc(1)))
+        return -ENFILE;
+    strncpy(server->sun_path, addr->sun_path, 64);
+
+    // with all the sockets in place, allocate pipes for IPC
+    sock->recv = pipe_alloc_raw();
+    sock->send = pipe_alloc_raw();
+    if (!sock->recv || !sock->send){
+        if (sock->recv)
+            kfree((char*)sock->recv);
+        if (sock->send)
+            kfree((char*)sock->send);
+        server->state = SS_FREE;
+        return -ENOMEM;
+    }
+
+    // pipe wiring
+    server->recv = sock->send;
+    server->send = sock->recv;
+
+    // peer wiring
+    sock->peer = server;
+    server->peer = sock;
+
+    sock->state = SS_CONNECTED;
+    server->state = SS_CONNECTED;
+
+    // set up server/listener queue (accept)
+    acquire(&listener->lock);
+    server->next = listener->accept_queue;
+    listener->accept_queue = server;
+    wakeup(&listener->accept_queue);
+    release(&listener->lock);
+
+    debug("connected %s to %s! yay\n", myproc()->name, addr->sun_path);
+    return 0;
 }
 
 int sock_accept_unix(struct socket * server, struct sockaddr *umyaddr, int addrlen, int flags){
