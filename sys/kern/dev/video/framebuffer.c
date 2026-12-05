@@ -26,7 +26,7 @@ void screen_init(void){
     vars.real_fb_addr = (unsigned int)tag->common.framebuffer_addr;
     debug("fb: %x\n", vars.real_fb_addr);
     fb = (void *)(unsigned int)fb_common.framebuffer_addr;
-    vesa_clear_screen(vars.printf_bg);
+    framebuffer_clear(vars.printf_bg);
     vars.framebuffer = true;
 }
 
@@ -83,7 +83,7 @@ void put_pixel(uint32_t x, uint32_t y, uint32_t color){
     *pixel = color;
 }
 
-void vesa_clear_screen(uint32_t bg){
+void framebuffer_clear(uint32_t bg){
     memset(fb, bg, fb_common.framebuffer_height * fb_common.framebuffer_pitch);
 }
 

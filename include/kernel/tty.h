@@ -16,6 +16,7 @@
 #define WSCONS_OFFSET 9
 #define SYSTEM_CONSOLE_TTY NTTYS-WSCONS_OFFSET
 #define CURRENT_TTY NTTYS // last entry
+#define WSCONS_INT_COUNT 3
 
 struct winsize {
 	unsigned short ws_row;
@@ -30,6 +31,8 @@ struct tty_wscons {
 	int x, y;	// position
 	int cursor_x, cursor_y;
 	int fg, bg;	// colour
+	char escape_begin, escape_argument, escape_arg_int[WSCONS_INT_COUNT];
+	int escape_int_index;
 };
 
 // structure for fake and real ttys

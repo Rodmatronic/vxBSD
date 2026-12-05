@@ -456,7 +456,6 @@ void forkret(void){
 void sleep(void *chan, struct spinlock *lk){
 	struct proc *p = myproc();
 	
-	//debug("%s[%d]: is sleeping\n", p->name, p->pid);
 	if (p == 0)
 		panic("sleep");
 

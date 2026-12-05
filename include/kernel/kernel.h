@@ -106,6 +106,7 @@ void		itrunc(struct inode *ip);
 
 // func.c
 void        arch_to_name(int, char *);
+int concat(int a, int b);
 void cpuid(uint32_t code, uint32_t * a, uint32_t * b, uint32_t * c, uint32_t * d);
 int         oct2bin(unsigned char *str, int size);
 uint64_t rdtsc(void);
@@ -303,7 +304,7 @@ int         ustar_read_super(int dev, struct superblock *sb);
 void        put_pixel(uint32_t x, uint32_t y, uint32_t color);
 multiboot_uint32_t get_pixel(uint32_t x, uint32_t y);
 void        screen_init(void);
-void        vesa_clear_screen(uint32_t bg);
+void        framebuffer_clear(uint32_t bg);
 void        vesa_scroll_up(uint16_t lines);
 extern void vesa_cursor(struct tty * tty);
 void        vesa_putc(uint16_t x, uint16_t y, unsigned char c, uint32_t fg, uint32_t bg);

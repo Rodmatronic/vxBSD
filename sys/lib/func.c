@@ -129,3 +129,10 @@ void
 microdelay(int us)
 {
 }
+
+int concat(int a, int b){
+	int pow = 10;
+    while (b >= pow)
+        pow *= 10;
+    return a * pow + b;
+}

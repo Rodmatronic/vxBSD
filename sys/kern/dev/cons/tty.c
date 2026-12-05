@@ -282,6 +282,11 @@ void tty_sane_defaults(struct tty * tty, int num){
 	tty->wscons.cursor_y = 0;
 	tty->wscons.fg = vars.printf_fg;
 	tty->wscons.bg = vars.printf_bg;
+	tty->wscons.escape_begin = 0;
+	tty->wscons.escape_argument = 0;
+	for (int i = 0; i < WSCONS_INT_COUNT; i++)
+		tty->wscons.escape_arg_int[i] = -1;
+	tty->wscons.escape_int_index = 0;
 	tty->termios = default_termios;
 	tty->write = tty_dummy_write;
 	tty->intr = tty_dummy_intr;
