@@ -16,7 +16,7 @@ void panic(char *fmt, ...){
 	va_end(ap);
 
 	while (vars.panicked){
-#ifdef ARCH_I386
+#if ARCH == ARCH_X86
 		asm("cli\n"
 			"hlt");
 #endif

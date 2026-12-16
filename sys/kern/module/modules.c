@@ -9,7 +9,7 @@
 struct module mainboard_modules[] = {
 	{"virt", ARCH_GENERIC, fb_probe, fb_attach, "fb"},
 	{"mainboard", ARCH_GENERIC, cpu_probe, cpu_attach, "cpu"},
-	{"cpu", ARCH_I386, tsc_probe, tsc_attach, "tsc"}, /* the TSC isn't technically a device, but it is convenient to have it here */
+	{"cpu", ARCH_X86, tsc_probe, tsc_attach, "tsc"}, /* the TSC isn't technically a device, but it is convenient to have it here */
 	{0, 0, 0, 0, 0}
 };
 
@@ -22,12 +22,12 @@ struct pci_module pci_modules_vendor_based[] = {
 };
 
 struct module isa_modules[] = {
-	{"isa", ARCH_I386, pic_8259a_probe, pic_8259a_attach, "pic"},
-	{"isa", ARCH_I386, pit_i8253_probe, pit_i8253_attach, "attimer"},
-	{"isa", ARCH_I386, rtc_mc146818a_probe, rtc_mc146818a_attach, "rtc"},
-	{"isa", ARCH_I386, com_8250_probe, com_8250_attach, "com"},
-	{"isa", ARCH_I386, pckbd_i8042_probe, pckbd_i8042_attach, "pckbd"},
-	{"isa", ARCH_I386, pcmouse_i8042_probe, pcmouse_i8042_attach, "pcmouse"},
-	{"isa", ARCH_I386, pio_ide_probe, pio_ide_attach, "wd"},
+	{"isa", ARCH_X86, pic_8259a_probe, pic_8259a_attach, "pic"},
+	{"isa", ARCH_X86, pit_i8253_probe, pit_i8253_attach, "attimer"},
+	{"isa", ARCH_X86, rtc_mc146818a_probe, rtc_mc146818a_attach, "rtc"},
+	{"isa", ARCH_X86, com_8250_probe, com_8250_attach, "com"},
+	{"isa", ARCH_X86, pckbd_i8042_probe, pckbd_i8042_attach, "pckbd"},
+	{"isa", ARCH_X86, pcmouse_i8042_probe, pcmouse_i8042_attach, "pcmouse"},
+	{"isa", ARCH_X86, pio_ide_probe, pio_ide_attach, "wd"},
 	{0, 0, 0, 0, 0}
 };

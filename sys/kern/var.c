@@ -7,7 +7,7 @@
 // global kernel variables
 struct kernel_vars vars = {
     .active_tty         = NTTYS-WSCONS_OFFSET,        // default tty of emulated tty 1
-    .arch               = ARCH_I386,      // target platform
+    .arch               = ARCH,      // target platform
 //  .cmdline
     .cpu                = "unk",    // cpu model
     .ctrlaltdel         = 1,        // this indicates wether you can reboot with ctrl-alt-del:

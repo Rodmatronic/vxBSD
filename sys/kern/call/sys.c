@@ -1157,8 +1157,7 @@ int sys_setdomainname(char * domainname, size_t len){
 
 int sys_uname(struct utsname *u){
 	char machine[UTSNAME_SIZE];
-
-	arch_to_name(vars.arch, machine);
+	strncpy(machine, arch_names[vars.arch], strlen(arch_names[vars.arch]));
 	safestrcpy(u->sysname, KERN_OSTYPE, sizeof(u->sysname));
 	safestrcpy(u->nodename, vars.nodename, sizeof(u->nodename));
 	safestrcpy(u->release, KERN_OSRELEASE, sizeof(u->release));
@@ -1744,7 +1743,7 @@ int sys_clock_settime32(int clkid, struct timespec64 * utp){
 	if (clkid != CLOCK_REALTIME)
 		return -EPERM;
 
-	system_time = utp->tv_sec - (rdtsc() - vars.raw_clock_offset) / vars.raw_clock_freq_hz;
+	system_time = utp->tv_sec - (vars.raw_clock_freq_hz - vars.raw_clock_offset) / vars.raw_clock_freq_hz;
 	return 0;
 }
 
@@ -1755,7 +1754,7 @@ int sys_clock_settime64(int clkid, struct timespec64 * utp){
 int sys_clock_gettime(int clkid, struct timespec64 *utp){
 	int64_t tsc_delta, ns, tsc_now;
 
-	tsc_now = rdtsc();
+	tsc_now = vars.read_ticks();
 	tsc_delta = tsc_now - vars.raw_clock_offset;
 
 	int64_t seconds = tsc_delta / vars.raw_clock_freq_hz;

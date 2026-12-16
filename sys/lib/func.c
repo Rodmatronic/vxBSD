@@ -11,23 +11,18 @@
 #include <driver/screen.h>
 
 uint64_t clock_now_ns(void){
-	#ifdef ARCH_I386
+#if ARCH == ARCH_X86
         if (vars.clocksource == CLOCKSOURCE_TSC)
-                return (rdtsc() / (vars.raw_clock_freq_hz / 1000000ULL)) * 1000ULL;
+                return (vars.read_ticks() / (vars.raw_clock_freq_hz / 1000000ULL)) * 1000ULL;
         else
-	#endif
-                return -ENOSYS; // no clocksource?
+#endif
+        return -ENOSYS; // no clocksource?
 }
 
-#ifdef ARCH_I386
+#if ARCH == ARCH_X86
 // requires at least a pentium
 void cpuid(uint32_t code, uint32_t * a, uint32_t * b, uint32_t * c, uint32_t * d){
     asm volatile("cpuid" : "=a"(*a), "=b"(*b), "=c"(*c), "=d"(*d) : "a"(code));
-}
-uint64_t rdtsc(void){
-    uint64_t ret;
-    asm volatile ( "rdtsc" : "=A"(ret));
-    return ret;
 }
 #endif
 
@@ -59,19 +54,16 @@ int oct2bin(unsigned char *str, int size) {
     return n;
 }
 
-void arch_to_name(int arch, char * string){
-    switch (arch){
-        case ARCH_I386:
-            strncpy(string, "i386", UTSNAME_SIZE);
-            break;
-        case ARCH_RISCV:
-            strncpy(string, "riscv", UTSNAME_SIZE);
-            break;
-        default:
-            strncpy(string, "(unknown)", UTSNAME_SIZE);
-            break;
-    }
-}
+char * arch_names[] = {
+    "GENERIC",
+    "x86",
+    "riscv",
+    "arm",
+    "powerpc",
+    "vaxen",
+    "m68k",
+    NULL
+};
 
 int readable(struct inode *ip){
     struct proc *p = myproc();

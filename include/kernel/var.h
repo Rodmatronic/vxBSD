@@ -6,9 +6,18 @@
 #include <kernel/utsname.h>
 #include <kernel/tty.h>
 
-#define ARCH_GENERIC -1
-#define ARCH_I386 8086
-#define ARCH_RISCV -1
+#define ARCH_GENERIC 0
+#define ARCH_X86 1
+#define ARCH_RISCV 2
+#define ARCH_ARM 3
+#define ARCH_PPC 4
+#define ARCH_VAX 5
+#define ARCH_M68K 6
+
+// ARCH is set within makefile. Default is  X86
+#ifndef ARCH
+#define ARCH ARCH_X86
+#endif
 
 #define CONFIG_STRING_LEN 128
 #define CLOCKSOURCE_NONE 0
@@ -38,6 +47,7 @@ struct kernel_vars {
     uint64_t raw_clock_freq_hz;
     uint64_t raw_clock_offset;
     uint64_t raw_clock_realtime;
+    uint64_t (*read_ticks)(void);
     uint64_t real_fb_addr;
     uint64_t real_mem;
     int rootdev;

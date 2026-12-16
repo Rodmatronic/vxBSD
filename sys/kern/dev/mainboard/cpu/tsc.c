@@ -10,6 +10,7 @@
 #include <kernel/var.h>
 
 int tsc_probe(int minor){
+#if ARCH==ARCH_X86
 	uint32_t registers[3];
         if (minor != 0)
                 return PROBE_FAILED;
@@ -18,8 +19,16 @@ int tsc_probe(int minor){
                 return PROBE_FAILED;   // not supported (older than pentium)
 
         return PROBE_OK;
+#else
+        return PROBE_FAILED;
+#endif
 }
 
+uint64_t rdtsc(void){
+    uint64_t ret;
+    asm volatile ( "rdtsc" : "=A"(ret));
+    return ret;
+}
 
 // calibrate the TSC using the stable clocksource provided by the PIT
 // assumes existence of the PIT
@@ -31,20 +40,20 @@ void tsc_attach(int minor){
 calibrate:
         uint64_t tsc_start = 0, tsc_end = 0;
 
+        vars.read_ticks = rdtsc;
+
         // PIT setup
         outb(0x61, (inb(0x61) & ~0x02) | 0x01); // disable pc-speaker gate
         outb(0x43, 0xB0); // issue command PIT (one-shot 16-bit binary)
         outb(0x42, 0x9B); // low byte to 1st r/w port 
         outb(0x42, 0x2E); // high byte to 2nd r/w port
 
-        tsc_start = rdtsc();
+        tsc_start = vars.read_ticks();
 
         // Wait for PIT to count down
         while(!(inb(0x61) & 0x20));
-        tsc_end = rdtsc();
+        tsc_end = vars.read_ticks();
         vars.raw_clock_freq_hz = (tsc_end - tsc_start) * 100;
-
-        vars.raw_clock_offset = rdtsc();
 
         if (vars.raw_clock_freq_hz == 0) // happened to calibrate at a bad time so try again.
                 goto calibrate; // sorry for interrupting you tsc

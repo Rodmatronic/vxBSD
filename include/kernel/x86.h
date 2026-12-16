@@ -1,6 +1,8 @@
 #ifndef _X86_H
 #define _X86_H
 
+#if ARCH==ARCH_X86
+
 // Routines to let C code use special x86 instructions.
 
 static inline u_char
@@ -197,5 +199,7 @@ struct trapframe {
   u_short ss;
   u_short padding6;
 };
+
+#endif
 
 #endif

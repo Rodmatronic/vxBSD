@@ -31,7 +31,6 @@ int fb_probe(int minor){
 }
 
 void fb_attach(int minor){
-    struct tty * tty = &ttys[vars.active_tty];
     fb_rgb = tag->rgb;
     fb_common = tag->common;
     vars.real_fb_addr = (unsigned int)tag->common.framebuffer_addr;
@@ -39,6 +38,7 @@ void fb_attach(int minor){
     framebuffer_clear(vars.printf_bg);
     vars.framebuffer = true;
     printf(banner);
+    printf(" %s", arch_names[vars.arch]);
 }
 
 void vesa_cursor(struct tty * tty){ // inverted cursor guy

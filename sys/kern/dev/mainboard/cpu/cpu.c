@@ -9,9 +9,9 @@ int cpu_probe(int minor){
 	return PROBE_OK;
 }
 
-#ifdef ARCH_I386
-
 void cpu_attach(int minor){
+#if ARCH == ARCH_X86
+
 	uint32_t registers[12];
 	char brand_string[49], vendor_string[13];
 
@@ -40,6 +40,6 @@ void cpu_attach(int minor){
 	printf(" %s model %s", vendor_string, vars.cpu);
 
 	vars.clocksource = CLOCKSOURCE_NONE; // no cpu clocksource (yet)
-}
 
 #endif
+}

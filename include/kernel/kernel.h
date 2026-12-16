@@ -105,11 +105,10 @@ int		writei(struct inode*, char*, uint32_t, uint32_t);
 void		itrunc(struct inode *ip);
 
 // func.c
-void        arch_to_name(int, char *);
+extern char *arch_names[];
 int concat(int a, int b);
 void cpuid(uint32_t code, uint32_t * a, uint32_t * b, uint32_t * c, uint32_t * d);
 int         oct2bin(unsigned char *str, int size);
-uint64_t rdtsc(void);
 int         readable(struct inode *ip);
 uint16_t reverse_uint16(uint16_t x);
 int         writeable(struct inode *ip);

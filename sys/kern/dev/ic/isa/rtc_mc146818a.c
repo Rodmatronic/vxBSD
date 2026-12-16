@@ -39,11 +39,11 @@ static int month[12] = {
 };
 
 time_t epoch_mktime(void){
-	#ifdef ARCH_I386
+#if ARCH == ARCH_X86
 	if (vars.clocksource == CLOCKSOURCE_TSC)
-		return system_time + (rdtsc() - vars.raw_clock_offset) / vars.raw_clock_freq_hz;
+		return system_time + (vars.read_ticks() - vars.raw_clock_offset) / vars.raw_clock_freq_hz;
 	else
-	#endif
+#endif
 		return 0;
 }
 
