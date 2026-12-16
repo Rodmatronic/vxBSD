@@ -17,16 +17,14 @@ extern char end[]; // first address after kernel loaded from ELF file
 // doing some setup required for memory allocator to work.
 int main(uint32_t addr){
 	trap_init();
+	// ideally, i'd like to move away from multiboot2 because it sucks.
+	// Hijacking the linux loader will make this boot on many more
+	// devices.
 	multiboot_init(addr);	// find initrd & cmdline
-	set_memlimit();
+	tty_init(); // ttys may be set up, but wscons is not... (yet)
 	kinit1(end, P2V(8*1024*1024));	// phys page allocator
 	kvm_alloc();	// Kernel page table
-	cmdline_apply(); // Setup kernel config from cmdline
-	tty_init();
-	segment_init();	// Segment descriptors
-	cpu_startup();
-	autoconf(); // Autoconfigure devices
-
+	autoconf(); // Module configuration
 	buffer_init();	// Buffer cache
 	file_init();	// File table
 	sock_init();	// sockets

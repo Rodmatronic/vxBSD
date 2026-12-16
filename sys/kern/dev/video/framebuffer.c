@@ -12,22 +12,33 @@
 #include <kernel/errno.h>
 #include <driver/screen.h>
 #include <fonts/font.h>
+#include <version.h>
 
 static struct fb_rgb fb_rgb = { 0 };
 static struct multiboot_tag_framebuffer_common fb_common = { 0 };
 static void *fb;
+struct multiboot_tag_framebuffer *tag;
 
-void screen_init(void){
-    struct multiboot_tag_framebuffer *tag = modget(MULTIBOOT_TAG_TYPE_FRAMEBUFFER);
+char banner[] = KERN_VERSION;
+
+int fb_probe(int minor){
+    if (minor != 0) // simple fb driver only supports one screen
+        return PROBE_FAILED;
+    tag = modget(MULTIBOOT_TAG_TYPE_FRAMEBUFFER);
     if (!tag)
-        panic("framebuffer required!!\n");
+        return PROBE_FAILED;
+    return PROBE_OK;
+}
+
+void fb_attach(int minor){
+    struct tty * tty = &ttys[vars.active_tty];
     fb_rgb = tag->rgb;
     fb_common = tag->common;
     vars.real_fb_addr = (unsigned int)tag->common.framebuffer_addr;
-    debug("fb: %x\n", vars.real_fb_addr);
     fb = (void *)(unsigned int)fb_common.framebuffer_addr;
     framebuffer_clear(vars.printf_bg);
     vars.framebuffer = true;
+    printf(banner);
 }
 
 void vesa_cursor(struct tty * tty){ // inverted cursor guy

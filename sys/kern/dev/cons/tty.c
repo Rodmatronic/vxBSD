@@ -310,5 +310,4 @@ void tty_init(void){
 	// is this a hack? force wscons (console) to be the default
 	// screen so boot messages can work
 	tty_register(NTTYS-WSCONS_OFFSET, wscons_pc_write, pckbd_i8042_trap, B9600);
-	screen_init();
 }

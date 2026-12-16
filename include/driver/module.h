@@ -21,6 +21,9 @@ void com_8250_attach(int minor);
 int cpu_probe(int minor);
 void cpu_attach(int minor);
 
+int fb_probe(int minor);
+void fb_attach(int minor);
+
 int pio_ide_probe(int minor);
 void pio_ide_attach(int minor);
 

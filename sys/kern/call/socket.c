@@ -72,7 +72,7 @@ int sock_connect(int sockfd, struct sockaddr *umyaddr, int addrlen){
     if (file->type != FD_SOCKET)
         return -ENOTSOCK;
     sock = file->sock;
-    switch (sock->sa_family){
+    switch (umyaddr->sa_family){
         case PF_UNSPEC:
         case AF_UNIX:
             return sock_connect_unix(sock, umyaddr, addrlen);

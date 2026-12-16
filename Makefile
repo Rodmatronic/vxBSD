@@ -1,4 +1,3 @@
-drvdir=drivers
 kerndir=sys
 tooldir=tools
 kernel=xbsd
@@ -17,11 +16,11 @@ CFLAGS += -MMD -MP -fno-pic -static -fno-builtin -Oz -Wall -MD -m32 -Wa,--noexec
 CFLAGS += $(shell $(CC) -fno-stack-protector -E -x c /dev/null >/dev/null 2>&1 && echo -fno-stack-protector) -std=gnu2x
 
 ASFLAGS += -m32 -gdwarf-2 -Wa,--noexecstack -Iinclude -DASM_FILE=1
-LDFLAGS += -m elf_i386 
+LDFLAGS += -m elf_i386
 QEMUOPTS += -accel tcg -m 2G -cdrom ${iso} -boot d -drive file=./root_wd.img,index=0,media=disk,format=raw
 
-C_SRCS := $(shell find $(kerndir) $(drvdir) -name '*.c')
-S_SRCS := $(shell find $(kerndir) $(drvdir) -name '*.S')
+C_SRCS := $(shell find $(kerndir) -name '*.c')
+S_SRCS := $(shell find $(kerndir) -name '*.S')
 OBJS := $(C_SRCS:.c=.o) $(S_SRCS:.S=.o)
 OBJS += ${kerndir}/pl/vectors.o
 
@@ -32,7 +31,7 @@ OBJS := $(filter-out \
 .DEFAULT_GOAL := iso
 
 include $(wildcard ${kerndir}/*.d)
-include $(wildcard ${drvdir}/*.d)
+#include $(wildcard ${drvdir}/*.d)
 
 version.h:
 	sh ./build/newvers.sh
@@ -48,7 +47,7 @@ ${kerndir}/pl/vectors.S: ${kerndir}/pl/vectors.pl
 -include *.d
 
 clean:
-	find ${kerndir} drivers/. -type f \( -name '*.o' -o -name '*.asm' -o -name '*.sym' -o -name '*.d' \) -delete
+	find ${kerndir} -type f \( -name '*.o' -o -name '*.asm' -o -name '*.sym' -o -name '*.d' \) -delete
 	rm -rf ${kerndir}/pl/vectors.S ${kerndir}/${kernel} \
 	${tooldir}/mkfs ${iso}
 	rm -rf isotree/

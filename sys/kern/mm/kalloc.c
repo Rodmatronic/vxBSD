@@ -40,6 +40,9 @@ kinit1(void *vstart, void *vend)
 		freerange(P2V(rd_end), vend);
 	} else
 		freerange(vstart, vend);
+
+    debug("real mem = %llu (%lluM)\n", vars.real_mem, vars.real_mem / 1048576 + 2);
+    debug("avail mem = %llu (%lluM)\n", vars.avail_mem, vars.avail_mem / 1048576 + 2);
 }
 
 void

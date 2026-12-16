@@ -4,7 +4,10 @@
 #include <driver/module.h>
 #include <driver/pci.h>
 
+// parent  arch  probe  attach  name
+
 struct module mainboard_modules[] = {
+	{"virt", ARCH_GENERIC, fb_probe, fb_attach, "fb"},
 	{"mainboard", ARCH_GENERIC, cpu_probe, cpu_attach, "cpu"},
 	{"cpu", ARCH_I386, tsc_probe, tsc_attach, "tsc"}, /* the TSC isn't technically a device, but it is convenient to have it here */
 	{0, 0, 0, 0, 0}

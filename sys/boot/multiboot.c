@@ -101,4 +101,6 @@ void multiboot_init(unsigned long addr){
 	memmove(cmdline, multiboot_cmdline->string, strlen(multiboot_cmdline->string));
 	strncpy(vars.cmdline, cmdline, sizeof(cmdline));
 	vars.cmdline[sizeof(vars.cmdline) - 1] = '\0';
+	set_memlimit();
+	cmdline_apply(); // Setup kernel config from cmdline
 }

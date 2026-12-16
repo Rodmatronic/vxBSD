@@ -1,6 +1,7 @@
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/var.h>
+#include <version.h>
 
 int cpu_probe(int minor){
 	if (minor != 0) // will be changed for SMP
@@ -8,9 +9,13 @@ int cpu_probe(int minor){
 	return PROBE_OK;
 }
 
+#ifdef ARCH_I386
+
 void cpu_attach(int minor){
 	uint32_t registers[12];
 	char brand_string[49], vendor_string[13];
+
+	segment_init();	// Segment descriptors
 
 	cpuid(0x80000000, &registers[0], &registers[1], &registers[2], &registers[3]);
 
@@ -36,3 +41,5 @@ void cpu_attach(int minor){
 
 	vars.clocksource = CLOCKSOURCE_NONE; // no cpu clocksource (yet)
 }
+
+#endif

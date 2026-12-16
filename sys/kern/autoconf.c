@@ -31,7 +31,6 @@ void module_scan(struct module * modules){
 
 /* tell all modules of a class type to initialize themselves */
 void autoconf(void){
-	printf("autoconfiguring devices...\n");
 	module_scan(mainboard_modules);
 	pci_init();
 	module_scan(isa_modules);

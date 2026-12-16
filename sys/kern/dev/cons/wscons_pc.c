@@ -77,6 +77,16 @@ int wscons_pc_write(struct tty *tty, int c){
 		case('H'):
 			tty->wscons.x = tty->wscons.escape_arg_int[1] * FONT_WIDTH, tty->wscons.y = tty->wscons.escape_arg_int[0] * FONT_HEIGHT;
 			tty->wscons.cursor_x = tty->wscons.escape_arg_int[1] * FONT_WIDTH, tty->wscons.cursor_y = tty->wscons.escape_arg_int[0] * FONT_HEIGHT;
+			if (tty->wscons.x < 0)
+				tty->wscons.x = 0;
+			if (tty->wscons.x > SCREEN_WIDTH)
+				tty->wscons.x = SCREEN_WIDTH;
+			if (tty->wscons.y < 0)
+				tty->wscons.y = 0;
+			if (tty->wscons.y > SCREEN_HEIGHT)
+				tty->wscons.y = SCREEN_HEIGHT;
+			tty->wscons.cursor_x = tty->wscons.x;
+			tty->wscons.cursor_y = tty->wscons.y;
 			goto done;
 		case('J'):
 			switch(tty->wscons.escape_arg_int[0]){
