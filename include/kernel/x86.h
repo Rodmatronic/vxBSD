@@ -1,6 +1,8 @@
 #ifndef _X86_H
 #define _X86_H
 
+#include <kernel/var.h>
+
 #if ARCH==ARCH_X86
 
 // Routines to let C code use special x86 instructions.

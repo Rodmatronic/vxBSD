@@ -40,7 +40,7 @@ void tsc_attach(int minor){
 calibrate:
         uint64_t tsc_start = 0, tsc_end = 0;
 
-        vars.read_ticks = rdtsc;
+        vars.read_ticks_func = rdtsc;
 
         // PIT setup
         outb(0x61, (inb(0x61) & ~0x02) | 0x01); // disable pc-speaker gate
@@ -48,11 +48,11 @@ calibrate:
         outb(0x42, 0x9B); // low byte to 1st r/w port 
         outb(0x42, 0x2E); // high byte to 2nd r/w port
 
-        tsc_start = vars.read_ticks();
+        tsc_start = vars.read_ticks_func();
 
         // Wait for PIT to count down
         while(!(inb(0x61) & 0x20));
-        tsc_end = vars.read_ticks();
+        tsc_end = vars.read_ticks_func();
         vars.raw_clock_freq_hz = (tsc_end - tsc_start) * 100;
 
         if (vars.raw_clock_freq_hz == 0) // happened to calibrate at a bad time so try again.

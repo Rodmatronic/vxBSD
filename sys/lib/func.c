@@ -13,7 +13,7 @@
 uint64_t clock_now_ns(void){
 #if ARCH == ARCH_X86
         if (vars.clocksource == CLOCKSOURCE_TSC)
-                return (vars.read_ticks() / (vars.raw_clock_freq_hz / 1000000ULL)) * 1000ULL;
+                return (vars.read_ticks_func() / (vars.raw_clock_freq_hz / 1000000ULL)) * 1000ULL;
         else
 #endif
         return -ENOSYS; // no clocksource?

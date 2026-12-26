@@ -7,7 +7,9 @@
 void panic(char *fmt, ...){
 	va_list ap;
 
+#if ARCH == ARCH_X86
 	cli();
+#endif
 	vars.panicked = true;
 	printf("panic: ");
 
@@ -15,12 +17,6 @@ void panic(char *fmt, ...){
 	kprintf(fmt, ap);
 	va_end(ap);
 
-	while (vars.panicked){
-#if ARCH == ARCH_X86
-		asm("cli\n"
-			"hlt");
-#endif
-	}
 	for(;;);
 }
 

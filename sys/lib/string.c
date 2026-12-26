@@ -201,6 +201,8 @@ size_t strcspn(const char *s, const char *c){
 	return s-a;
 }
 
+/*
+	memset can be optimized for x86 cpus like here:
 void* memset(void *dst, int c, unsigned int n){
 	if ((int)dst%4 == 0 && n%4 == 0){
 		c &= 0xFF;
@@ -208,6 +210,16 @@ void* memset(void *dst, int c, unsigned int n){
 	} else
 		stosb(dst, c, n);
 	return dst;
+}
+	but for readability I am leaving it generic.
+*/
+
+void *memset(void *s, int c, uint32_t count){
+	char *xs = s;
+
+	while (count--)
+		*xs++ = c;
+	return s;
 }
 
 int memcmp(const void *v1, const void *v2, unsigned int n){
@@ -236,17 +248,16 @@ void* memmove(void *dst, const void *src, unsigned int n){
 		while (n-- > 0)
 			*--d = *--s;
 	} else {
-		if (vars.arch == ARCH_I386){
+#if ARCH == ARCH_X86
 			__asm__ volatile (
 				"rep movsb"
 				: "+D"(d), "+S"(s), "+c"(n)
 				:
 				: "memory"
 			);
-		} else {
+#endif
 			while (n-- > 0)
 				*d++ = *s++;
-		}
 	}
 
 	return dst;

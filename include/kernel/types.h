@@ -1,9 +1,9 @@
 #ifndef _TYPES_H
 #define _TYPES_H
 
+#include <stdbool.h>
+
 #define _Int64 long long
-#define true 1
-#define false 0
 #define NULL ((void *)0)
 #define	UINTPTR_MAX		0xffffffffUL
 
@@ -40,9 +40,9 @@ typedef _Int64 off_t;
 typedef unsigned int __u16;
 typedef unsigned long __u32;
 typedef unsigned long int nfds_t;
-#if ARCH==ARCH_X86
-    typedef unsigned char bool;
-#endif
+// #if ARCH==ARCH_X86
+//     typedef unsigned char bool;
+// #endif
 typedef void * caddr_t;
 
 #endif

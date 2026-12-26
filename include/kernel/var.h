@@ -4,7 +4,7 @@
 #include <kernel/types.h>
 #include <kernel/multiboot.h>
 #include <kernel/utsname.h>
-#include <kernel/tty.h>
+//#include <kernel/tty.h>
 
 #define ARCH_GENERIC 0
 #define ARCH_X86 1
@@ -47,7 +47,7 @@ struct kernel_vars {
     uint64_t raw_clock_freq_hz;
     uint64_t raw_clock_offset;
     uint64_t raw_clock_realtime;
-    uint64_t (*read_ticks)(void);
+    uint64_t (*read_ticks_func)(void);
     uint64_t real_fb_addr;
     uint64_t real_mem;
     int rootdev;
