@@ -1,3 +1,7 @@
+/*
+ * inter-process pipe I/O,
+ */
+
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/proc.h>

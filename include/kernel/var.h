@@ -4,7 +4,6 @@
 #include <kernel/types.h>
 #include <kernel/multiboot.h>
 #include <kernel/utsname.h>
-//#include <kernel/tty.h>
 
 #define ARCH_GENERIC 0
 #define ARCH_X86 1

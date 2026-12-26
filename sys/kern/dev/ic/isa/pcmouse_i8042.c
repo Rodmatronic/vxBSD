@@ -1,4 +1,11 @@
-// Intel 8042 PS/2 (mouse) controller
+/*
+ * Intel 8042 PS/2 (mouse) controller
+ *
+ * TODO: SIGIO administering is not
+ * quite right. causes kerfuffles in
+ * X leading to laggy or non-
+ * functional mouse input..
+ */ 
 
 #include <kernel/types.h>
 #include <kernel/kernel.h>

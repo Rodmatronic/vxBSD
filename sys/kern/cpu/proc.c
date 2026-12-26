@@ -1,5 +1,13 @@
 /*
- * Processes
+ * process structure table & related calls.
+ * the main idea for processes on x86 cpus
+ * is the context switch. when a userspace
+ * process must go to kernel mode for any
+ * variety of reasons, we store the current
+ * processor state onto the stack, then pop
+ * it back once we are done to resume exec-
+ * ution. the main kernel loop is the
+ * scheduler.
  */
 
 #include <kernel/types.h>
@@ -124,7 +132,10 @@ found:
 	return p;
 }
 
-// Set up first user process.
+/*
+ * begin descent into userspace with the first user
+ * process (swapper). 
+ */
 void user_init(void){
 	struct proc *p;
 
@@ -376,7 +387,8 @@ int waitpid(int pid, int *status, int options){
 //	- choose a process to run
 //	- swtch to start running that process
 //	- eventually that process transfers control
-//			via swtch back to the scheduler.
+//	via swtch back to the scheduler.
+// TODO: wildly inefficient
 void scheduler(void){
 	struct proc *p;
 	struct cpu *c = mycpu();

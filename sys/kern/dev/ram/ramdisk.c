@@ -1,4 +1,6 @@
-// RAMDISK I/O, just the multiboot2 USTAR remdisk for now
+/*
+ * ramdisk I/O. relies on mulltiboot2
+ */
 
 #include <kernel/types.h>
 #include <kernel/kernel.h>

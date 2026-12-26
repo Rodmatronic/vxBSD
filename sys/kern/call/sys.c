@@ -1,5 +1,7 @@
 /*
- * sys.c - i386 system calls. System calls are in the order defined in syscall.h.
+ * i386 system calls which allow userspace->
+ * kernel communication. syscalls are in the
+ * order defined in syscall.h .
  */
 
 #include <kernel/types.h>

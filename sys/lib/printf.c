@@ -1,3 +1,11 @@
+/*
+ * C printf implenentation.
+ *
+ * TODO: current debug system is
+ * jank and causes some characters
+ * to slip into either call.
+ */
+
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/tty.h>

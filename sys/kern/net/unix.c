@@ -1,3 +1,7 @@
+/*
+ * UNIX socket communications.
+ */
+
 #include <kernel/kernel.h>
 #include <kernel/fcntl.h>
 #include <kernel/file.h>

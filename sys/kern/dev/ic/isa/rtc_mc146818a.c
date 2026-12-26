@@ -1,6 +1,7 @@
 /*
- * Set up date & time
- * Portions of this file are copied from Linux 0.01.
+ * MC146818A Real-Time-Clock controller.
+ * Portions of this file are copied from
+ * Linux 0.01 (fixed Y2K related bugs).
  */
 
 #include <kernel/types.h>

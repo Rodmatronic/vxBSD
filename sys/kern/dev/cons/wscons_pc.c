@@ -1,4 +1,7 @@
-// graphical workstation tty
+/*
+ * wscons, virtual framebuffer ttys located at
+ * the end of the tty index. required early on
+ */
 
 #include <kernel/types.h>
 #include <kernel/kernel.h>
@@ -6,9 +9,7 @@
 #include <kernel/tty.h>
 #include <driver/screen.h>
 
-int ascii_to_num(char c){
-	return c - 0x30;
-}
+#define ASCII_TO_NUM(c) (c-0x30)
 
 int wscons_pc_write(struct tty *tty, int c){
 	static int CHAR_ABOVE_BOTTOM = SCREEN_HEIGHT - FONT_HEIGHT;
@@ -18,7 +19,7 @@ int wscons_pc_write(struct tty *tty, int c){
 	if (tty->wscons.escape_argument > 0){ // arg for escape code
 		debug("got argument %c %d\n", c, c);
 		if (c >= 0x30 && c <= 0x39){ //numberino
-			int integer = ascii_to_num(c);
+			int integer = ASCII_TO_NUM(c);
 			if (tty->wscons.escape_arg_int[tty->wscons.escape_int_index] == -1){
 				tty->wscons.escape_arg_int[tty->wscons.escape_int_index] = integer;
 			} else {

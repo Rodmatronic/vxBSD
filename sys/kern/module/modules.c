@@ -1,3 +1,8 @@
+/*
+ * module definitions to be probed by
+ * audoconf.
+ */
+
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/var.h>

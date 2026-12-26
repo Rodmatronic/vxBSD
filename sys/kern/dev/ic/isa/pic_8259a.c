@@ -1,4 +1,6 @@
-// Intel 8259A programmable interrupt controllers.
+/*
+ * Intel 8259A programmable interrupt controllers.
+ */
 
 #include <kernel/types.h>
 #include <kernel/x86.h>

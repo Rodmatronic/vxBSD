@@ -1,4 +1,8 @@
-// Intel 8042 PS/2 (keyboard) controller
+/* 
+ * Intel 8042 PS/2 (keyboard) controller
+ *
+ * TODO: getchar is mucked up
+ */
 
 #include <kernel/types.h>
 #include <kernel/x86.h>

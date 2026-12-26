@@ -1,5 +1,10 @@
 /*
  * Virtual memory
+ *
+ * TODO: UEFI GOP framebuffer
+ * exceeds the memory map and
+ * causes a fault due to it
+ * being too large (long long)
  */
 
 #include <kernel/types.h>

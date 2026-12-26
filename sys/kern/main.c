@@ -14,14 +14,13 @@ extern char end[]; // first address after kernel loaded from ELF file
 
 // Bootstrap processor starts running C code here.
 // Allocate a real stack and switch to it, first
-// doing some setup required for memory allocator to work.
+// doing some setup required for memory allocator
+// to work. Each function here has a definition in
+// its respective file.
 int main(uint32_t addr){
 	trap_init();
-	// ideally, i'd like to move away from multiboot2 because it sucks.
-	// Hijacking the linux loader will make this boot on many more
-	// devices.
-	multiboot_init(addr);	// find initrd & cmdline
-	tty_init(); // ttys may be set up, but wscons is not... (yet)
+	multiboot_init(addr); // Configure from GRUB2
+	tty_init(); // TTY table
 	kinit1(end, P2V(8*1024*1024));	// phys page allocator
 	kvm_alloc();	// Kernel page table
 	autoconf(); // Module configuration
@@ -29,8 +28,6 @@ int main(uint32_t addr){
 	file_init();	// File table
 	sock_init();	// sockets
 	process_init();	// Process table
-
-	// TODO: ulimits should be set up here
 	kinit2(P2V(8*1024*1024), P2V((uint32_t)vars.avail_mem));
 	user_init();	// First user process
 	idt_init();	// Load idt register

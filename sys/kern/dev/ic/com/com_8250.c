@@ -1,4 +1,6 @@
-// Intel 8250/16450 serial
+/*
+ * Intel 8250/16450 serial.
+ */
 
 #include <kernel/types.h>
 #include <kernel/kernel.h>

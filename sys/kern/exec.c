@@ -1,3 +1,10 @@
+/*
+ * executing programs. for ELF binaries
+ * with MUSL libc (though works on others).
+ * 
+ * TODO: ugly ugly ugly!
+ */
+
 #include <kernel/types.h>
 #include <kernel/memlayout.h>
 #include <kernel/proc.h>
@@ -26,9 +33,8 @@ int execve(char *path, char **argv, char **envp){
 	char buf[128];
 	char *nargv[MAXARG];
 
-	if ((ip = namei(path)) == 0){
+	if ((ip = namei(path)) == 0)
 		return -ENOENT;
-	}
 
 	ilock(ip);
 
@@ -40,6 +46,7 @@ int execve(char *path, char **argv, char **envp){
 	if (readi(ip, buf, 0, sizeof(buf)) < 2)
 		return execve_die(-ENOEXEC, ip);
 
+	// SHEBANG handler
 	if (buf[0] == '#' && buf[1] == '!'){
 		char *p = buf + 2;
 		while(*p == ' ' || *p == '\t') p++;

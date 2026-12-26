@@ -1,4 +1,8 @@
-// socket FOPS
+/*
+ * socket file operations. each socket acts as
+ * an endpoint for communication, currently
+ * only supports UNIX file sockets.
+ */
 
 #include <kernel/types.h>
 #include <kernel/kernel.h>
@@ -230,6 +234,9 @@ void sock_release(struct socket * sock){
     }
 }
 
+/*
+ * initialize default state for all sockets
+ */
 void sock_init(void){
     struct socket * sock;
 

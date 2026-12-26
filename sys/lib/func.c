@@ -1,3 +1,7 @@
+/*
+ * nonspecific kernel functions
+ */
+
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/var.h>

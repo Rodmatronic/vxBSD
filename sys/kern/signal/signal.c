@@ -1,5 +1,5 @@
 /*
- * signal.c - signal handling code.
+ * signal handling code for userspace processes
  */
 
 #include <kernel/types.h>
@@ -27,13 +27,8 @@ void dosignal(void){
 		p->sigpending &= ~(1 << signo);
 		handler = p->sighandlers[signo];
 
-		if (signo == SIGQUIT){
-			debug("handler %s:%x for SIGQUIT\n", p->name, p->sighandlers[signo]);
-		}
-
-		if (signo == SIGTTOU){
+		if (signo == SIGTTOU)
 			p->pgrp = 0;
-		}
 
 		if (signo == SIGKILL || handler == (uint32_t)SIG_DFL){
 			p->termsig = signo;

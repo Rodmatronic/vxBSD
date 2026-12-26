@@ -1,5 +1,11 @@
 /*
- * TTY devices
+ * TTY devices. "regular" serial ttys are 0-64,
+ * virtual workstation consoles (wscons) are
+ * allocated at the end of this range, plus our
+ * currently occupied terminal at the highest
+ * index. so 64-8-1 .
+ * 
+ * TODO: modularity? 
  */
 
 #include <kernel/types.h>
@@ -293,7 +299,10 @@ void tty_sane_defaults(struct tty * tty, int num){
 }
 
 /*
- * initialize the index of ttys (see tty.h)
+ * initialize the index of ttys defined in kernel/tty.h
+ * this assumes a working wscons at some point in the
+ * future (reliant on framebuffer). without one we will
+ * perish.
  */
 void tty_init(void){
 	extern int wscons_pc_write(struct tty *tty, int c);
@@ -307,7 +316,7 @@ void tty_init(void){
 	for (int n = 1; n <= 8; n++)	// special wscons need special numbering
         tty_sane_defaults(&ttys[(NTTYS-WSCONS_OFFSET)+n], n);
 
-	// is this a hack? force wscons (console) to be the default
+	// HACK?: force wscons (console) to be the default
 	// screen so boot messages can work
 	tty_register(NTTYS-WSCONS_OFFSET, wscons_pc_write, pckbd_i8042_trap, B9600);
 }

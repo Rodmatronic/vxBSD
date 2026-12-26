@@ -6,7 +6,12 @@
 #include <kernel/fcntl.h>
 
 /*
- * first user process
+ * first user process. responsible
+ * for mounting root, making standard
+ * I/O and executing init. swapper is
+ * special because it exists in the
+ * kernel and can execute kernel calls
+ * while still being in user-space.
  */
 void swapper(void){
         extern int sys_chmod(char * path, mode_t mode);

@@ -45,6 +45,7 @@ kinit1(void *vstart, void *vend)
     debug("avail mem = %llu (%lluM)\n", vars.avail_mem, vars.avail_mem / 1048576 + 2);
 }
 
+// after kinit1! see kinit1
 void
 kinit2(void *vstart, void *vend)
 {

@@ -1,3 +1,9 @@
+/*
+ * VFS filesystem layer.
+ *
+ * TODO: mounts are not finished.
+ */
+
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/proc.h>

@@ -1,4 +1,11 @@
-// all FOPS for the XV6FS filesystem
+/*
+ * all FOPS for the minix vII filesystem.
+ *
+ * TODO: relatively stable, though has
+ * some very strange issues that need be
+ * resolved. namely files being replaced
+ * when unlinked and sockets are involved.
+ */
 
 #include <kernel/types.h>
 #include <kernel/kernel.h>

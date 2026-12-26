@@ -10,6 +10,8 @@ int cpu_probe(int minor){
 }
 
 void cpu_attach(int minor){
+	// TODO: are all the cpu name shenanigans
+	// really worth it? clean up or remove.
 #if ARCH == ARCH_X86
 
 	uint32_t registers[12];

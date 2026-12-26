@@ -1,6 +1,5 @@
 # The xv6 kernel starts executing in this file. This file is linked with
 # the kernel C code, so it can refer to kernel symbols such as main().
-# The boot block (bootasm.S and bootmain.c) jumps to entry below.
 
 # Multiboot header, for multiboot boot loaders like GNU Grub.
 # http://www.gnu.org/software/grub/manual/multiboot/multiboot.html
@@ -14,7 +13,7 @@
 # 	set root='(hd0,msdos1)'
 # 	set kernel='/boot/kernel'
 # 	echo "Loading ${kernel}..."
-# 	multiboot ${kernel} ${kernel}
+# 	multiboot2 ${kernel} ${kernel}
 # 	boot
 # }
 
@@ -25,7 +24,12 @@
 #include <kernel/multiboot.h>
 #include <driver/screen.h>
 
-# Multiboot header. Data to direct multiboot loader.
+# Multiboot2 header. Data to direct multiboot loader.
+# the multiboot2 header is currently mandatory for x86 machines. The header in order:
+# MAGIC
+# INFO REQUEST (We request for MMAP and framebuffer, both mandatory)
+# FRAMEBUFFER (We specify what resolution and depth we want our given framebuffer to
+# be)
 .p2align 2
 .text
 .globl multiboot_header
@@ -60,6 +64,9 @@ multiboot_header_end:
 _start = entry
 
 # Entering xv6 on boot processor, with paging off.
+# %edi currently contains the MBI (Multiboot2
+# Information Structure) pointer, so we pass that
+# off to the kernel.
 .globl entry
 entry:
 	# Turn on page size extension for 4Mbyte pages
@@ -70,6 +77,10 @@ entry:
 	movl	$(V2P_WO(entrypgdir)), %eax
 	movl	%eax, %cr3
 
+	# TODO: ramdisks should be overhauled. This method is frankly janky and fragile. Ramdisks
+	# above ~4mb fall face-first and die, this necessitates a rewriting of the simply (but for
+	# our case too primitive) xv6 memory map.
+	#
 	# in order to have a ramdisk of great size the
 	# multiboot MBI must be copied locally into mbi_buf,
 	# or else paging will break.
@@ -78,6 +89,7 @@ entry:
 	movl	(%esi), %ecx		# total_size is first dword of MBI
 	rep movsb
 
+	# TODO: is this needed? we surely wouldn't boot up to here if the MBI wasn't correct.
 	# Final sanity check to see if mbi_buf is correct
 	movl	$(mbi_buf), %eax
 	testl	$7, %eax
@@ -94,7 +106,7 @@ entry:
 	pushl	$0
 	popfl
 
-	# Jump to kmain(), and switch to executing at
+	# Jump to main(), and switch to executing at
 	# high addresses. The indirect call is needed because
 	# the assembler produces a PC-relative instruction
 	# for a direct jump.

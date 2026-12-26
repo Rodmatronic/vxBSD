@@ -1,3 +1,8 @@
+/*
+ * configure parametres from cmdline to
+ * kernel vars struct.
+ */
+
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/var.h>

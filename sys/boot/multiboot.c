@@ -89,6 +89,14 @@ void find_initrd(void){
 	}
 }
 
+/*
+ * get what we can from GRUB, what we get is defined
+ * in the entry.S header . we currently get cmdline,
+ * memory map and framebuffer from the MBI (Multiboot2
+ * Information Structure). ideally, i'd like to move
+ * away from multiboot2 to the linux loader will make
+ * this boot on many more devices.
+ */
 void multiboot_init(unsigned long addr){
 	char cmdline[CONFIG_STRING_LEN];
 	mbi_addr = (unsigned int)addr;

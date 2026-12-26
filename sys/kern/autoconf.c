@@ -1,12 +1,12 @@
+/*
+ * Module Communications
+ */
+
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/traps.h>
 #include <kernel/var.h>
 #include <driver/module.h>
-
-/*
- * Module Communications
- */
 
 void register_irq(int irq, void (*trap_op)(struct trapframe *tf)){
 	pic_enable(irq);
@@ -29,7 +29,9 @@ void module_scan(struct module * modules){
 	}
 }
 
-/* tell all modules of a class type to initialize themselves */
+/*
+ * tell all modules of a class type to initialize themselves.
+ */
 void autoconf(void){
 	module_scan(mainboard_modules);
 	pci_init();

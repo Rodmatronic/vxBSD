@@ -1,5 +1,8 @@
 /*
- * Simple entropy
+ * entropy pool.
+ *
+ * TODO: overkill, not hardware independant,
+ * doing too much.
  */
 
 #include <kernel/types.h>

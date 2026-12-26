@@ -1,6 +1,7 @@
 /*
- * Granular timekeeping using the TSC
- * only available on pentiums and above
+ * Pentium+ Time Stamp Counter
+ * Granular timekeeping for
+ * compatible processors.
  */
 
 #include <kernel/types.h>

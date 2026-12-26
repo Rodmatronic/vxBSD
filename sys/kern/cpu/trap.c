@@ -52,6 +52,10 @@ const char* exceptions[] = {
 	"Reserved"				// 31
 };
 
+/*
+ * prepare the 256 IDT lookup table locations for
+ * trap/interrupt. lowest 32 are reserved (see above).
+ */
 void trap_init(void){
 	int i;
 
@@ -71,22 +75,22 @@ void interrupt_eoi(void){
 	outb(0xA0, 0x20);	// End-Of-Interrupt to slave
 }
 
+/*
+ * cpu jumps here from anywhere at anytime.
+ */
 void trap(struct trapframe *tf){
 	struct proc *p = myproc();
 
 	if (tf->trapno == T_SYSCALL){	// Syscall
+		// TODO: there is no way TWO checks for killed
+		// processes is necessary. too scared to remove
+		// (for now...)
 		if (p->killed)
 			exit(0);
 		p->tf = tf;
 		p->sigreturn = 0;
 
-		if (vars.diagnostic == true)
-			cli();
-
 		syscall();
-
-		if (vars.diagnostic == true)
-			sti();
 
 		if (p->killed)
 			exit(0);
@@ -94,7 +98,7 @@ void trap(struct trapframe *tf){
 			dosignal();
 		return;
 	} else if (tf->trapno == (T_IRQ0 + IRQ_SPURIOUS)){
-		printf("warning: spurious interrupt at 0x%x:0x%x\n", tf->cs, tf->eip);
+		printf("trap: spurious interrupt at 0x%x:0x%x\n", tf->cs, tf->eip);
 	}
 
 	// general interrupts

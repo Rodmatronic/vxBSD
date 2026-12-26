@@ -11,6 +11,11 @@
 #include <kernel/stat.h>
 #include <net/socket.h>
 
+/*
+ * wait on an event on file descriptor.
+ * TODO: surely this has to be fixed up. i'm going to
+ * write some tests later...
+ */
 int poll_check(struct file * f, struct pollfd *fds, nfds_t nfds, int i, int * ready){
     if (fds[i].events & POLLIN){
         if (f->type == FD_PIPE && f->readable){

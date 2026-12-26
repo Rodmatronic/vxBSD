@@ -1,3 +1,11 @@
+/*
+ * User code makes a system call with INT T_SYSCALL.
+ * Syscalls are defined by EAX, with the arguments
+ * being the remaining EBX, ECX, EDX, ESI, EDI, EBP.
+ * 
+ * TODO: modular syscall tables.
+ */
+
 #include <kernel/types.h>
 #include <kernel/kernel.h>
 #include <kernel/proc.h>
@@ -5,12 +13,6 @@
 #include <kernel/debug.h>
 #include <kernel/sys.h>
 #include <kernel/errno.h>
-
-/*
- * User code makes a system call with INT T_SYSCALL.
- * Syscalls are defined by EAX, with the arguments
- * being the remaining EBX, ECX, EDX, ESI, EDI, EBP.
- */
 
 // Fetch the int at addr from the current process.
 int fetchint(unsigned int addr, int *ip){
@@ -200,6 +202,9 @@ static int (*syscalls[])(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint3
 	[SYS_faccessat2]	= sys_faccessat2,
 };
 
+/*
+ * run syscall from userspace called from trap().
+ */
 void syscall(void){
 	struct proc *p;
 	int num, ret;
@@ -208,21 +213,10 @@ void syscall(void){
 	num = p->tf->eax;
 
 	if(num >= 0 && num < NELEM(syscalls) && syscalls[num]){
-		if (p->tf->eax == SYS__newselect || p->tf->eax == SYS_clock_gettime64){
-			ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
-			p->tf->eax = ret;
-			return;
-		}
-		if (num == SYS_setitimer || num == SYS_sigreturn){	// filter for X. Disable if you are debugging
-															// signals
-			ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
-			p->tf->eax = ret;
-		} else {
-			debug("%s[%d] -> %s[%d][%x]: %s(ebx=%x ecx=%x edx=%x esp=%x) ", p->parent->name, p->parent->pid, p->name, p->pid, p->tf->eip, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi);
-			ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
-			p->tf->eax = ret;
-			debug(" = %d\n", ret);
-		}
+		debug("%s[%d] -> %s[%d][%x]: %s(ebx=%x ecx=%x edx=%x esp=%x) ", p->parent->name, p->parent->pid, p->name, p->pid, p->tf->eip, syscall_list[num], p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi);
+		ret = syscalls[num](p->tf->ebx, p->tf->ecx, p->tf->edx, p->tf->esi, p->tf->edi, p->tf->ebp);     // call handler
+		p->tf->eax = ret;
+		debug(" = %d\n", ret);
 	} else {
 		debug("\n\n\033[107m\033[1;90m!!FIXME!!: unknown syscall %s, %d\033[0m\n\n\n", syscall_list[num], num);
 		p->tf->eax = -ENOSYS;

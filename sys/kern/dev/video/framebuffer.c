@@ -1,8 +1,10 @@
-// The graphical framebuffer.
-//
-// The framebuffer information is passed down from the
-// multiboot_tag_framebuffer multiboot2 tag, with the
-// framebuffer address mapped within DEVSPACE memory.
+/*
+ * The graphical framebuffer for wscons.
+ *
+ * The framebuffer information is passed down from the
+ * multiboot_tag_framebuffer multiboot2 tag, with the
+ * framebuffer address mapped within DEVSPACE memory.
+ */
 
 #include <kernel/multiboot.h>
 #include <kernel/kernel.h>

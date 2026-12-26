@@ -13,7 +13,7 @@
  * and if it doesn't work, we do some other stupid things.
  */
 
-long no_idt[2] = {0, 0};
+long no_idt[2] = {0, 0}; // shouldn't be global but gcc is dumb
 
 void cpu_reset(void){
     int i, j;
@@ -33,9 +33,9 @@ void cpu_reset(void){
         asm("   lidt    no_idt");
         asm("   movl	$0, %esp ");
     }
-    for(;;);
 }
 
+// TOOD: am i a BSD or am i Linux?
 void reboot(int arg){
     printf("sync\n");
     sync();

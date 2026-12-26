@@ -62,6 +62,9 @@ void sync(void){
 	}
 }
 
+/*
+ * initializes the linked list of buffer caches
+ */
 void buffer_init(void){
 	struct buf *b;
 

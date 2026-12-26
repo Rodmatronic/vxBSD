@@ -1,5 +1,5 @@
 /*
- * Handle MEM_MAJOR read/write
+ * MEM_MAJOR read/write fops.
  */
 
 #include <kernel/types.h>

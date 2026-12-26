@@ -40,9 +40,6 @@ typedef _Int64 off_t;
 typedef unsigned int __u16;
 typedef unsigned long __u32;
 typedef unsigned long int nfds_t;
-// #if ARCH==ARCH_X86
-//     typedef unsigned char bool;
-// #endif
 typedef void * caddr_t;
 
 #endif
