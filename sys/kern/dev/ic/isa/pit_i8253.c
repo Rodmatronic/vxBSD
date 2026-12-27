@@ -2,6 +2,8 @@
  * Intel 8253/8254/82C54 Programmable Interval Timer (PIT).
  * Only used on uniprocessorsl SMP machines use the local
  * APIC timer (not currently).
+ * 
+ * TODO: this can be replaced by the TSC and takes up space.
  */
 
 #include <kernel/types.h>

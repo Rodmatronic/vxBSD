@@ -26,6 +26,12 @@
 #define T_ALIGN         17      // aligment check
 #define T_MCHK          18      // machine check
 #define T_SIMDERR       19      // SIMD floating point error
+#define T_VIRT			20		// Virtualization exception
+#define T_CONERR		21
+// ... reserved
+#define T_HINJEC		28
+#define T_VMMCOM		29
+#define T_SECERR		30
 
 // These are arbitrarily chosen, but with care not to overlap
 // processor defined exceptions or interrupt vectors.

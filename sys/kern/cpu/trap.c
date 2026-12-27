@@ -81,19 +81,13 @@ void interrupt_eoi(void){
 void trap(struct trapframe *tf){
 	struct proc *p = myproc();
 
+	debug("trap %d\n", tf->trapno);
 	if (tf->trapno == T_SYSCALL){	// Syscall
-		// TODO: there is no way TWO checks for killed
-		// processes is necessary. too scared to remove
-		// (for now...)
 		if (p->killed)
 			exit(0);
 		p->tf = tf;
 		p->sigreturn = 0;
-
 		syscall();
-
-		if (p->killed)
-			exit(0);
 		if (!p->sigreturn)
 			dosignal();
 		return;

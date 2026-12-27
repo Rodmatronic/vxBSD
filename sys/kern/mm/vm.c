@@ -238,7 +238,7 @@ int allocuvm(pde_t *pgdir, uint32_t oldsz, uint32_t newsz){
 		mem = kalloc();
 		if (mem == 0){
 			p = find_proc(-2, 0);	// newest process
-			p->killed = 1;
+			kill(p->pid, SIGKILL);
 			printf("Out of memory. Killed process %s (%d)\n", p->name, p->pid);
 			deallocuvm(pgdir, newsz, oldsz);
 			return 0;
