@@ -33,6 +33,7 @@ void minix_bzero(int dev, int bno){
 }
 
 uint32_t minix_balloc(uint32_t dev){
+	debug("minix: allocate block on dev %d,%d\n", MAJOR(dev), MINOR(dev));
 	int b, m;//bi, m;
 	struct buf *bp;
 	struct superblock *sb;
@@ -59,6 +60,7 @@ uint32_t minix_balloc(uint32_t dev){
 }
 
 void minix_bfree(int dev, uint32_t b){
+	debug("minix: bfree block %d\n", b);
 	struct buf *bp;
 	struct superblock *sb;
 	int bi, m;
@@ -79,6 +81,7 @@ void minix_bfree(int dev, uint32_t b){
 }
 
 int minix_ilock(struct inode *ip){
+	debug("minix: locking inode %d\n", ip->inum);
 	struct buf *bp;
 	struct minix_dinode *dip;
 	struct superblock *sb;
@@ -119,6 +122,7 @@ int minix_ilock(struct inode *ip){
 }
 
 void minix_iupdate(struct inode *ip){
+	debug("minix: iupdate inode %d\n", ip->inum);
 	struct buf *bp;
 	struct minix_dinode *dip;
 	struct superblock *sb;
@@ -152,6 +156,7 @@ void minix_iupdate(struct inode *ip){
 }
 
 void minix_itrunc(struct inode *ip){
+	debug("minix: itrunc inode %d\n", ip->inum);
 	int i, j;
 	struct buf *bp;
 	uint32_t *a;
@@ -180,6 +185,7 @@ void minix_itrunc(struct inode *ip){
 }
 
 int minix_readi(struct inode *ip, char *dst, uint32_t off, uint32_t n){
+	debug("minix: readi inode %d\n", ip->inum);
 	uint32_t tot, m;
 	struct buf *bp;
 
@@ -204,6 +210,7 @@ int minix_readi(struct inode *ip, char *dst, uint32_t off, uint32_t n){
 }
 
 int minix_writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
+	debug("minix: writei inode %d\n", ip->inum);
 	uint32_t tot, m;
 	struct buf *bp;
 
@@ -241,6 +248,7 @@ int minix_writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 }
 
 struct inode* minix_dirlookup(struct inode *dp, char *name, uint32_t *poff){
+	debug("minix: dirlookup inode %d\n", dp->inum);
 	uint32_t off, inum;
 	struct minix_dirent de;
 
@@ -268,6 +276,7 @@ struct inode* minix_dirlookup(struct inode *dp, char *name, uint32_t *poff){
 }
 
 struct inode* minix_ialloc(uint32_t dev, short type){
+	debug("minix: ialloc dev %d,%d type %d\n", MAJOR(dev), MINOR(dev), type);
 	int inum;
 	struct buf *bp;
 	struct superblock * sb;
@@ -294,6 +303,7 @@ struct inode* minix_ialloc(uint32_t dev, short type){
 }
 
 uint32_t minix_bmap(struct inode *ip, uint32_t bn){
+	debug("minix: bmap inode %d\n", ip->inum);
     uint32_t addr;
     unsigned short *a;
     struct buf *bp;
@@ -344,6 +354,7 @@ uint32_t minix_bmap(struct inode *ip, uint32_t bn){
 
 // fill out standard dirent with minix dirent
 int minix_getdents(struct inode *ip, uint32_t  *off, struct dirent *de){
+	debug("minix: getdents inode %d\n", ip->inum);
 	struct minix_dirent entry;
 
 	if (minix_readi(ip, (char*)&entry, *off, sizeof(entry)) != sizeof(entry))
@@ -361,6 +372,7 @@ int minix_getdents(struct inode *ip, uint32_t  *off, struct dirent *de){
 }
 
 int minix_dirlink(struct inode *dp, char *name, uint32_t inum){
+	debug("minix: dirlink inode %d\n", dp->inum);
     int off;
     struct minix_dirent de;
     struct inode *ip;
