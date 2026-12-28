@@ -15,6 +15,7 @@
 #include <kernel/major.h>
 #include <kernel/vfs.h>
 #include <kernel/var.h>
+#include <kernel/minix_fs.h>
 
 struct icache icache;	// should reaaaaalllyyyyy be per-fs
 struct mount mounts[NMOUNT];
@@ -174,6 +175,5 @@ int vfs_mount_root(void){
 		} else
 			umount(vars.rootdev);
 	}
-	printf("vfs_mount_root: cannot open %s\n", DEVTONAME(vars.rootdev));
 	return 0;
 }

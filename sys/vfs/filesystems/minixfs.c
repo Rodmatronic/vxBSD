@@ -19,6 +19,10 @@
 #include <kernel/err.h>
 #include <kernel/minix_fs.h>
 
+static struct minix_sb_info *MINIX_SB(struct superblock *sb){
+	return (struct minix_sb_info *)sb->fs_info;
+}
+
 void minix_bzero(int dev, int bno){
 	struct buf *bp;
 
@@ -416,7 +420,12 @@ int minix_read_super(int dev, struct superblock *sb){
 	bp = buffer_read(dev, 1);
 	memmove(info, bp->data, sizeof(*info));
 	buffer_release(bp);
-	debug("s_ninodes %x\ns_nzones %x\ns_imap_blocks %x\ns_zmap_blocks %x\ns_firstdatazone %x\ns_log_zone_size %x\ns_max_size %x\ns_magic %x\ns_state %x\n", info->s_ninodes, info->s_nzones, info->s_imap_blocks, info->s_zmap_blocks, info->s_firstdatazone, info->s_log_zone_size, info->s_max_size, info->s_magic, info->s_state);
+	debug("s_ninodes %x\ns_nzones %x\ns_imap_blocks %x\n \
+		s_zmap_blocks %x\ns_firstdatazone %x\ns_log_zone_size %x\n \
+		s_max_size %x\ns_magic %x\ns_state %x\n",
+		info->s_ninodes, info->s_nzones, info->s_imap_blocks,
+		info->s_zmap_blocks, info->s_firstdatazone, info->s_log_zone_size,
+		info->s_max_size, info->s_magic, info->s_state);
 
 	if (info->s_magic != MINIX_SUPER_MAGIC2){
 		//kfree(info);

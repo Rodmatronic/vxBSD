@@ -20,6 +20,8 @@
 #define IDE_DF		0x20
 #define IDE_ERR		0x01
 
+#define IDE_RETRIES 10000
+
 #define IDE_CMD_READ	0x20
 #define IDE_CMD_WRITE	0x30
 #define IDE_CMD_RDMUL	0xc4
@@ -39,7 +41,7 @@ static int idewait(int checkerr){
 	int r;
 	int disk;
 
-	for (int i = 0; i < 10000; i++){
+	for (int i = 0; i < IDE_RETRIES; i++){
 		if (((r = inb(0x1F7)) & (IDE_BSY|IDE_DRDY|IDE_ERR)) != IDE_DRDY){
 			disk=0;
 		} else {
@@ -48,12 +50,8 @@ static int idewait(int checkerr){
 		}
 	}
 
-	if (!disk) {
+	if (!disk || (checkerr && (r & (IDE_DF|IDE_ERR))) != 0)
 		return -1;
-	}
-	if(checkerr && (r & (IDE_DF|IDE_ERR)) != 0){
-		return -1;
-	}
 	return 0;
 }
 

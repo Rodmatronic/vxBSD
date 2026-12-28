@@ -4,6 +4,7 @@
 #ifndef _FS_H
 #define _FS_H
 
+// TODO: this is not modular and dumb
 #define ROOTINO 1  // root i-number
 
 #define MAJOR(a) (int)((unsigned short)(a) >> 8)

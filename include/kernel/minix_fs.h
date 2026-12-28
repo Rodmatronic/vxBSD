@@ -64,8 +64,6 @@ struct minix_dirent {
 	char d_name[30];
 };
 
-static struct minix_sb_info *MINIX_SB(struct superblock *sb){
-	return (struct minix_sb_info *)sb->fs_info;
-}
+int minix_read_super(int dev, struct superblock *sb);
 
 #endif

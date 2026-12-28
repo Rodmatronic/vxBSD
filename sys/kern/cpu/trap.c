@@ -57,9 +57,7 @@ const char* exceptions[] = {
  * trap/interrupt. lowest 32 are reserved (see above).
  */
 void trap_init(void){
-	int i;
-
-	for (i = 0; i < 256; i++)
+	for (int i = 0; i < 256; i++)
 		SETGATE(idt[i], 0, SEG_KCODE<<3, vectors[i], 0);
 
 	SETGATE(idt[T_SYSCALL], 1, SEG_KCODE<<3, vectors[T_SYSCALL], DPL_USER);
@@ -81,7 +79,6 @@ void interrupt_eoi(void){
 void trap(struct trapframe *tf){
 	struct proc *p = myproc();
 
-	debug("trap %d\n", tf->trapno);
 	if (tf->trapno == T_SYSCALL){	// Syscall
 		if (p->killed)
 			exit(0);

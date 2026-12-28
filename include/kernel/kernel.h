@@ -132,10 +132,6 @@ void kinit2(void*, void*);
 
 int getchar(void);
 
-// minixfs.c
-
-int minix_read_super(int dev, struct superblock *sb);
-
 // mmap.c
 
 int do_mmap(struct file * file, uint32_t addr, uint32_t length, uint32_t prot, uint32_t flags, uint32_t pgoffset);
