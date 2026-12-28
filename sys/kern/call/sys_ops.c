@@ -220,7 +220,6 @@ int do_unlink(char * path){
 
     if ((dp = nameiparent(path, name)) == 0)
         return -ENOENT;
-
     if ((errno = ilock(dp)))
         return errno;
     if (!permission(dp, MAY_WRITE | MAY_EXEC)){
@@ -247,11 +246,9 @@ int do_unlink(char * path){
     }
 
     if ((ip->mode & S_IFMT) == S_IFDIR){
-        if (!isdirempty(ip)){
-            iunlockput(ip);
-            iunlockput(dp);
-            return -ENOTEMPTY;
-        }
+        iunlockput(ip);
+        iunlockput(dp);
+        return -EISDIR;
     }
 
     memset(&de, 0, sizeof(de));
