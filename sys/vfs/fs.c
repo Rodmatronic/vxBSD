@@ -374,7 +374,7 @@ static struct inode* namex(struct inode * start, char *path, int nameiparent, ch
 	struct inode *ip, *next;
 
 	if (*path == '/')
-		ip = iget(vars.rootdev, ROOTINO);
+		ip = idup(myproc()->root);
 	else if (start != 0)
 		ip = idup(start);
 	else

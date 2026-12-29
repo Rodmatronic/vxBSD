@@ -90,6 +90,7 @@ struct proc {
 	unsigned long long itimer_interval_us;
 	unsigned long long itimer_value_us;
 	int sigreturn;	// Can't dosignal while in sigreturn
+	struct inode *root; // root inode
 };
 
 struct ptable {

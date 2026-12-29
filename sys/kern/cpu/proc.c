@@ -15,6 +15,7 @@
 #include <kernel/proc.h>
 #include <kernel/errno.h>
 #include <kernel/tty.h>
+#include <kernel/file.h>
 
 struct proc *initproc;
 struct ptable ptable;
@@ -98,6 +99,7 @@ found:
 	p->itimer_value_us = 0;
 	p->itimer_interval_us = 0;
 	p->sigreturn = 0;
+	p->root = iget(vars.rootdev, ROOTINO);
 
 	for (int i = 0; i < NGROUPS; i++)
 		p->groups[i] = 0;
@@ -152,7 +154,7 @@ void user_init(void){
 	p->tf->ss = p->tf->ds;
 	p->tf->eflags = FL_IF;
 	p->tf->esp = PGSIZE;
-	p->cwd = namei("/");
+	p->cwd = idup(p->root);
 	p->pgrp = p->pid;
 	safestrcpy(p->name, "swapper", sizeof(p->name));
 
@@ -241,6 +243,7 @@ int fork(void){
 			np->ofile[i] = file_dup(curproc->ofile[i]);
 
 	np->cwd = idup(curproc->cwd);
+	np->root = idup(curproc->root);
 	safestrcpy(np->name, curproc->name, sizeof(curproc->name));
 	pid = np->pid;
 	acquire(&ptable.lock);
@@ -271,6 +274,8 @@ void exit(int status){
 
 	iput(curproc->cwd);
 	curproc->cwd = 0;
+	iput(curproc->root);
+	curproc->root = 0;
 
 	acquire(&ptable.lock);
 

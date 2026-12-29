@@ -663,8 +663,20 @@ int sys_umask(mode_t mask){
 	return old;
 }
 
-int sys_chroot(void){ // TODO: should add this!
-	return -ENOSYS;
+int sys_chroot(char * path){
+    struct inode *ip;
+
+	if ((ip = namei(path)) == 0)
+		return -ENOENT;
+    if ((errno = ilock(ip)))
+        return errno;
+    if ((ip->mode & S_IFMT) != S_IFDIR){
+		iunlock(ip);
+        return -EPERM;
+    }
+	iunlockput(ip);
+	myproc()->root = ip;
+	return 0;
 }
 
 int sys_ustat(void){ // depricated
