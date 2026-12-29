@@ -1,5 +1,6 @@
 /*
  * for syscalls that have multiple versions (eg. open, openat)
+ * and common syscall backends
  */
 
 #include <kernel/types.h>
@@ -16,8 +17,117 @@
 #include <kernel/dirent.h>
 #include <kernel/err.h>
 #include <kernel/var.h>
+#include <kernel/reboot.h>
 
 extern int errno;
+
+// Is the file descriptor valid?
+bool verify_fd(int fd){
+	if (fd > NOFILE - 1 || fd < 0)
+		return false;
+	return true;
+}
+
+// Allocate a file descriptor for the given file.
+// Takes over file reference from caller on success.
+int fdalloc(struct file *f){
+	int fd;
+	struct proc *curproc = myproc();
+
+	for (fd = 0; fd < NOFILE; fd++){
+		if (curproc->ofile[fd] == 0){
+			curproc->ofile[fd] = f;
+			return fd;
+		}
+	}
+	return -1;
+}
+
+int copy_strings(uint32_t uargv, char **argv){
+	uint32_t utemp;
+	int i;
+
+	memset(argv, 0, MAXARG * sizeof(*argv));
+	for (i=0;; i++){
+		if (i >= MAXARG)
+			return -EINVAL;
+		if (fetchint(uargv+4*i, (int*)&utemp) < 0)
+			return -ENOMEM;
+		if (utemp == 0){
+			argv[i] = 0;
+			break;
+		}
+		if (fetchstr(utemp, &argv[i]) < 0)
+			return -EPERM;
+	}
+	return 0;
+}
+
+/* both setre* functions are from linux 0.11 */
+int setreuid(int ruid, int euid){
+	int old_ruid = myproc()->uid;
+	struct proc *p = myproc();
+
+	if (p->uid>0 || ruid>0) {
+		if ((p->euid==ruid) || (old_ruid == ruid) || suser())
+			p->uid = ruid;
+		else
+			return -EPERM;
+	}
+	if (p->uid>0 || euid>0) {
+		if ((old_ruid == euid) || (p->euid == euid) || suser())
+			p->euid = euid;
+		else {
+			p->uid = old_ruid;
+			return -EPERM;
+		}
+	}
+	return 0;
+}
+
+int setregid(int rgid, int egid){
+	struct proc *p = myproc();
+
+	if (p->gid>0 || rgid>0) {
+		if ((p->gid == rgid) || suser())
+			p->gid = rgid;
+		else
+			return -EPERM;
+	}
+	if (p->gid>0 || egid>0) {
+		if ((p->gid == egid) || (p->egid == egid) || (p->sgid == egid) || suser())
+			p->egid = egid;
+		else
+			return -EPERM;
+	}
+	return 0;
+}
+
+void ctrl_alt_del(void){
+	if (vars.ctrlaltdel){
+		printf("console abort: reboot (y/n)? ");
+prompt:
+		switch(getchar()){
+			case 'y':
+				printf("y ");
+				reboot(RB_AUTOBOOT|RB_DUMP);
+				printf("please press the reset button\n");
+				cli();
+				for(;;);
+				break;
+			case 'n':
+				printf("n\n");
+				break;
+			default:
+				goto prompt;
+				break;
+		}
+	} else {
+		struct proc * init = find_proc(1, NULL);
+		if (init)
+			kill(init->pid, SIGINT);
+	}
+}
 
 char * at_decode_path(int dirfd, char * path, char * new){
     struct file *file;
@@ -111,7 +221,8 @@ struct inode* create(char *path, mode_t type, unsigned int dev){
     iupdate(ip);
 
     if ((ip->mode & S_IFMT) == S_IFDIR){	// Create . and .. entries.
-        dp->nlink++;	// for ".."
+        ip->nlink++; // for ".."
+        dp->nlink++; // parent directory has a new directory
         iupdate(dp);
         // No ip->nlink++ for ".": avoid cyclic ref count.
         if (dirlink(ip, ".", ip->inum) < 0 || dirlink(ip, "..", dp->inum) < 0){

@@ -257,14 +257,20 @@ bool verify_fd(int);
 // sys_ops.c
 
 char* at_decode_path(int dirfd, char * path, char * new);
+int copy_strings(uint32_t uargv, char **argv);
 struct inode* create(char *path, mode_t type, unsigned int dev);
+void ctrl_alt_del(void);
 int do_access(char * path, mode_t mode);
 int do_chmod(char * path, mode_t mode);
 int do_chown(char * path, uid_t owner, gid_t group);
 int do_open(char * path, mode_t omode, mode_t mode);
 int do_unlink(char * path);
+int fdalloc(struct file *f);
 int isdirempty(struct inode *dp);
 int permission(struct inode * inode,int mask);
+int setregid(int rgid, int egid);
+int setreuid(int ruid, int euid);
+bool verify_fd(int fd);
 
 // syscall.c
 
