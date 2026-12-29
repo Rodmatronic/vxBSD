@@ -7,6 +7,7 @@
  * external definitions for sys.c
  */
 
+extern int sys_unim(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_exit(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_fork(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_read(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
@@ -23,8 +24,6 @@ extern int sys_time(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_mknod(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_chmod(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_chown(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_break(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_stat(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_lseek(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_getpid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_mount(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
@@ -37,11 +36,8 @@ extern int sys_alarm(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)
 extern int sys_fstat(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_pause(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_utime(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_stty(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_gtty(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_access(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_nice(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_ftime(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_sync(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_kill(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_rename(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
@@ -50,7 +46,6 @@ extern int sys_rmdir(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)
 extern int sys_dup(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_pipe(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_times(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_prof(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_brk(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_setgid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_getgid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
@@ -58,11 +53,8 @@ extern int sys_signal(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t
 extern int sys_geteuid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_getegid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_acct(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_phys(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_lock(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_ioctl(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_fcntl(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_mpx(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_setpgid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_ulimit(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_oldolduname(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
@@ -75,15 +67,12 @@ extern int sys_getppid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_
 extern int sys_getpgrp(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_setsid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_sigaction(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_sgetmask(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_ssetmask(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_setreuid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_setregid(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_getrusage(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_setgroups(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_select(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_symlink(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_oldlstat(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_readlink(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_reboot(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_munmap(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
@@ -92,7 +81,6 @@ extern int sys_fchown(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t
 extern int sys_setitimer(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_iopl(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_vhangup(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-extern int sys_idle(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_wait4(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_fsync(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern int sys_sigreturn(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);

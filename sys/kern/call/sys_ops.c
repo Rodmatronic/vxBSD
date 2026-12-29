@@ -323,6 +323,8 @@ int do_open(char * path, mode_t omode, mode_t mode){
 }
 
 // remove a file
+// POSIX.1-2024 does not allow unlink to remove directories, Linux returns the
+// non-POSIX -EISDIR, we return correct -EPERM.
 int do_unlink(char * path){
     struct inode *ip, *dp;
     struct dirent de;
@@ -341,25 +343,24 @@ int do_unlink(char * path){
     // unlink cannot remove directories, even .. or .
     if (namecmp(name, ".") == 0 || namecmp(name, "..") == 0){
         iunlockput(dp);
-        return -EISDIR;
+        return -EPERM;
     }
-
     if ((ip = dirlookup(dp, name, &off)) == 0){
         iunlockput(dp);
         return -ENOENT;
     }
-
     if ((errno = ilock(ip)))
         return errno;
     if (ip->nlink < 1){
-        errno = -EIO; printf("I/O error: nlink < 1 (%d) on (%d,%d)\n", ip->nlink, MAJOR(ip->mount), MINOR(ip->mount));
+        errno = -EBADF;
+        printf("I/O error: nlink < 1 (%d) on (%d,%d)\n", ip->nlink, MAJOR(ip->mount), MINOR(ip->mount));
         goto bad;
     }
 
-    if ((ip->mode & S_IFMT) == S_IFDIR){
+    if ((ip->mode & S_IFMT) == S_IFDIR || namecmp(name, ".") == 0 || namecmp(name, "..") == 0){
         iunlockput(ip);
         iunlockput(dp);
-        return -EISDIR;
+        return -EPERM;
     }
 
     memset(&de, 0, sizeof(de));
@@ -381,21 +382,17 @@ bad:
 int do_access(char * path, mode_t mode){
     struct inode *ip;
     int perm;
-    int uid = myproc()->uid;
-    int gid = myproc()->gid;
 
     mode &= 0007;
-    ip = namei(path);
-    if (!ip)
+    if (!(ip = namei(path)))
         return -EBADF;
-
     if ((errno = ilock(ip)))
         return errno;
 
     perm = ip->mode & 0777;
-    if (uid == ip->uid)
+    if (myproc()->uid == ip->uid)
         perm >>= 6;
-    else if (gid == ip->gid)
+    else if (myproc()->gid == ip->gid)
         perm >>= 3;
 
     if ((perm & mode) == mode) {
@@ -412,17 +409,15 @@ int do_chmod(char * path, mode_t mode){
 
     if ((ip = namei(path)) == 0)
         return -ENOENT;
-
     if ((errno = ilock(ip)))
         return errno;
-    if (myproc()->uid != 0 && myproc()->uid != ip->uid) {
+    if (myproc()->uid != 0 && myproc()->uid != ip->uid){
         iunlockput(ip);
         return -EACCES;
     }
     ip->mode = (ip->mode & ~07777) | (mode & 07777);
     iupdate(ip);
     iunlockput(ip);
-
     return 0;
 }
 

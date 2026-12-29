@@ -23,6 +23,10 @@
 
 int errno = 0;
 
+int sys_unim(void){
+	return -ENOSYS;
+}
+
 void sys_exit(int status){
 	exit(status);
 }
@@ -191,24 +195,24 @@ int sys_time(time_t tloc){
 	return tloc;
 }
 
+// POSIX.1-2024 XSI requires `path` to not exist before creating
 int sys_mknod(char * path, int mode, int dev){
 	struct inode *ip;
 	struct superblock * sb;
 
 	if (!suser())
 		return -EPERM;
-
+	if (namei(path) != 0)
+		return -EEXIST;
 	ip = create(path, mode, dev);
 	if (IS_ERR(ip))
 		return PTR_ERR(ip);
-
 	if ((mode & S_IFMT) == S_IFBLK){
 		sb = get_superblock(ip->mount);
 		if (IS_ERR(sb))
 			return PTR_ERR(sb);
 		ip->size = sb->fs_size * sb->block_size;
 	}
-
 	iunlockput(ip);
 	return 0;
 }
@@ -221,23 +225,13 @@ int sys_chown(char * path, uid_t owner, gid_t group){
 	return do_chown(path, owner, group);
 }
 
-int sys_break(void){
-	return -ENOSYS;
-}
-
-int sys_stat(void){
-	return -ENOSYS;
-}
-
 int sys_lseek(int fd, off_t offset, int whence){
 	struct file *file = myproc()->ofile[fd];
 
 	if (verify_fd(fd) == false)
 		return -EBADF;
-
 	if (file->type == FD_PIPE)
 		return -ESPIPE;
-
 	if ((errno = ilock(file->ip)))
 		return errno;
 
@@ -282,7 +276,7 @@ int sys_getuid(void){
 	return myproc()->uid;
 }
 
-int sys_stime(time_t epoch){
+int sys_stime(time_t epoch){ // replaced by clock_settime
 	if (!suser())
 		return -EPERM;
 
@@ -290,21 +284,21 @@ int sys_stime(time_t epoch){
 	return 0;
 }
 
-int sys_ptrace(void){
+int sys_ptrace(void){ // no standards? strange function
 	return -ENOSYS;
 }
 
+// TODO: uses kernel ticks, which requires the PIT. if it instead set a point in
+// time and used the TSC, the PIT could be entirely removed AND be more accurate
+// which would help time-sensitive applications like X11.
 int sys_alarm(uint32_t ticks){
 	struct proc *p = myproc();
 
 	if (ticks < 0)
 		return -EPERM;
-
 	int old = p->alarminterval;
-
 	p->alarmticks = ticks;
 	p->alarminterval = ticks;
-
 	return old;
 }
 
@@ -314,10 +308,8 @@ int sys_fstat(int fd, struct stat * statbuf){
 	if (verify_fd(fd) == false)
 		return -EBADF;
 
-	// Use memset to ensure padding is zeroed
-	memset(statbuf, 0, sizeof(&statbuf));
+	memset(statbuf, 0, sizeof(&statbuf)); // memset to ensure padding is zeroed
 	stati(file->ip, statbuf);
-
 	if (copyout(myproc()->pgdir, (uint32_t)statbuf, statbuf, sizeof(statbuf)) < 0)
 		return -ENOENT;
 
@@ -325,11 +317,13 @@ int sys_fstat(int fd, struct stat * statbuf){
 }
 
 int sys_pause(void){
-	pause();
-	return 0;
+	while (myproc()->sigpending == 0)
+		pause();
+	return -EINTR;
 }
 
-int sys_utime(char * path){
+// TODO: this is just not correct, needs timebuf argument
+int sys_utime(char * path){ // replaced by utimensat
 	struct inode *ip;
 	time_t now;
 
@@ -347,23 +341,11 @@ int sys_utime(char * path){
 	return 0;
 }
 
-int sys_stty(void){
-	return -ENOSYS;
-}
-
-int sys_gtty(void){
-	return -ENOSYS;
-}
-
 int sys_access(char * path, mode_t mode){
 	return do_access(path, mode);
 }
 
-int sys_nice(void){
-	return -ENOSYS;
-}
-
-int sys_ftime(void){
+int sys_nice(void){ // not implemented, no threads (yet)
 	return -ENOSYS;
 }
 
@@ -377,21 +359,21 @@ int sys_kill(pid_t pid, int signo){
 
 	if (signo < 1 || signo >= NSIG)
 		return -EINVAL;
-
 	if (p->euid != myproc()->euid && myproc()->euid != 0)
 		return -EPERM;
-
 	return kill(pid, signo);
 }
 
-int sys_rename(void){
+int sys_rename(void){ // TODO: rather important
 	return -ENOSYS;
 }
 
 int sys_mkdir(char * path, mode_t mode){
 	struct inode *ip;
 
-	ip = create(path, (S_IFDIR | S_IRUSR | S_IXUSR | S_IWUSR | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) & ~myproc()->umask, 0);
+	if (mode == 0)
+		mode = (S_IFDIR | S_IRUSR | S_IXUSR | S_IWUSR | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
+	ip = create(path, (S_IFDIR | mode) & ~myproc()->umask, 0);
 	if (IS_ERR(ip))
 		return PTR_ERR(ip);
 	iunlockput(ip);
@@ -406,20 +388,16 @@ int sys_rmdir(char * path){
 
 	if ((dp = nameiparent(path, name)) == 0)
 		return -ENOENT;
-
 	if ((errno = ilock(dp)))
 		return errno;
-
-	if (myproc()->uid != dp->uid) {
+	if (myproc()->uid != dp->uid){
 		iunlockput(dp);
 		return -EPERM;
 	}
-
 	if (namecmp(name, ".") == 0 || namecmp(name, "..") == 0) {
 		iunlockput(dp);
 		return -EPERM;
 	}
-
 	if ((ip = dirlookup(dp, name, &off)) == 0) {
 		iunlockput(dp);
 		return -ENOENT;
@@ -428,13 +406,11 @@ int sys_rmdir(char * path){
 		iunlockput(dp);
 		return errno;
 	}
-
 	if (!S_ISDIR(ip->mode)) {
 		iunlockput(ip);
 		iunlockput(dp);
 		return -ENOTDIR;
 	}
-
 	if (!isdirempty(ip)) { // ensure the directory is empty
 		iunlockput(ip);
 		iunlockput(dp);
@@ -467,17 +443,16 @@ int sys_dup(int fd){
 
 	if (verify_fd(fd) == false)
 		return -EBADF;
-
 	if ((fd=fdalloc(file)) < 0)
 		return -ENOENT;
-
 	if (file_dup(file) == 0)
 		return -ENOENT;
-
 	return fd;
 }
 
-int sys_pipe(int * fd){
+// POSIX.1-2008 TC2 requires pipe to not modify fd on failure.
+// pipefd[0] is read, pipefd[1] is write.
+int sys_pipe(int pipefd[]){
 	struct file *rf, *wf;
 	int fd0, fd1;
 
@@ -490,24 +465,18 @@ int sys_pipe(int * fd){
 			myproc()->ofile[fd0] = 0;
 		file_close(rf);
 		file_close(wf);
-		return -ENOMEM;
+		return -ENFILE;
 	}
-	fd[0] = fd0;
-	fd[1] = fd1;
+	pipefd[0] = fd0;
+	pipefd[1] = fd1;
 	return 0;
 }
 
-int sys_times(void){
+int sys_times(void){ // TODO: not yet. processes would need to have struct tms
 	return -ENOSYS;
 }
 
-int sys_prof(void){
-	return -ENOSYS;
-}
-
-/*
- * change the location of the program break (and return the new address)
- */
+// change the location of the program break (and return the new address)
 int sys_brk(uint32_t brk){
 	struct proc * p = myproc();
 	uint32_t new_brk, old_brk;
@@ -552,11 +521,6 @@ int sys_signal(int signum, uint32_t handler, uint32_t restorer){
 			return i;
 		default: return -1;
 	}
-
-	uint32_t old = p->sighandlers[signum];
-	p->sighandlers[signum] = handler;
-
-	return old;
 }
 
 int sys_geteuid(void){
@@ -568,14 +532,6 @@ int sys_getegid(void){
 }
 
 int sys_acct(void){
-	return -ENOSYS;
-}
-
-int sys_phys(void){
-	return -ENOSYS;
-}
-
-int sys_lock(void){
 	return -ENOSYS;
 }
 
@@ -697,15 +653,7 @@ int sys_fcntl(int fd, int cmd, int arg){
 	}
 }
 
-int sys_mpx(void){
-	return -ENOSYS;
-}
-
-int sys_ulimit(void){
-	return -ENOSYS;
-}
-
-int sys_oldolduname(void){
+int sys_ulimit(void){ // obsolete
 	return -ENOSYS;
 }
 
@@ -715,11 +663,11 @@ int sys_umask(mode_t mask){
 	return old;
 }
 
-int sys_chroot(void){
+int sys_chroot(void){ // TODO: should add this!
 	return -ENOSYS;
 }
 
-int sys_ustat(void){
+int sys_ustat(void){ // depricated
 	return -ENOSYS;
 }
 
@@ -772,14 +720,7 @@ int sys_setsid(void){
 	return p->pgrp;
 }
 
-int sys_sigaction(void){
-	return -ENOSYS;
-}
-
-int sys_sgetmask(void){
-	return -ENOSYS;
-}
-int sys_ssetmask(void){
+int sys_sigaction(void){ // never seen it used, old
 	return -ENOSYS;
 }
 
@@ -794,7 +735,6 @@ int sys_setregid(gid_t rgid, gid_t egid){
 int sys_sethostname(char * hostname, size_t len){
 	if (!suser())
 		return -EPERM;
-
 	if (len > UTSNAME_SIZE)
 		return -EINVAL;
 	strncpy(vars.nodename, hostname, len);
@@ -802,6 +742,7 @@ int sys_sethostname(char * hostname, size_t len){
 	return 0;
 }
 
+// TODO: what?
 struct rusage {
 	struct timespec64 ru_utime; /* user CPU time used */
 	struct timespec64 ru_stime; /* system CPU time used */
@@ -900,10 +841,6 @@ int sys_symlink(char * old, char * new){
 	return sys_link(old, new);
 }
 
-int sys_oldlstat(void){
-	return -ENOSYS;
-}
-
 int sys_readlink(char * path, size_t size, char * buf){
 	struct inode *ip;
 	int n;
@@ -928,6 +865,7 @@ int sys_readlink(char * path, size_t size, char * buf){
 	return n;
 }
 
+// TODO: am I linux or BSD?
 int sys_reboot(int magic, int magic_too, int flag){
 	if (!suser())
 		return -EPERM;
@@ -988,7 +926,7 @@ int sys_setitimer(int which, const struct itimerval * restrict new_value, struct
 	return 0;
 }
 
-int sys_iopl(int level){
+int sys_iopl(int level){ // depricated
 	struct trapframe *tf = myproc()->tf;
 
 	if (!suser())
@@ -1007,19 +945,11 @@ int sys_vhangup(void){
 	return 0;
 }
 
-/*
- * Pretty much a placeholder
- */
-int sys_idle(void){
-	asm volatile("	sti\n"
-					"hlt");
-	return 0;
-}
-
 int sys_wait4(pid_t pid, int * status, int options){
 	return waitpid(pid, status, options);
 }
 
+// TODO: should sync file and not entire filesystem
 int sys_fsync(int fd){
 	return sys_sync();
 }
