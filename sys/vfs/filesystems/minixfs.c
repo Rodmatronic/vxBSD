@@ -86,7 +86,7 @@ int minix_ilock(struct inode *ip){
 	struct minix_dinode *dip;
 	struct superblock *sb;
 
-	sb = get_superblock(ip->mount);
+	sb = get_superblock(ip->dev);
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
 
@@ -96,7 +96,7 @@ int minix_ilock(struct inode *ip){
 	acquiresleep(&ip->lock);
 
 	if (ip->valid == 0){
-		bp = buffer_read(ip->mount, MINIX_IBLOCK(ip->inum, sb));
+		bp = buffer_read(ip->dev, MINIX_IBLOCK(ip->inum, sb));
 		dip = (struct minix_dinode*)bp->data + (ip->inum - 1) % MINIX_IPB;
         debug("inum=%u MINIX_IPB=%u block=%u slot=%u\n", ip->inum, MINIX_IPB, MINIX_IBLOCK(ip->inum, sb), (ip->inum - 1) % MINIX_IPB);
 		ip->mode = dip->mode;
@@ -110,7 +110,7 @@ int minix_ilock(struct inode *ip){
             ip->addrs[i] = dip->addrs[i];
 		// addrs[0] is the dev
         if (S_ISCHR(ip->mode) || S_ISBLK(ip->mode))
-            ip->dev = dip->addrs[0];
+            ip->rdev = dip->addrs[0];
 		buffer_release(bp);
 		if (ip->mode == 0){ // shits fucked
 			releasesleep(&ip->lock);
@@ -127,11 +127,11 @@ void minix_iupdate(struct inode *ip){
 	struct minix_dinode *dip;
 	struct superblock *sb;
 
-	sb = get_superblock(ip->mount);
+	sb = get_superblock(ip->dev);
 	if (IS_ERR(sb))
 		return;
 
-	bp = buffer_read(ip->mount, MINIX_IBLOCK(ip->inum, sb));
+	bp = buffer_read(ip->dev, MINIX_IBLOCK(ip->inum, sb));
 	dip = (struct minix_dinode*)bp->data + (ip->inum - 1) % MINIX_IPB;
 	dip->mode = ip->mode;
 	dip->time = ip->mtime;
@@ -144,7 +144,7 @@ void minix_iupdate(struct inode *ip){
     for (int i = 0; i < 7; i++)
         dip->addrs[i] = (unsigned short)ip->addrs[i];
     if (S_ISCHR(ip->mode) || S_ISBLK(ip->mode)) {
-        dip->addrs[0] = (unsigned short)ip->dev;
+        dip->addrs[0] = (unsigned short)ip->rdev;
         for (int i = 1; i < 8; i++)
             dip->addrs[i] = 0;
     } else {
@@ -163,20 +163,20 @@ void minix_itrunc(struct inode *ip){
 
 	for (i = 0; i < MINIX_NDIRECT; i++){
 		if (ip->addrs[i]){
-			bfree(ip->mount, ip->addrs[i]);
+			bfree(ip->dev, ip->addrs[i]);
 			ip->addrs[i] = 0;
 		}
 	}
 
 	if (ip->addrs[MINIX_NDIRECT]){
-		bp = buffer_read(ip->mount, ip->addrs[MINIX_NDIRECT]);
+		bp = buffer_read(ip->dev, ip->addrs[MINIX_NDIRECT]);
 		a = (uint32_t*)bp->data;
 		for (j = 0; j < MINIX_NINDIRECT; j++){
 			if (a[j])
-				bfree(ip->mount, a[j]);
+				bfree(ip->dev, a[j]);
 		}
 		buffer_release(bp);
-		bfree(ip->mount, ip->addrs[MINIX_NDIRECT]);
+		bfree(ip->dev, ip->addrs[MINIX_NDIRECT]);
 		ip->addrs[MINIX_NDIRECT] = 0;
 	}
 
@@ -190,9 +190,9 @@ int minix_readi(struct inode *ip, char *dst, uint32_t off, uint32_t n){
 	struct buf *bp;
 
 	if (((ip->mode & S_IFMT) == S_IFCHR) || ((ip->mode & S_IFMT) == S_IFBLK)){
-		if (MAJOR(ip->dev) < 0 || MAJOR(ip->dev) >= NDEV || !device_inode_table[MAJOR(ip->dev)].read)
+		if (MAJOR(ip->rdev) < 0 || MAJOR(ip->rdev) >= NDEV || !device_inode_table[MAJOR(ip->rdev)].read)
 			return -ENXIO;
-		return device_inode_table[MAJOR(ip->dev)].read(MINOR(ip->dev), ip, dst, n, off);
+		return device_inode_table[MAJOR(ip->rdev)].read(MINOR(ip->rdev), ip, dst, n, off);
 	}
 
 	if (off > ip->size || off + n < off)
@@ -201,7 +201,7 @@ int minix_readi(struct inode *ip, char *dst, uint32_t off, uint32_t n){
 		n = ip->size - off;
 
 	for (tot=0; tot<n; tot+=m, off+=m, dst+=m){
-		bp = buffer_read(ip->mount, bmap(ip, off/MINIX_BSIZE));
+		bp = buffer_read(ip->dev, bmap(ip, off/MINIX_BSIZE));
 		m = min(n - tot, MINIX_BSIZE - off%MINIX_BSIZE);
 		memmove(dst, bp->data + off%MINIX_BSIZE, m);
 		buffer_release(bp);
@@ -215,9 +215,9 @@ int minix_writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 	struct buf *bp;
 
 	if (ip->mode & S_IFCHR){
-		if (MAJOR(ip->dev) < 0 || MAJOR(ip->dev) >= NDEV || !device_inode_table[MAJOR(ip->dev)].write)
+		if (MAJOR(ip->rdev) < 0 || MAJOR(ip->rdev) >= NDEV || !device_inode_table[MAJOR(ip->rdev)].write)
 			return -1;
-		return device_inode_table[MAJOR(ip->dev)].write(MINOR(ip->dev), ip, src, n, off);
+		return device_inode_table[MAJOR(ip->rdev)].write(MINOR(ip->rdev), ip, src, n, off);
 	}
 
 	/* TODO: This technically works, but should zero out to avoid stale file contents */
@@ -228,7 +228,7 @@ int minix_writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 		return -ENOSPC;
 
 	for (tot=0; tot<n; tot+=m, off+=m, src+=m){
-		bp = buffer_read(ip->mount, bmap(ip, off/MINIX_BSIZE));
+		bp = buffer_read(ip->dev, bmap(ip, off/MINIX_BSIZE));
 		m = min(n - tot, MINIX_BSIZE - off%MINIX_BSIZE);
 		memmove(bp->data + off%MINIX_BSIZE, src, m);
 		buffer_write(bp);
@@ -268,7 +268,7 @@ struct inode* minix_dirlookup(struct inode *dp, char *name, uint32_t *poff){
 				*poff = off;
 			inum = de.d_ino;
             debug("lookup %s -> inode %u\n", name, inum);
-			return iget(dp->mount, inum);
+			return iget(dp->dev, inum);
 		}
 	}
 
@@ -310,7 +310,7 @@ uint32_t minix_bmap(struct inode *ip, uint32_t bn){
 
     if (bn < MINIX_NDIRECT){
         if ((addr = ip->addrs[bn]) == 0)
-            ip->addrs[bn] = addr = minix_balloc(ip->mount);
+            ip->addrs[bn] = addr = minix_balloc(ip->dev);
         return addr;
     }
     bn -= MINIX_NDIRECT;
@@ -318,11 +318,11 @@ uint32_t minix_bmap(struct inode *ip, uint32_t bn){
     if (bn < MINIX_NINDIRECT){
         // Load indirect block, allocating if necessary.
         if ((addr = ip->addrs[MINIX_NDIRECT]) == 0)
-            ip->addrs[MINIX_NDIRECT] = addr = minix_balloc(ip->mount);
-        bp = buffer_read(ip->mount, addr);
+            ip->addrs[MINIX_NDIRECT] = addr = minix_balloc(ip->dev);
+        bp = buffer_read(ip->dev, addr);
         a = (unsigned short*)bp->data;
         if ((addr = a[bn]) == 0){
-            a[bn] = addr = minix_balloc(ip->mount);
+            a[bn] = addr = minix_balloc(ip->dev);
             buffer_write(bp);
         }
         buffer_release(bp);
@@ -332,20 +332,20 @@ uint32_t minix_bmap(struct inode *ip, uint32_t bn){
 
 	// Load indirect block, allocating if necessary.
 	if ((addr = ip->addrs[MINIX_NDIRECT+1]) == 0)
-		ip->addrs[MINIX_NDIRECT+1] = addr = minix_balloc(ip->mount);
-	bp = buffer_read(ip->mount, addr);
+		ip->addrs[MINIX_NDIRECT+1] = addr = minix_balloc(ip->dev);
+	bp = buffer_read(ip->dev, addr);
 	a = (unsigned short*)bp->data;
 	if ((addr = a[bn / MINIX_NINDIRECT]) == 0){
-		a[bn/MINIX_NINDIRECT] = addr = minix_balloc(ip->mount);
+		a[bn/MINIX_NINDIRECT] = addr = minix_balloc(ip->dev);
 		buffer_write(bp);
 	}
 	buffer_release(bp);
 
 	// Load double-indirect block
-	bp = buffer_read(ip->mount, addr);
+	bp = buffer_read(ip->dev, addr);
 	a = (unsigned short*)bp->data;
 	if ((addr = a[bn % MINIX_NINDIRECT]) == 0){
-		a[bn%MINIX_NINDIRECT] = addr = minix_balloc(ip->mount);
+		a[bn%MINIX_NINDIRECT] = addr = minix_balloc(ip->dev);
 		buffer_write(bp);
 	}
 	buffer_release(bp);
@@ -378,7 +378,7 @@ int minix_dirlink(struct inode *dp, char *name, uint32_t inum){
     struct inode *ip;
     struct superblock *sb;
 
-    sb = get_superblock(dp->mount);
+    sb = get_superblock(dp->dev);
     if (IS_ERR(sb))
         return PTR_ERR(sb);
 
