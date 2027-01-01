@@ -106,22 +106,17 @@ void pio_ide_attach(int minor){
 
 // Start the request for b. Caller must hold idelock.
 static int ide_start(struct buf *b){
-	struct superblock *sb;
-
-	sb = get_superblock(b->mount);
-	if (IS_ERR(sb))
-		return PTR_ERR(sb);
 	if(b == 0)
 		panic("failed to start ide (b = 0)");
-	if (sb->fs_size != 0)
-		if(b->blockno >= sb->fs_size)
-			return -EINVAL;
+	// if (sb->fs_size != 0)
+	// 	if(b->blockno >= sb->fs_size)
+	// 		return -EINVAL;
 
-	int sector_per_block =	sb->block_size/SECTOR_SIZE;
+	int sector_per_block =	b->block_size/SECTOR_SIZE;
 	int sector = b->blockno * sector_per_block;
 	int read_cmd = (sector_per_block == 1) ? IDE_CMD_READ :	IDE_CMD_RDMUL;
 	int write_cmd = (sector_per_block == 1) ? IDE_CMD_WRITE : IDE_CMD_WRMUL;
-	int drive = MINOR(b->mount);
+	int drive = MINOR(b->dev);
 
 /* this doesn't seem to be necessary
 	if (sector_per_block > 7){
@@ -141,7 +136,7 @@ static int ide_start(struct buf *b){
 
 	if (b->flags & B_DIRTY){
 		outb(0x1f7, write_cmd);
-		outsl(0x1f0, b->data, sb->block_size/4);
+		outsl(0x1f0, b->data, b->block_size/4);
 	} else {
 		outb(0x1f7, read_cmd);
 	}
@@ -151,7 +146,6 @@ static int ide_start(struct buf *b){
 // Interrupt handler.
 void ide_interrupt(void){
 	struct buf *b;
-	struct superblock *sb;
 
 	// First queued buffer is the active request.
 	acquire(&idelock);
@@ -162,13 +156,9 @@ void ide_interrupt(void){
 	}
 	idequeue = b->qnext;
 
-	sb = get_superblock(b->mount);
-	if (IS_ERR(sb))
-		return;
-
 	// Read data if needed.
 	if(!(b->flags & B_DIRTY) && idewait(1) >= 0)
-		insl(0x1f0, b->data, sb->block_size/4);
+		insl(0x1f0, b->data, b->block_size/4);
 
 	// Wake process waiting for this buf.
 	b->flags |= B_VALID;
@@ -192,7 +182,7 @@ int ide_block_write(int minor, struct buf *b){
 		panic("iderw: buf not locked");
 	if((b->flags & (B_VALID|B_DIRTY)) == B_VALID)
 		panic("iderw: nothing to do");
-	if(MINOR(b->mount) != 0 && !havedisk1)
+	if(MINOR(b->dev) != 0 && !havedisk1)
 		return 1;
 
 	acquire(&idelock);	//DOC:acquire-lock
@@ -226,21 +216,16 @@ int ide_block_read(int minor, struct buf *b){
 	return ide_block_write(minor, b);
 }
 
-int ide_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+int ide_read(int minor, struct inode *ip, char *dst, int n, uint32_t off, int block_size){
 	struct buf *bp;
-	struct superblock *sb;
 	int bytes_read = 0;
 
-	sb = get_superblock(ip->rdev);
-	if (IS_ERR(sb))
-		return PTR_ERR(sb);
-
 	while(n > 0) {
-		uint32_t sector = off / sb->block_size;
-		uint32_t sector_off = off % sb->block_size;
+		uint32_t sector = off / block_size;
+		uint32_t sector_off = off % block_size;
 
-		bp = buffer_read(ip->dev, sector);
-		int count = min(n, sb->block_size - sector_off);
+		bp = buffer_read(ip->dev, sector, block_size);
+		int count = min(n, block_size - sector_off);
 		memmove(dst, bp->data + sector_off, count);
 		buffer_release(bp);
 		dst += count;
@@ -252,25 +237,20 @@ int ide_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	return bytes_read;
 }
 
-int ide_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
+int ide_write(int minor, struct inode *ip, char *src, int n, uint32_t off, int block_size){
 	struct buf *bp;
-	struct superblock *sb;
 	int tot = 0;
-
-	sb = get_superblock(ip->rdev);
-	if (IS_ERR(sb))
-		return PTR_ERR(sb);
 
 	if((ip->mode & S_IFMT) == S_IFBLK){
 		uint32_t base = MINOR(ip->dev);
 
 		while(n > 0){
-			uint32_t sector = base + (off / sb->block_size);
-			uint32_t boff = off % sb->block_size;
+			uint32_t sector = base + (off / block_size);
+			uint32_t boff = off % block_size;
 
-			bp = buffer_read(ip->dev, sector);
+			bp = buffer_read(ip->dev, sector, block_size);
 
-			int count = sb->block_size - boff;
+			int count = block_size - boff;
 			if(count > n)
 				count = n;
 
@@ -288,13 +268,13 @@ int ide_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	}
 
 	while(n > 0){
-		uint32_t lbn = off / sb->block_size;
-		uint32_t boff = off % sb->block_size;
+		uint32_t lbn = off / block_size;
+		uint32_t boff = off % block_size;
 		uint32_t sector = bmap(ip, lbn);
 
-		bp = buffer_read(ip->dev, sector);
+		bp = buffer_read(ip->dev, sector, block_size);
 
-		int count = sb->block_size - boff;
+		int count = block_size - boff;
 		if(count > n)
 			count = n;
 

@@ -16,9 +16,11 @@
 #include <kernel/vfs.h>
 #include <kernel/var.h>
 #include <kernel/minix_fs.h>
+#include <kernel/stat.h>
 
-struct icache icache;	// should reaaaaalllyyyyy be per-fs
+struct icache icache;	// TODO: should reaaaaalllyyyyy be per-fs
 struct superblock superblocks[NMOUNT];
+extern int errno;
 
 char* device_strings[] = {
 	"wd",
@@ -105,6 +107,7 @@ struct superblock * get_superblock(int dev){
 		if (superblocks[i].dev == dev)
 			return &superblocks[i];
 	}
+	debug("well well well, we dont work?\n");
 	return ERR_PTR(-ENXIO);
 }
 
@@ -116,14 +119,30 @@ int is_mounted(int dev){
 	return -1;
 }
 
-int mount(int dev, char * src, char * dest, char * type, unsigned long flags){
+int mount(int dev, char * dir, char * type, unsigned long flags){
+	struct inode * dip;
+	struct superblock * sb;
+
+	if ((dip = namei(dir)) == 0)
+		return -ENOENT;
+    if ((errno = ilock(dip)))
+        return errno;
+    if ((dip->mode & S_IFMT) != S_IFDIR){
+		iunlockput(dip);
+        return -EPERM;
+    }
+	sb = get_superblock(dev);
+	if (sb == NULL){
+		iunlockput(dip);
+		return -EBUSY;
+	}
+	sb->covered = dip;
+	dip->mount = sb->mounted;
 	for (int i = 0; i < NMOUNT; i++){
 		if (superblocks[i].dev == -1){
 			superblocks[i].dev = dev;
-			//strncpy(mounts[i].src, src, sizeof(mounts[i].src));
-			//strncpy(mounts[i].dest, dest, sizeof(mounts[i].dest));
-			//strncpy(mounts[i].type, type, sizeof(mounts[i].type));
-			//mounts[i].flags = flags;
+			superblocks[i].flags = flags;
+			// rest is filled by filesystem sb routine
 			return i;
 		}
 	}
@@ -167,8 +186,18 @@ int vfs_mount_root(void){
 		while (getchar() != '\n');
 	}
 	for (int f = 0; filesystems[f].name != 0; f++){
-		mount(vars.rootdev, DEVTONAME(vars.rootdev), "/", filesystems[f].name, 0);
+		// cannot rely on calling mount() from here because it uses namei which
+		// cannot function without the superblock
 		if (filesystems[f].read_super(vars.rootdev, &superblocks[0]) == 0){
+			struct superblock * sb = &superblocks[0];
+			struct inode * dip;
+			sb->mounted = iget(vars.rootdev, ROOTINO);
+			dip = sb->mounted;
+			sb->covered = dip;
+			sb->dev = vars.rootdev;
+			sb->flags = 0;
+			myproc()->root = dip;
+			myproc()->cwd = dip;
 			printf("mounted boot device %s%d (%d, %d) type %s\n", device_strings[MAJOR(vars.rootdev)], MINOR(vars.rootdev), MAJOR(vars.rootdev), MINOR(vars.rootdev), filesystems[f].name);
 			return 1;
 		} else

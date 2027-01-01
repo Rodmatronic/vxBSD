@@ -137,7 +137,7 @@ void pcmouse_i8042_attach(int minor){
 	register_irq(IRQ_MOUSE, pcmouse_interrupt);
 }
 
-int pcmouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+int pcmouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off, int block_size){
     switch (minor){
         case 0:
             acquire(&pcmouse_lock);
@@ -159,7 +159,7 @@ int pcmouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
     }
 }
 
-int pcmouse_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
+int pcmouse_write(int minor, struct inode *ip, char *src, int n, uint32_t off, int block_size){
     switch (minor){
         case 0:
         default:

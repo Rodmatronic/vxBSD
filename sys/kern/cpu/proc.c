@@ -99,7 +99,6 @@ found:
 	p->itimer_value_us = 0;
 	p->itimer_interval_us = 0;
 	p->sigreturn = 0;
-	p->root = iget(vars.rootdev, ROOTINO);
 
 	for (int i = 0; i < NGROUPS; i++)
 		p->groups[i] = 0;
@@ -154,7 +153,6 @@ void user_init(void){
 	p->tf->ss = p->tf->ds;
 	p->tf->eflags = FL_IF;
 	p->tf->esp = PGSIZE;
-	p->cwd = idup(p->root);
 	p->pgrp = p->pid;
 	safestrcpy(p->name, "swapper", sizeof(p->name));
 

@@ -100,14 +100,14 @@ void framebuffer_clear(uint32_t bg){
     memset(fb, bg, fb_common.framebuffer_height * fb_common.framebuffer_pitch);
 }
 
-int framebuffer_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+int framebuffer_read(int minor, struct inode *ip, char *dst, int n, uint32_t off, int block_size){
     switch (minor){
         default:
             return -ENXIO;
     }
 }
 
-int framebuffer_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
+int framebuffer_write(int minor, struct inode *ip, char *src, int n, uint32_t off, int block_size){
     uint32_t addr;
     switch (minor){
         case 0: // Framebuffer display 0

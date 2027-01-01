@@ -24,8 +24,8 @@ void file_init(void){
 	initlock(&ftable.lock, "ftable");
 }
 
-int bad_write(int minor, struct inode *ip, char *buf, int nm, uint32_t off) { return -1; }
-int bad_read(int minor, struct inode *ip, char *buf, int n, uint32_t off) { return -1; }
+int bad_write(int minor, struct inode *ip, char *buf, int n, uint32_t off, int block_size) { return -1; }
+int bad_read(int minor, struct inode *ip, char *buf, int n, uint32_t off, int block_size) { return -1; }
 
 struct device_inode_table device_inode_table[NDEV] = {
 	[HARDDISK_MAJOR] = {ide_read, ide_write},

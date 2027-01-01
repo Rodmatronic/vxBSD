@@ -47,7 +47,7 @@ void autoconf(void);
 // bio.c
 
 void buffer_init(void);
-struct buf* buffer_read(uint32_t, uint32_t);
+struct buf* buffer_read(uint32_t, uint32_t, int block_size);
 void buffer_release(struct buf*);
 void buffer_write(struct buf*);
 void sync(void);
@@ -98,7 +98,7 @@ struct inode* namei_at(struct inode *base, char *path);
 struct inode* nameiparent(char*, char*);
 struct inode* nameiparent_at(struct inode * base, char *path, char *name);
 int readi(struct inode*, char*, uint32_t, uint32_t);
-void readsb(int dev, struct superblock *sb);
+//void readsb(int dev, struct superblock *sb);
 void stati(struct inode*, struct stat*);
 int writei(struct inode*, char*, uint32_t, uint32_t);
 void itrunc(struct inode *ip);
@@ -144,8 +144,6 @@ void pci_init(void);
 // pcmouse.c
 
 extern int  sigio_rec;
-int pcmouse_read(int minor, struct inode *ip, char *dst, int n, uint32_t off);
-int pcmouse_write(int minor, struct inode *ip, char *src, int n, uint32_t off);
 
 // multiboot.c
 

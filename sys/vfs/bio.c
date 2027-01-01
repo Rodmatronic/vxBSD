@@ -85,14 +85,14 @@ void buffer_init(void){
 // Look through buffer cache for block on device dev.
 // If not found, allocate a buffer.
 // In either case, return locked buffer.
-static struct buf* buffer_get(uint32_t dev, uint32_t blockno) {
+static struct buf* buffer_get(uint32_t dev, uint32_t blockno, int block_size) {
 	struct buf *b;
 
 	acquire(&bcache.lock);
 
 	// Is the block already cached?
 	for(b = bcache.head.next; b != &bcache.head; b = b->next){
-		if(b->mount == dev && b->blockno == blockno){
+		if(b->dev == dev && b->blockno == blockno){
 			b->refcnt++;
 			release(&bcache.lock);
 			acquiresleep(&b->lock);
@@ -105,7 +105,8 @@ static struct buf* buffer_get(uint32_t dev, uint32_t blockno) {
 	// because log.c has modified it but not yet committed it.
 	for(b = bcache.head.prev; b != &bcache.head; b = b->prev){
 		if(b->refcnt == 0 && (b->flags & B_DIRTY) == 0) {
-			b->mount = dev;
+			b->dev = dev;
+			b->block_size = block_size;
 			b->blockno = blockno;
 			b->flags = 0;
 			b->refcnt = 1;
@@ -118,14 +119,14 @@ static struct buf* buffer_get(uint32_t dev, uint32_t blockno) {
 }
 
 // Return a locked buf with the contents of the indicated block.
-struct buf* buffer_read(uint32_t dev, uint32_t blockno){
+struct buf* buffer_read(uint32_t dev, uint32_t blockno, int block_size){
 	struct buf *b;
 	int major = MAJOR(dev);
 
-	b = buffer_get(dev, blockno);
+	b = buffer_get(dev, blockno, block_size);
 	if((b->flags & B_VALID) == 0) {
 		if (major >= NDEV || device_block_table[major].read == 0)
-			panic("Cannot read from (%d,%d): No driver", MAJOR(b->mount), MINOR(b->mount));
+			panic("Cannot read from (%d,%d): No driver", MAJOR(b->dev), MINOR(b->dev));
 		device_block_table[major].read(MINOR(dev), b);
 	}
 	return b;
@@ -133,13 +134,13 @@ struct buf* buffer_read(uint32_t dev, uint32_t blockno){
 
 // Write b's contents to disk.	Must be locked.
 void buffer_write(struct buf *b){
-	int major = MAJOR(b->mount);
+	int major = MAJOR(b->dev);
 	if(!holdingsleep(&b->lock))
 		panic("buffer_write");
 	b->flags |= B_DIRTY;
 	if (major >= NDEV || device_block_table[major].write == 0)
-		panic("Cannot write to (%d,%d): No driver", MAJOR(b->mount), MINOR(b->mount));
-	device_block_table[major].write(MINOR(b->mount), b);
+		panic("Cannot write to (%d,%d): No driver", MAJOR(b->dev), MINOR(b->dev));
+	device_block_table[major].write(MINOR(b->dev), b);
 	b->flags &= ~B_DIRTY;
 	b->flags |= B_VALID;
 }

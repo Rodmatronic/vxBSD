@@ -26,15 +26,6 @@
 
 #define min(a, b) ((a) < (b) ? (a) : (b))
 
-// Read the super block.
-void readsb(int dev, struct superblock *sb){
-	struct buf *bp;
-
-	bp = buffer_read(dev, 1);
-	memmove(sb, bp->data, sizeof(*sb));
-	buffer_release(bp);
-}
-
 // Zero a block.
 
 void bzero(int dev, int bno){

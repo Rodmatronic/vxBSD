@@ -64,6 +64,7 @@ struct inode {
 	unsigned int addrs[32]; // Larger than needed, just in case.
 	unsigned int uid;	// UID permissions
 	unsigned int gid;	// GID permissions
+	struct inode * mount; // real root inode
 };
 
 struct icache {
@@ -80,8 +81,8 @@ extern struct icache icache;
  * VFS access.
  */
 struct device_inode_table {
-	int (*read)(int minor, struct inode*, char*, int, uint32_t);
-	int (*write)(int minor, struct inode*, char*, int, uint32_t);
+	int (*read)(int minor, struct inode*, char*, int, uint32_t, int block_size);
+	int (*write)(int minor, struct inode*, char*, int, uint32_t, int block_size);
 };
 
 struct device_block_table {

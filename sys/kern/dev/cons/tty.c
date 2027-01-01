@@ -183,7 +183,7 @@ void tty_dummy_intr(struct trapframe *tf){
 /*
  * generic tty FOPS
  */
-int tty_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
+int tty_write(int minor, struct inode *ip, char *src, int n, uint32_t off, int block_size){
 	struct tty *tty;
 	struct proc * p = myproc();
 	int target, errno = 0;
@@ -210,7 +210,7 @@ int tty_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	return n;
 }
 
-int tty_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+int tty_read(int minor, struct inode *ip, char *dst, int n, uint32_t off, int block_size){
 	struct tty *tty;
 	struct proc * p = myproc();
 	int target;

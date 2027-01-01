@@ -11,7 +11,7 @@
 #include <kernel/memlayout.h>
 #include <kernel/var.h>
 
-int mem_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
+int mem_read(int minor, struct inode *ip, char *dst, int n, uint32_t off, int block_size){
 	switch (minor){
 		case 0: // mem
 			if (off + n > vars.avail_mem)
@@ -39,7 +39,7 @@ int mem_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	}
 }
 
-int mem_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
+int mem_write(int minor, struct inode *ip, char *src, int n, uint32_t off, int block_size){
 	switch (minor){
 		case 0: // mem
 			if (!suser())
