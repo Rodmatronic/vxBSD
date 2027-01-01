@@ -18,7 +18,7 @@
 #include <kernel/minix_fs.h>
 
 struct icache icache;	// should reaaaaalllyyyyy be per-fs
-struct mount mounts[NMOUNT];
+struct superblock superblocks[NMOUNT];
 
 char* device_strings[] = {
 	"wd",
@@ -102,29 +102,28 @@ struct device_block_table device_block_table[NDEV] = {
 
 struct superblock * get_superblock(int dev){
 	for (int i = 0; i < NMOUNT; i++){
-		if (mounts[i].dev == dev)
-			return &mounts[i].sb;
+		if (superblocks[i].dev == dev)
+			return &superblocks[i];
 	}
 	return ERR_PTR(-ENXIO);
 }
 
 int is_mounted(int dev){
 	for (int i = 0; i < NMOUNT; i++){
-		if (mounts[i].dev == dev)
+		if (superblocks[i].dev == dev)
 			return 0;
 	}
 	return -1;
 }
 
-int mount(int dev, char * src, char * dest, char * type, unsigned long flags, struct superblock *sb){
+int mount(int dev, char * src, char * dest, char * type, unsigned long flags){
 	for (int i = 0; i < NMOUNT; i++){
-		if (mounts[i].dev == -1){
-			mounts[i].dev = dev;
-			strncpy(mounts[i].src, src, sizeof(mounts[i].src));
-			strncpy(mounts[i].dest, dest, sizeof(mounts[i].dest));
-			strncpy(mounts[i].type, type, sizeof(mounts[i].type));
-			mounts[i].flags = flags;
-			mounts[i].sb = *sb;
+		if (superblocks[i].dev == -1){
+			superblocks[i].dev = dev;
+			//strncpy(mounts[i].src, src, sizeof(mounts[i].src));
+			//strncpy(mounts[i].dest, dest, sizeof(mounts[i].dest));
+			//strncpy(mounts[i].type, type, sizeof(mounts[i].type));
+			//mounts[i].flags = flags;
 			return i;
 		}
 	}
@@ -133,8 +132,8 @@ int mount(int dev, char * src, char * dest, char * type, unsigned long flags, st
 
 int umount(int dev){
 	for (int i = 0; i < NMOUNT; i++){
-		if (mounts[i].dev == dev){
-			mounts[i].dev = -1;
+		if (superblocks[i].dev == dev){
+			superblocks[i].dev = -1;
 			debug("unmounted %s\n", DEVTONAME(dev));
 			return i;
 		}
@@ -157,7 +156,7 @@ int vfs_mount_root(void){
 	}
 
 	for (i = 0; i < NMOUNT; i++)
-		mounts[i].dev = -1;
+		superblocks[i].dev = -1;
 
 	initlock(&icache.lock, "icache");
 	for (i = 0; i < NINODE; i++)
@@ -168,9 +167,9 @@ int vfs_mount_root(void){
 		while (getchar() != '\n');
 	}
 	for (int f = 0; filesystems[f].name != 0; f++){
-		mount(vars.rootdev, DEVTONAME(vars.rootdev), "/", filesystems[f].name, 0, &mounts[0].sb);
-		if (filesystems[f].read_super(vars.rootdev, &mounts[0].sb) == 0){
-			printf("mounted boot device %s on %s type %s\n", &mounts[0].src, &mounts[0].dest, &mounts[0].type);
+		mount(vars.rootdev, DEVTONAME(vars.rootdev), "/", filesystems[f].name, 0);
+		if (filesystems[f].read_super(vars.rootdev, &superblocks[0]) == 0){
+			printf("mounted boot device %s%d (%d, %d) type %s\n", device_strings[MAJOR(vars.rootdev)], MINOR(vars.rootdev), MAJOR(vars.rootdev), MINOR(vars.rootdev), filesystems[f].name);
 			return 1;
 		} else
 			umount(vars.rootdev);

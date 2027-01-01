@@ -4,15 +4,17 @@
 #include <kernel/fs.h>
 #include <kernel/file.h>
 
-// Structure for a mounted filesystem
-struct mount {
+// The super block describes the disk layout:
+struct superblock {
 	int dev;
-	char src[128];
-	char dest[128];
-	char type[32];
 	unsigned long flags;
-	struct superblock sb;
-	struct icache icache;
+	struct inode *covered;
+	struct inode *mounted;
+	struct filesystem_ops *ops; // FOPS for this filesystem
+	void *fs_info;             // Per-filesystem data
+	unsigned int block_size;
+	unsigned int fs_size;
+	//struct icache icache;
 };
 
 struct file_system_type {
@@ -20,7 +22,7 @@ struct file_system_type {
 	char * name;
 };
 
-extern struct mount mounts[NMOUNT];
+extern struct superblock superblocks[NMOUNT];
 
 int is_mounted(int dev);
 

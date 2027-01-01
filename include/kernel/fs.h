@@ -4,6 +4,8 @@
 #ifndef _FS_H
 #define _FS_H
 
+#include <kernel/vfs.h>
+
 // TODO: this is not modular and dumb
 #define ROOTINO 1  // root i-number
 
@@ -25,15 +27,5 @@
 #define MS_NOEXEC    8 /* disallow program execution */
 #define MS_SYNC     16 /* writes are synced at once */
 #define	MS_REMOUNT  32 /* alter flags of a mounted FS */
-
-// The super block describes the disk layout:
-struct superblock {
-	struct filesystem_ops *ops; // FOPS for this filesystem
-	void *fs_info;             // Per-filesystem data
-	unsigned int block_size;
-	unsigned int fs_size;
-};
-
-extern int fs_size; // size of file system in blocks
 
 #endif
