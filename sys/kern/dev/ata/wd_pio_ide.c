@@ -231,7 +231,7 @@ int ide_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 	struct superblock *sb;
 	int bytes_read = 0;
 
-	sb = get_superblock(ip->dev);
+	sb = get_superblock(ip->rdev);
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
 
@@ -239,7 +239,7 @@ int ide_read(int minor, struct inode *ip, char *dst, int n, uint32_t off){
 		uint32_t sector = off / sb->block_size;
 		uint32_t sector_off = off % sb->block_size;
 
-		bp = buffer_read(ip->mount, sector);
+		bp = buffer_read(ip->dev, sector);
 		int count = min(n, sb->block_size - sector_off);
 		memmove(dst, bp->data + sector_off, count);
 		buffer_release(bp);
@@ -257,18 +257,18 @@ int ide_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 	struct superblock *sb;
 	int tot = 0;
 
-	sb = get_superblock(ip->dev);
+	sb = get_superblock(ip->rdev);
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
 
 	if((ip->mode & S_IFMT) == S_IFBLK){
-		uint32_t base = MINOR(ip->mount);
+		uint32_t base = MINOR(ip->dev);
 
 		while(n > 0){
 			uint32_t sector = base + (off / sb->block_size);
 			uint32_t boff = off % sb->block_size;
 
-			bp = buffer_read(ip->mount, sector);
+			bp = buffer_read(ip->dev, sector);
 
 			int count = sb->block_size - boff;
 			if(count > n)
@@ -292,7 +292,7 @@ int ide_write(int minor, struct inode *ip, char *src, int n, uint32_t off){
 		uint32_t boff = off % sb->block_size;
 		uint32_t sector = bmap(ip, lbn);
 
-		bp = buffer_read(ip->mount, sector);
+		bp = buffer_read(ip->dev, sector);
 
 		int count = sb->block_size - boff;
 		if(count > n)

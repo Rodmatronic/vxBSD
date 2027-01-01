@@ -204,14 +204,14 @@ struct inode* create(char *path, mode_t type, unsigned int dev){
         return ERR_PTR(-EACCES);
     }
 
-    ip = ialloc(dp->mount, type);
+    ip = ialloc(dp->dev, type);
     if (IS_ERR(ip))
         return ip;  // marked with error
 
     if ((errno = ilock(ip)))
         return ERR_PTR(errno);
 
-    ip->dev = dev;
+    ip->rdev = dev;
     ip->mode = type;
     ip->nlink = 1;
     ip->atime = epoch_mktime();
@@ -267,9 +267,9 @@ int do_open(char * path, mode_t omode, mode_t mode){
     }
 
     if (S_ISCHR(ip->mode)){
-        if (MAJOR(ip->dev) == TTY_MAJOR){	// tty
+        if (MAJOR(ip->rdev) == TTY_MAJOR){	// tty
             if (p->leader && p->tty <= 0){
-                p->tty = MINOR(ip->dev);
+                p->tty = MINOR(ip->rdev);
 
                 // oh boy. If an opened tty is the current tty, we
                 // need to find what tty this program actually wants.
@@ -279,8 +279,8 @@ int do_open(char * path, mode_t omode, mode_t mode){
                     int target_tty = -1;
                     for (int i = 0; i < NOFILE; i++) {
                         struct file *f = p->ofile[i];
-                        if (f && f->type == FD_INODE && f->ip && S_ISCHR(f->ip->mode) && MAJOR(f->ip->dev) == TTY_MAJOR && MINOR(f->ip->dev) != 0){
-                            target_tty = MINOR(f->ip->dev);
+                        if (f && f->type == FD_INODE && f->ip && S_ISCHR(f->ip->mode) && MAJOR(f->ip->rdev) == TTY_MAJOR && MINOR(f->ip->rdev) != 0){
+                            target_tty = MINOR(f->ip->rdev);
                             break;
                         }
                     }
@@ -353,7 +353,7 @@ int do_unlink(char * path){
         return errno;
     if (ip->nlink < 1){
         errno = -EBADF;
-        printf("I/O error: nlink < 1 (%d) on (%d,%d)\n", ip->nlink, MAJOR(ip->mount), MINOR(ip->mount));
+        printf("I/O error: nlink < 1 (%d) on (%d,%d)\n", ip->nlink, MAJOR(ip->dev), MINOR(ip->dev));
         goto bad;
     }
 

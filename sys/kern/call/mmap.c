@@ -28,7 +28,7 @@ int do_mmap(struct file * file, uint32_t addr, uint32_t length, uint32_t prot, u
         ilock(file->ip);
 
         // fbdev requires special memory access
-        if (MAJOR(file->ip->dev) == DISPLAY_MAJOR){
+        if (MAJOR(file->ip->rdev) == DISPLAY_MAJOR){
             p->sz = PGROUNDUP(p->sz);
             uint32_t framebuffer = vars.real_fb_addr;
             uint32_t vstart = p->sz;

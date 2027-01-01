@@ -120,7 +120,7 @@ int sys_link(char * old, char * new){
 		goto bad;
 	if ((errno = ilock(dp)))
 		goto bad;
-	if (dp->mount != ip->mount || dirlink(dp, name, ip->inum) < 0){
+	if (dp->dev != ip->dev || dirlink(dp, name, ip->inum) < 0){
 		iunlockput(dp);
 		goto bad;
 	}
@@ -208,7 +208,7 @@ int sys_mknod(char * path, int mode, int dev){
 	if (IS_ERR(ip))
 		return PTR_ERR(ip);
 	if ((mode & S_IFMT) == S_IFBLK){
-		sb = get_superblock(ip->mount);
+		sb = get_superblock(ip->dev);
 		if (IS_ERR(sb))
 			return PTR_ERR(sb);
 		ip->size = sb->fs_size * sb->block_size;
@@ -544,7 +544,7 @@ int sys_ioctl(int fd, int req, void * arg){
 	if (verify_fd(fd) == false)
 		return -EBADF;
 
-	tty_num = MINOR(file->ip->dev);
+	tty_num = MINOR(file->ip->rdev);
 	if (tty_num == CURRENT_TTY)
 		tty_num = p->tty;
 
@@ -567,13 +567,13 @@ int sys_ioctl(int fd, int req, void * arg){
 		case TCSETSF:
 			return ioctl_set_termios(tty, (struct termios*)arg);
 		case TIOCGWINSZ: // 21523 / 0x5413 winsize
-			if (MAJOR(file->ip->dev) != TTY_MAJOR)
+			if (MAJOR(file->ip->rdev) != TTY_MAJOR)
 				return -ENOTTY;
 			return ioctl_get_winsize((struct winsize*)arg);
 		case TIOCGPGRP:
-			if (MAJOR(file->ip->dev) != TTY_MAJOR)
+			if (MAJOR(file->ip->rdev) != TTY_MAJOR)
 				return -ENOTTY;
-			tty = &ttys[MINOR(file->ip->dev)];
+			tty = &ttys[MINOR(file->ip->rdev)];
 			*(int *)arg = 0;
 			return 0;
 		case TIOCSPGRP:
@@ -1073,7 +1073,7 @@ int sys_getdents(int fd, struct dirent *dp, size_t count){
 	if (ip == 0 || !(ip->mode & S_IFDIR))
 		return -ENOENT;
 
-	sb = get_superblock(ip->mount);
+	sb = get_superblock(ip->dev);
 	if ((errno = ilock(ip)))
 		return errno;
 	while (f->off < ip->size){
@@ -1666,7 +1666,7 @@ int sys_linkat(char * old, char * new){
 		goto bad;
 	if ((errno = ilock(dp)))
 		goto bad;
-	if (dp->mount != ip->mount || dirlink(dp, name, ip->inum) < 0){
+	if (dp->dev != ip->dev || dirlink(dp, name, ip->inum) < 0){
 		iunlockput(dp);
 		goto bad;
 	}
@@ -1812,7 +1812,7 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	stati(ip, &st);
 	memset(&stxbuf, 0, sizeof(stxbuf));
 
-	sb = get_superblock(ip->mount);
+	sb = get_superblock(ip->dev);
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
 	stxbuf.stx_mask = mask;
@@ -1832,8 +1832,8 @@ int sys_statx(int dirfd, char * pathname, int flags, unsigned int mask, struct s
 	stxbuf.stx_btime.tv_nsec = 0;
 	stxbuf.stx_atime.tv_sec = st.st_mtime;
 	stxbuf.stx_atime.tv_nsec = 0;
-	stxbuf.stx_rdev_major = MAJOR(ip->dev);
-	stxbuf.stx_rdev_minor = MINOR(ip->dev);
+	stxbuf.stx_rdev_major = MAJOR(ip->rdev);
+	stxbuf.stx_rdev_minor = MINOR(ip->rdev);
 
 	iunlockput(ip);
 

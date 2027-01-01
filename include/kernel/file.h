@@ -47,7 +47,7 @@ struct filesystem_ops {
 
 // in-memory copy of an inode
 struct inode {
-	unsigned int mount;	// Major/Minor of the medium we reside on
+	unsigned int dev;	// Major/Minor of the medium we reside on
 	unsigned int inum;	// Inode number
 	int ref;		// Reference count
 	struct sleeplock lock;	// protects everything below here
@@ -58,7 +58,7 @@ struct inode {
 	unsigned int mode;	// Inode's UNIX mode
 	unsigned int atime;	// last access time
 	unsigned int mtime;	// last modification time
-	unsigned int dev;	// Device's Major/Minor (if we are a device)
+	unsigned int rdev;	// Device's Major/Minor (if we are a device)
 	short nlink;		// Number of links to inode
 	unsigned int size;	// Size of the inode in bytes
 	unsigned int addrs[32]; // Larger than needed, just in case.

@@ -124,7 +124,7 @@ void bfree(int dev, uint32_t b){
 //
 // The icache.lock spin-lock protects the allocation of icache
 // entries. Since ip->ref indicates whether an entry is free,
-// and ip->mount and ip->inum indicate which i-node an entry
+// and ip->dev and ip->inum indicate which i-node an entry
 // holds, one must hold icache.lock while using any of those fields.
 //
 // An ip->lock sleep-lock protects all ip-> fields other than ref,
@@ -144,7 +144,7 @@ struct inode* ialloc(uint32_t dev, short type){
 // Lock the given inode.
 // Reads the inode from disk if necessary.
 int ilock(struct inode *ip){
-	struct superblock *sb = get_superblock(ip->mount);
+	struct superblock *sb = get_superblock(ip->dev);
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
 	return sb->ops->ilock(ip);
@@ -155,7 +155,7 @@ int ilock(struct inode *ip){
 // that lives on disk, since i-node cache is write-through.
 // Caller must hold ip->lock.
 void iupdate(struct inode *ip){
-	struct superblock *sb = get_superblock(ip->mount);
+	struct superblock *sb = get_superblock(ip->dev);
 	if (IS_ERR(sb))
 		return;
 	sb->ops->iupdate(ip);
@@ -164,7 +164,7 @@ void iupdate(struct inode *ip){
 // Read data from inode.
 // Caller must hold ip->lock.
 int readi(struct inode *ip, char *src, uint32_t off, uint32_t n){
-	struct superblock *sb = get_superblock(ip->mount);
+	struct superblock *sb = get_superblock(ip->dev);
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
 	return sb->ops->readi(ip, src, off, n);
@@ -173,7 +173,7 @@ int readi(struct inode *ip, char *src, uint32_t off, uint32_t n){
 // Write data to inode.
 // Caller must hold ip->lock.
 int writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
-	struct superblock *sb = get_superblock(ip->mount);
+	struct superblock *sb = get_superblock(ip->dev);
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
 	return sb->ops->writei(ip, src, off, n);
@@ -182,7 +182,7 @@ int writei(struct inode *ip, char *src, uint32_t off, uint32_t n){
 // Look for a directory entry in a directory.
 // If found, set *poff to byte offset of entry.
 struct inode* dirlookup(struct inode *dp, char *name, uint32_t *poff){
-	struct superblock *sb = get_superblock(dp->mount);
+	struct superblock *sb = get_superblock(dp->dev);
 	if (IS_ERR(sb))
 		return NULL;
 	return sb->ops->dirlookup(dp, name, poff);
@@ -194,7 +194,7 @@ struct inode* dirlookup(struct inode *dp, char *name, uint32_t *poff){
 // and has no in-memory reference to it (is
 // not an open file or current directory).
 void itrunc(struct inode *ip){
-	struct superblock *sb = get_superblock(ip->mount);
+	struct superblock *sb = get_superblock(ip->dev);
 	if (IS_ERR(sb))
 		return;
 	sb->ops->itrunc(ip);
@@ -211,7 +211,7 @@ struct inode* iget(uint32_t dev, uint32_t inum){
 	// Is the inode already cached?
 	empty = 0;
 	for (ip = &icache.inode[0]; ip < &icache.inode[NINODE]; ip++){
-		if (ip->ref > 0 && ip->mount == dev && ip->inum == inum){
+		if (ip->ref > 0 && ip->dev == dev && ip->inum == inum){
 			ip->ref++;
 			release(&icache.lock);
 			return ip;
@@ -225,7 +225,7 @@ struct inode* iget(uint32_t dev, uint32_t inum){
 		panic("iget: no inodes");
 
 	ip = empty;
-	ip->mount = dev;
+	ip->dev = dev;
 	ip->inum = inum;
 	ip->ref = 1;
 	ip->valid = 0;
@@ -295,7 +295,7 @@ void iunlockput(struct inode *ip){
 // Return the disk block address of the nth block in inode ip.
 // If there is no such block, bmap allocates one.
 uint32_t bmap(struct inode *ip, uint32_t bn){
-	struct superblock *sb = get_superblock(ip->mount);
+	struct superblock *sb = get_superblock(ip->dev);
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
 	return sb->ops->bmap(ip, bn);
@@ -304,7 +304,7 @@ uint32_t bmap(struct inode *ip, uint32_t bn){
 // Copy stat information from inode.
 // Caller must hold ip->lock.
 void stati(struct inode *ip, struct stat *st){
-	st->st_dev = ip->mount;
+	st->st_dev = ip->dev;
 	st->st_ino = ip->inum;
 	st->st_mode = ip->mode;
 	st->st_mtime = ip->mtime;
@@ -323,7 +323,7 @@ int namecmp(const char *s, const char *t){
 
 // Write a new directory entry (name, inum) into the directory dp.
 int dirlink(struct inode *dp, char *name, uint32_t inum){
-	struct superblock *sb = get_superblock(dp->mount);
+	struct superblock *sb = get_superblock(dp->dev);
 	if (IS_ERR(sb))
 		return PTR_ERR(sb);
 	return sb->ops->dirlink(dp, name, inum);
